@@ -17,6 +17,7 @@ package com.android.gpstest.ui.track
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TrackSpeedDistributionTest {
@@ -47,6 +48,25 @@ class TrackSpeedDistributionTest {
         assertEquals(45 * 60.0, d.totalSeconds, 1e-9)
         // Empty ranges below the slowest speed are left out
         assertEquals(49.5, d.bins.first().from, 1e-9)
+    }
+
+    /** Every slider option gives at most that many ranges (plus the top speed's), with round widths */
+    @Test
+    fun barOptions_limitTheRanges() {
+        // A drive from 0 to 133 km/h, one sample a second
+        val speeds = (0..1330).map { it / 10.0 }
+        val seconds = speeds.indices.map { it.toDouble() }
+        var lastWidth = Double.MAX_VALUE
+        TrackSpeedDistribution.BAR_OPTIONS.forEach { bars ->
+            val d = TrackSpeedDistribution.compute(seconds, speeds, 1.8, bars)!!
+            assertTrue("$bars: ${d.bins.size} ranges", d.bins.size <= bars + 1)
+            // More bars wanted, narrower (or equal) ranges
+            assertTrue(d.binWidth <= lastWidth)
+            lastWidth = d.binWidth
+        }
+        // 133 / 10 = 13.3 -> 15 km/h; 133 / 500 = 0.266 -> 0.3 km/h
+        assertEquals(15.0, TrackSpeedDistribution.compute(seconds, speeds, 1.8, 10)!!.binWidth, 1e-9)
+        assertEquals(0.3, TrackSpeedDistribution.compute(seconds, speeds, 1.8, 500)!!.binWidth, 1e-9)
     }
 
     @Test

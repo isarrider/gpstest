@@ -480,6 +480,10 @@
     <string name="track_chart_axis_speed_distribution">Speed (%1$s), share of the moving time</string>
     <string name="track_speed_distribution_dominant">Most of the time: %1$s (%2$s %%)</string>
     <string name="track_speed_distribution_share">%1$s %% · %2$s</string>
+    <!-- Label of the slider under the speed distribution that sets how many bars it has -->
+    <string name="track_speed_distribution_bars">Bars</string>
+    <!-- Under that slider: how many bars the chart actually shows, and the width of each (e.g. "74 bars of 2 km/h") -->
+    <string name="track_speed_distribution_bars_actual">%1$d bars of %2$s</string>
     <string name="track_chart_axis_splits">Split (%1$s)</string>
     <string name="track_split_part">%1$s %2$d (%3$.1f)</string>
     <string name="gpx_recording_indicator">● REC %1$s</string>

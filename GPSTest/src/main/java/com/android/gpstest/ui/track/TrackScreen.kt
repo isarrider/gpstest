@@ -24,10 +24,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.Card
 import androidx.compose.material.MaterialTheme
+import androidx.compose.material.Slider
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -39,11 +41,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -120,6 +124,11 @@ private fun TrackContent(s: GpxTrackStats, state: GpxTrackRecorder.State, durati
     // Order and visibility from the "Arrange cards" dialog (the toolbar's filter button)
     val savedCards: String? by preferenceState(R.string.pref_key_track_cards) { p, key ->
         p.getString(key, null)
+    }
+    // Number of bars wanted in the speed distribution, set with the slider under that chart
+    val speedBars: Int by preferenceState(R.string.pref_key_track_speed_bars) { p, key ->
+        p.getInt(key, TrackSpeedDistribution.TARGET_BINS)
+            .takeIf { it in TrackSpeedDistribution.BAR_OPTIONS } ?: TrackSpeedDistribution.TARGET_BINS
     }
     val sections = remember(savedCards) {
         parseTrackSections(savedCards).filter { it.shown }.map { it.section }
@@ -307,14 +316,17 @@ private fun TrackContent(s: GpxTrackStats, state: GpxTrackRecorder.State, durati
                             val distribution = TrackSpeedDistribution.compute(
                                 s.samples.map { it.seconds.toDouble() },
                                 s.samples.map { p -> p.speed?.let { units.speedValue(it).toDouble() } },
-                                units.speedValue(GpxTrackStatsAccumulator.MOVING_SPEED).toDouble()
+                                units.speedValue(GpxTrackStatsAccumulator.MOVING_SPEED).toDouble(),
+                                speedBars
                             )
                             if (distribution != null) {
                                 SpeedDistributionCard(
                                     distribution,
                                     units.speedUnit,
                                     average = s.averageMovingSpeed?.let { units.speedValue(it.toFloat()) },
-                                    averageText = { units.speedValueText(it) }
+                                    averageText = { units.speedValueText(it) },
+                                    bars = speedBars,
+                                    onBarsChange = ::saveSpeedBars
                                 )
                             }
                         }
@@ -614,7 +626,9 @@ private fun SpeedDistributionCard(
     d: TrackSpeedDistribution.Distribution,
     unit: String,
     average: Float? = null,
-    averageText: (Float) -> String = { "" }
+    averageText: (Float) -> String = { "" },
+    bars: Int = TrackSpeedDistribution.TARGET_BINS,
+    onBarsChange: (Int) -> Unit = {}
 ) {
     val barColor = MaterialTheme.colors.primary.toArgb()
     val textColor = MaterialTheme.colors.onSurface.toArgb()
@@ -717,8 +731,85 @@ private fun SpeedDistributionCard(
                 modifier = Modifier.fillMaxWidth(),
                 textAlign = TextAlign.Center
             )
+            SpeedBarsSlider(
+                bars = bars,
+                actualBars = d.bins.size,
+                // Widths are round steps like 0.5, 1.5 or 2: one decimal only where needed
+                binWidth = String.format(
+                    Locale.getDefault(),
+                    if (d.binWidth % 1.0 == 0.0) "%.0f %s" else "%.1f %s",
+                    d.binWidth,
+                    unit
+                ),
+                onBarsChange = onBarsChange
+            )
         }
     }
+}
+
+/**
+ * "Bars" slider under the speed distribution: picks how many speed ranges are wanted, from
+ * [TrackSpeedDistribution.BAR_OPTIONS] (stops, not a free value, so the step widths stay round).
+ * The number shown next to it is the wanted number; the line below says what the chart actually
+ * shows, which is usually somewhat fewer bars (round widths, no empty ranges below the slowest
+ * speed).
+ *
+ * @param bars the wanted number of bars, one of [TrackSpeedDistribution.BAR_OPTIONS]
+ * @param actualBars bars in the chart now
+ * @param binWidth width of one bar, with the unit
+ * @param onBarsChange called with the new wanted number once the slider is released
+ */
+@Composable
+private fun SpeedBarsSlider(
+    bars: Int,
+    actualBars: Int,
+    binWidth: String,
+    onBarsChange: (Int) -> Unit
+) {
+    val options = TrackSpeedDistribution.BAR_OPTIONS
+    // Position while dragging; only saved (and the chart recomputed) when released, as a
+    // recompute of a long track on every drag step would stutter
+    var position by remember(bars) { mutableStateOf(options.indexOf(bars).coerceAtLeast(0).toFloat()) }
+    val wanted = options[position.roundToInt().coerceIn(options.indices)]
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(text = stringResource(R.string.track_speed_distribution_bars), fontSize = 13.sp)
+        Slider(
+            value = position,
+            onValueChange = { position = it },
+            onValueChangeFinished = { if (wanted != bars) onBarsChange(wanted) },
+            valueRange = 0f..(options.size - 1).toFloat(),
+            // Stops between the first and the last option
+            steps = options.size - 2,
+            modifier = Modifier
+                .weight(1f)
+                .padding(horizontal = 12.dp)
+        )
+        Text(
+            text = wanted.toString(),
+            fontSize = 13.sp,
+            modifier = Modifier.width(32.dp),
+            textAlign = TextAlign.End
+        )
+    }
+    Text(
+        text = stringResource(R.string.track_speed_distribution_bars_actual, actualBars, binWidth),
+        fontSize = 11.sp,
+        fontStyle = FontStyle.Italic,
+        modifier = Modifier
+            .fillMaxWidth()
+            .alpha(0.6f),
+        textAlign = TextAlign.End
+    )
+}
+
+/** Saves the wanted number of bars of the speed distribution; the chart follows via the preference */
+private fun saveSpeedBars(bars: Int) {
+    prefs.edit().putInt(app.getString(R.string.pref_key_track_speed_bars), bars).apply()
 }
 
 /** Colour of the dashed average lines, a contrast to the charts' primary colour in both themes */
