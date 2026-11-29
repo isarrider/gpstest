@@ -757,7 +757,7 @@ private fun SpeedDistributionCard(
  * @param bars the wanted number of bars, one of [TrackSpeedDistribution.BAR_OPTIONS]
  * @param actualBars bars in the chart now
  * @param binWidth width of one bar, with the unit
- * @param onBarsChange called with the new wanted number once the slider is released
+ * @param onBarsChange called with the new wanted number whenever the slider reaches another stop
  */
 @Composable
 private fun SpeedBarsSlider(
@@ -767,10 +767,16 @@ private fun SpeedBarsSlider(
     onBarsChange: (Int) -> Unit
 ) {
     val options = TrackSpeedDistribution.BAR_OPTIONS
-    // Position while dragging; only saved (and the chart recomputed) when released, as a
-    // recompute of a long track on every drag step would stutter
-    var position by remember(bars) { mutableStateOf(options.indexOf(bars).coerceAtLeast(0).toFloat()) }
+    // Position while dragging. The chart follows as soon as the slider snaps to another stop, not
+    // on every pixel: there are only a few stops, so a long track is recomputed at most a few
+    // times per drag.
+    var position by remember { mutableStateOf(options.indexOf(bars).coerceAtLeast(0).toFloat()) }
     val wanted = options[position.roundToInt().coerceIn(options.indices)]
+    // Follow a change made elsewhere, but not the one this drag just saved: resetting the
+    // position then would make the thumb jump to the stop under the finger
+    LaunchedEffect(bars) {
+        if (wanted != bars) position = options.indexOf(bars).coerceAtLeast(0).toFloat()
+    }
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -780,8 +786,11 @@ private fun SpeedBarsSlider(
         Text(text = stringResource(R.string.track_speed_distribution_bars), fontSize = 13.sp)
         Slider(
             value = position,
-            onValueChange = { position = it },
-            onValueChangeFinished = { if (wanted != bars) onBarsChange(wanted) },
+            onValueChange = {
+                position = it
+                val stop = options[it.roundToInt().coerceIn(options.indices)]
+                if (stop != bars) onBarsChange(stop)
+            },
             valueRange = 0f..(options.size - 1).toFloat(),
             // Stops between the first and the last option
             steps = options.size - 2,
