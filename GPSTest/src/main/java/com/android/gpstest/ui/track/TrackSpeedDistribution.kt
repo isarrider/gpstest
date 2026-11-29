@@ -40,8 +40,18 @@ object TrackSpeedDistribution {
     /** Intervals longer than this are gaps without a fix, not travel at one speed */
     const val MAX_GAP_SECONDS = 300.0
 
-    /** About this many ranges, so the bars read as a curve; the width is rounded to [STEPS] */
+    /**
+     * About this many ranges by default, so the bars read as a curve; the width is rounded to
+     * [STEPS]. The Track screen lets the user pick one of [BAR_OPTIONS] instead.
+     */
     const val TARGET_BINS = 100
+
+    /**
+     * The choices of the "Bars" slider under the chart, from a coarse overview to a fine curve.
+     * The actual number of bars is usually somewhat lower, as the width is rounded up to a round
+     * step and empty ranges below the slowest speed are left out.
+     */
+    val BAR_OPTIONS = listOf(10, 25, 50, 100, 200, 500)
 
     /** Widths × 10ⁿ the range width is rounded up to, fine enough to stay close to [TARGET_BINS] */
     private val STEPS = listOf(1.0, 1.5, 2.0, 2.5, 3.0, 4.0, 5.0, 6.0, 8.0, 10.0)
@@ -50,9 +60,16 @@ object TrackSpeedDistribution {
      * @param seconds time since the start of each sample, ascending
      * @param speeds speed of each sample in the speed unit, or null if unknown
      * @param minSpeed slower is standing still, in the speed unit
+     * @param targetBins about how many ranges from 0 to the top speed (see [BAR_OPTIONS])
      * @return the distribution, or null if there's no moving time
      */
-    fun compute(seconds: List<Double>, speeds: List<Double?>, minSpeed: Double): Distribution? {
+    fun compute(
+        seconds: List<Double>,
+        speeds: List<Double?>,
+        minSpeed: Double,
+        targetBins: Int = TARGET_BINS
+    ): Distribution? {
+        require(targetBins > 0)
         require(seconds.size == speeds.size)
         val intervals = ArrayList<Pair<Double, Double>>()
         for (i in 1 until seconds.size) {
@@ -68,7 +85,9 @@ object TrackSpeedDistribution {
             intervals.add(v to dt)
         }
         if (intervals.isEmpty()) return null
-        val width = niceWidth(intervals.maxOf { it.first } / TARGET_BINS)
+        // Width of each range: top speed / wanted number, rounded up to a round step, so the
+        // count never exceeds targetBins (plus one for the top speed itself)
+        val width = niceWidth(intervals.maxOf { it.first } / targetBins)
         val count = (floor(intervals.maxOf { it.first } / width).toInt() + 1)
         val time = DoubleArray(count)
         intervals.forEach { (v, dt) -> time[floor(v / width).toInt().coerceIn(0, count - 1)] += dt }
