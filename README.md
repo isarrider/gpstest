@@ -23,8 +23,8 @@ This is [isarrider/gpstest](https://github.com/isarrider/gpstest), a fork of [ba
 | **Black top bar** in the dark theme, for AMOLED screens. | `library/…/res/values/styles.xml`, `attrs.xml` | fork only, [`feature/amoled-black-bar`](https://github.com/isarrider/gpstest/tree/feature/amoled-black-bar) |
 | **Opening the app from the notification** keeps its state instead of restarting it. | `GPSTest/…/ForegroundOnlyLocationService.kt` | fork only, [`fix/notification-reopen`](https://github.com/isarrider/gpstest/tree/fix/notification-reopen) |
 | **Android 15 or newer** (API 35), for the phone app, library and watch app; upstream supports Android 7 and newer. | `build.gradle` files | fork only, [`raise-min-version`](https://github.com/isarrider/gpstest/tree/raise-min-version) |
-| **Gradle 9.9 and Android Gradle Plugin 9.5**, with AGP's built-in Kotlin, KSP instead of kapt and Hilt/Dagger 2.61; removes the "Gradle 8.14.3 is out of date" CI warning. Build files only. | `build.gradle` files, `gradle/wrapper/gradle-wrapper.properties`, `BUILD.MD` | proposed upstream, [`feature/gradle-9`](https://github.com/isarrider/gpstest/tree/feature/gradle-9) |
-| **CI builds `all-features`** on every push, with Android 15 and 16 emulators. | `.github/workflows/android.yml` | fork only |
+| **Gradle 9.9 and Android Gradle Plugin 9.5**, with AGP's built-in Kotlin, KSP instead of kapt and Hilt/Dagger 2.61; removes the "Gradle 8.14.3 is out of date" CI warning. Also compiles and targets **Android 17 (API 37)**. | `build.gradle` files, `gradle/wrapper/gradle-wrapper.properties`, `BUILD.MD` | proposed upstream, [`feature/gradle-9`](https://github.com/isarrider/gpstest/tree/feature/gradle-9) |
+| **CI builds `all-features`** on every push, with Android 15, 16 and 17 emulators. | `.github/workflows/android.yml` | fork only |
 
 Merged upstream so far: [#864](https://github.com/barbeau/gpstest/pull/864) (Galileo OSNMA, see [OSNMA.md](OSNMA.md); in GPSTest 3.11.0) and [#871](https://github.com/barbeau/gpstest/pull/871) (GPS times more than 5 days in the future are invalid).
 
