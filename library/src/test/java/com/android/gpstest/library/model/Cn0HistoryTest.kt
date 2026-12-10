@@ -142,6 +142,8 @@ class Cn0HistoryTest {
         assertEquals(setOf(6, 7), history.all().map { it.svid }.toSet())
         history.add(listOf(signal(svid = 7)), 12_000)
         assertEquals(setOf(7), history.all().map { it.svid }.toSet())
+    }
+
     /** Every add and clear counts as a change, also when the readings are the same */
     @Test
     fun version_countsChanges() {
