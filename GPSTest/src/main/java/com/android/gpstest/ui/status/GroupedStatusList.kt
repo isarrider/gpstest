@@ -73,6 +73,7 @@ import com.android.gpstest.library.osnma.OsnmaMark
 import com.android.gpstest.library.util.CarrierFreqUtils
 import com.android.gpstest.library.util.LibUIUtils
 import com.android.gpstest.library.util.MathUtils
+import java.util.Locale
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 
@@ -324,7 +325,7 @@ internal fun satelliteId(satellite: GroupedSatellite): String {
     }
     // GLONASS satellites without a known slot are reported with their frequency channel (93-106)
     if (prefix.isEmpty() || satellite.svid > 99) return satellite.svid.toString()
-    return prefix + String.format("%02d", satellite.svid)
+    return prefix + String.format(Locale.getDefault(), "%02d", satellite.svid)
 }
 
 @Composable
@@ -444,7 +445,7 @@ private fun SignalCn0(status: SatelliteStatus, satelliteUsed: Boolean) {
             }
         }
         Text(
-            text = if (hasCn0) String.format("%.1f", status.cn0DbHz) else "",
+            text = if (hasCn0) String.format(Locale.getDefault(), "%.1f", status.cn0DbHz) else "",
             fontSize = 12.sp,
             maxLines = 1,
             modifier = Modifier.padding(start = 4.dp)
@@ -458,7 +459,7 @@ private fun carrierLabel(status: SatelliteStatus): String {
     val label = CarrierFreqUtils.getCarrierFrequencyLabel(status)
     if (label != CarrierFreqUtils.CF_UNKNOWN) return label
     // Unknown band: show the frequency in MHz without decimals to keep it short
-    return String.format("%.0f", MathUtils.toMhz(status.carrierFrequencyHz))
+    return String.format(Locale.getDefault(), "%.0f", MathUtils.toMhz(status.carrierFrequencyHz))
 }
 
 private fun cn0Fraction(cn0: Float): Float {
@@ -496,12 +497,12 @@ internal fun cn0Color(cn0: Float): Color {
 @Composable
 private fun elevationAzimuth(status: SatelliteStatus): String {
     val elevation = if (status.elevationDegrees != SatelliteStatus.NO_DATA) {
-        String.format("%.0f°", status.elevationDegrees)
+        String.format(Locale.getDefault(), "%.0f°", status.elevationDegrees)
     } else {
         "–"
     }
     val azimuth = if (status.azimuthDegrees != SatelliteStatus.NO_DATA) {
-        String.format("%.0f°", status.azimuthDegrees)
+        String.format(Locale.getDefault(), "%.0f°", status.azimuthDegrees)
     } else {
         "–"
     }
