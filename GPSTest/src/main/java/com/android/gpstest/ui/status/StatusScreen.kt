@@ -95,6 +95,8 @@ fun StatusScreen(
     val location: Location by viewModel.location.observeAsState(Location("default"))
     val ttff: String by viewModel.ttff.observeAsState("")
     val firstFixElapsedMillis: Long? by viewModel.firstFixElapsedMillis.observeAsState(null)
+    // Changes of the C/N0 history, so open charts in the grouped list redraw on every update
+    val cn0HistoryVersion: Long by viewModel.cn0HistoryVersion.observeAsState(0L)
     val altitudeMsl: Double by viewModel.altitudeMsl.observeAsState(Double.NaN)
     val dop: DilutionOfPrecision by viewModel.dop.observeAsState(DilutionOfPrecision(Double.NaN,Double.NaN,Double.NaN))
     val satelliteMetadata: SatelliteMetadata by viewModel.filteredSatelliteMetadata.observeAsState(
@@ -173,9 +175,18 @@ fun StatusScreen(
             // SBAS appears where the user put it in the order of the GNSS filter dialog
             val (beforeSbas, afterSbas) = splitAroundSbas(gnssGroups, gnssOrder)
             val history = viewModel.cn0History
-            groupedStatusItems(beforeSbas, gnssGroups.isEmpty(), osnmaMarks, history, groupedListState, egnosCorrections)
-            groupedStatusItems(sbasGroups, false, emptyMap(), history, groupedListState, egnosCorrections)
-            groupedStatusItems(afterSbas, false, osnmaMarks, history, groupedListState, egnosCorrections)
+            groupedStatusItems(
+                beforeSbas, gnssGroups.isEmpty(), osnmaMarks, history, groupedListState,
+                egnosCorrections, cn0HistoryVersion
+            )
+            groupedStatusItems(
+                sbasGroups, false, emptyMap(), history, groupedListState, egnosCorrections,
+                cn0HistoryVersion
+            )
+            groupedStatusItems(
+                afterSbas, false, osnmaMarks, history, groupedListState, egnosCorrections,
+                cn0HistoryVersion
+            )
         }
     }
 }

@@ -29,8 +29,8 @@ class Cn0AverageTest {
             Cn0History.Sample(50_000, 30f),
             Cn0History.Sample(60_000, 40f),
         )
-        assertEquals(35f, windowAverage(samples, newestMillis = 60_000, windowMillis = 30_000)!!, 0.001f)
-        assertEquals(80f / 3, windowAverage(samples, newestMillis = 60_000, windowMillis = 60_000)!!, 0.001f)
+        assertEquals(35f, windowAverage(samples, nowMillis = 60_000, windowMillis = 30_000)!!, 0.001f)
+        assertEquals(80f / 3, windowAverage(samples, nowMillis = 60_000, windowMillis = 60_000)!!, 0.001f)
     }
 
     @Test
