@@ -93,7 +93,8 @@ jobs:
     strategy:
       matrix:
         # minSdk is 35 (Android 15) on this fork
-        api-level: [35, 36]
+        # The fork needs Android 15+ (minSdk 35); 37 = Android 17, which the app targets
+        api-level: [35, 36, 37]
         target: [default, google_apis]
         tasks: [connectedGoogleDebugAndroidTest, connectedOsmdroidDebugAndroidTest]
     steps:
