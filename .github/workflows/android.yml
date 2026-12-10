@@ -93,8 +93,10 @@ jobs:
     strategy:
       matrix:
         # minSdk is 35 (Android 15) on this fork
-        # The fork needs Android 15+ (minSdk 35); 37 = Android 17, which the app targets
-        api-level: [35, 36, 37]
+        # The fork needs Android 15+ (minSdk 35). Android 17 (37), which the app targets, isn't
+        # possible yet: the runner's SDK manager has no "platforms;android-37" package to start
+        # an emulator with (tried December 2026)
+        api-level: [35, 36]
         target: [default, google_apis]
         tasks: [connectedGoogleDebugAndroidTest, connectedOsmdroidDebugAndroidTest]
     steps:
