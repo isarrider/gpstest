@@ -287,4 +287,20 @@
             android:dependency="@string/pref_key_rotate_map_with_compass"
             android:defaultValue="true" />
     </PreferenceCategory>
+
+    <!-- Fork only (isarrider/gpstest): checks for builds published by CI, see ForkUpdateChecker -->
+    <PreferenceCategory
+        android:title="@string/pref_updates_category_title"
+        android:key="@string/pref_key_updates_category">
+        <CheckBoxPreference
+            android:key="@string/pref_key_check_fork_updates"
+            android:title="@string/pref_check_fork_updates_title"
+            android:summary="@string/pref_check_fork_updates_summary"
+            android:defaultValue="true" />
+        <!-- The summary shows this app's build number, set in Preferences.kt -->
+        <Preference
+            android:key="@string/pref_key_check_fork_updates_now"
+            android:title="@string/pref_check_fork_updates_now_title"
+            android:persistent="false" />
+    </PreferenceCategory>
 </PreferenceScreen>

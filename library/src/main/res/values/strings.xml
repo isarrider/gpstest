@@ -983,4 +983,24 @@
     <string name="known_issues_evidence_earlier_session">From an earlier session on this Android build</string>
     <string name="known_issues_evidence_before_update">Seen before the last system update, not checked on this build yet</string>
     <string name="known_issues_evidence_not_checked">Not enough data yet</string>
+
+    <!-- Fork only (isarrider/gpstest): update check, see GPSTest/.../update/ForkUpdateChecker.kt -->
+    <string name="pref_updates_category_title">Updates</string>
+    <string name="pref_check_fork_updates_title">Check for new builds</string>
+    <string name="pref_check_fork_updates_summary">On app start, from isarrider/gpstest releases</string>
+    <string name="pref_check_fork_updates_now_title">Check now</string>
+    <string name="fork_update_title">New build available</string>
+    <string name="fork_update_message">Build %1$d from %2$s. You have build %3$d.</string>
+    <string name="fork_update_whats_new">What\'s new</string>
+    <string name="fork_update_more">and more on the release page</string>
+    <string name="fork_update_download">Download</string>
+    <string name="fork_update_later">Later</string>
+    <string name="fork_update_skip">Skip this build</string>
+    <string name="fork_update_checking">Checking for new builds…</string>
+    <string name="fork_update_newest">You have the newest build (build %1$d)</string>
+    <string name="fork_update_failed">Couldn\'t check for new builds. Check your connection and try again.</string>
+    <string name="fork_update_no_browser">No browser found to download the build</string>
+    <string name="fork_update_installed">This app: build %1$d (%2$s)</string>
+    <string name="fork_update_installed_local">This app: local build (%1$s)</string>
+    <string name="fork_update_last_checked">%1$s, last checked %2$s</string>
 </resources>

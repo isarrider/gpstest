@@ -143,6 +143,12 @@
     <string name="pref_key_preferred_track_distance_units">preference_track_distance_units</string>
     <string name="pref_key_track_cards">preference_track_cards</string>
     <string name="pref_key_track_speed_bars">preference_track_speed_bars</string>
+    <!-- Fork only: update check (ForkUpdateChecker) -->
+    <string name="pref_key_updates_category">preference_updates_category</string>
+    <string name="pref_key_check_fork_updates">preference_check_fork_updates</string>
+    <string name="pref_key_check_fork_updates_now">preference_check_fork_updates_now</string>
+    <string name="pref_key_fork_update_last_check">fork_update_last_check</string>
+    <string name="pref_key_fork_update_skipped">fork_update_skipped</string>
     <string name="pref_key_preferred_speed_units_v2">preference_speed_units_v2</string>
     <string name="pref_key_language">preference_language</string>
     <string name="pref_key_force_full_gnss_measurements">preference_force_full_gnss_measurements</string>

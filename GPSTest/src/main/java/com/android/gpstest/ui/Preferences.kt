@@ -52,6 +52,7 @@ import androidx.core.view.WindowInsetsCompat
 import com.android.gpstest.Application.Companion.app
 import com.android.gpstest.Application.Companion.localeManager
 import com.android.gpstest.Application.Companion.prefs
+import com.android.gpstest.update.ForkUpdateChecker
 import com.android.gpstest.BuildConfig
 import com.android.gpstest.R
 import com.android.gpstest.library.data.OsnmaKeyStore
@@ -65,8 +66,14 @@ import com.android.gpstest.library.util.SatelliteUtils
 import java.io.IOException
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.cancel
 
 class Preferences : PreferenceActivity(), OnSharedPreferenceChangeListener {
+
+    // Fork only: runs the update check started from Settings → Updates → Check now; this activity
+    // isn't a LifecycleOwner (PreferenceActivity), so it has its own scope, cancelled in onDestroy
+    private val updateScope = MainScope()
     var forceFullGnssMeasurements: CheckBoxPreference? = null
     var txtMinTime: EditTextPreference? = null
     var txtMinDistance: EditTextPreference? = null
@@ -248,8 +255,29 @@ class Preferences : PreferenceActivity(), OnSharedPreferenceChangeListener {
 
         initNotificationPermissionDialog()
         initOsnmaPreferences()
+        initUpdatePreferences()
 
         prefs.registerOnSharedPreferenceChangeListener(this)
+    }
+
+    /**
+     * Fork only (isarrider/gpstest): Settings → Updates → Check now checks for a newer build
+     * published by CI (see ForkUpdateChecker). Its summary shows this app's build number and when
+     * the last check ran.
+     */
+    private fun initUpdatePreferences() {
+        val checkNow = findPreference(getString(R.string.pref_key_check_fork_updates_now)) ?: return
+        checkNow.summary = ForkUpdateChecker.installedSummary(this, prefs)
+        checkNow.setOnPreferenceClickListener {
+            ForkUpdateChecker.checkNow(this, updateScope, prefs)
+            true
+        }
+    }
+
+    override fun onDestroy() {
+        // Ends an update check that is still running (its result has nowhere to go any more)
+        updateScope.cancel()
+        super.onDestroy()
     }
 
     /**
@@ -324,6 +352,12 @@ class Preferences : PreferenceActivity(), OnSharedPreferenceChangeListener {
     override fun onSharedPreferenceChanged(sharedPreferences: SharedPreferences, key: String?) {
         // Exit early if the key is null (happens when preferences are cleared)
         if (key == null) return
+
+        // Fork only: an update check ran, show its time under "Check now"
+        if (key == getString(R.string.pref_key_fork_update_last_check)) {
+            findPreference(getString(R.string.pref_key_check_fork_updates_now))?.summary =
+                ForkUpdateChecker.installedSummary(this, prefs)
+        }
 
         if (key.equals(
                 getString(R.string.pref_key_preferred_distance_units_v2),

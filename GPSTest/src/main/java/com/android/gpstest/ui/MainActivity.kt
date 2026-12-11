@@ -81,6 +81,7 @@ import com.android.gpstest.ui.sky.SkyFragment
 import com.android.gpstest.ui.status.StatusFragment
 import com.android.gpstest.ui.track.TrackCardsDialog
 import com.android.gpstest.ui.track.TrackFragment
+import com.android.gpstest.update.ForkUpdateChecker
 import com.android.gpstest.util.BuildUtils
 import com.android.gpstest.util.UIUtils
 import com.google.android.material.switchmaterial.SwitchMaterial
@@ -319,6 +320,9 @@ class MainActivity : AppCompatActivity(), NavigationDrawerCallbacks,
         }
         maybeRecreateApp()
         benchmarkController!!.onResume()
+        // Fork only: offer a newer build published by CI (at most every 6 hours, can be turned
+        // off in Settings → Updates)
+        ForkUpdateChecker.checkOnStart(this, lifecycleScope, prefs)
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
