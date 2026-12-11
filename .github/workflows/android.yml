@@ -54,6 +54,9 @@ jobs:
   build:
     name: Build debug APK
     runs-on: ubuntu-latest
+    # Fork only: write access to publish all-features builds as pre-releases (last step)
+    permissions:
+      contents: write
     steps:
       - name: Harden the runner (audit mode)
         uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
@@ -62,6 +65,10 @@ jobs:
 
       - name: Checkout the code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Fork only: the whole history and the tags, so the release step can list the commits
+          # since the previous published build
+          fetch-depth: 0
 
       - name: Setup Java
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
@@ -81,7 +88,9 @@ jobs:
           cache-read-only: true
 
       - name: Build app
-        run: ./gradlew assembleDebug --stacktrace
+        # Fork only: the run number is the app's build number (BuildConfig.FORK_BUILD), which the
+        # update check compares with the newest published build
+        run: ./gradlew assembleDebug --stacktrace -PforkBuild=${{ github.run_number }}
 
       - name: Upload APKs
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -90,6 +99,53 @@ jobs:
           path: |
             GPSTest/build/outputs/apk/
             wear/build/outputs/apk/
+
+      # Fork only: every push to all-features becomes a pre-release "Build <run number>" with tag
+      # build-<run number>, the phone APK of each map flavor attached, and the commit titles since
+      # the previous build as description. The app's update check (ForkUpdateChecker) reads
+      # these releases and offers the APK's link. Re-running a run keeps its run number, so an
+      # existing release is left alone.
+      - name: Publish the build as a pre-release
+        if: github.event_name == 'push' && github.ref == 'refs/heads/all-features'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD: ${{ github.run_number }}
+        run: |
+          set -euo pipefail
+          tag="build-$BUILD"
+          if gh release view "$tag" > /dev/null 2>&1; then
+            echo "Release $tag exists already"
+            exit 0
+          fi
+
+          # The APKs, named as the app looks for them: gpstest-<flavor>-build-<number>.apk
+          mkdir -p release
+          for flavor in osmdroid google; do
+            apk=$(find "GPSTest/build/outputs/apk/$flavor/debug" -name '*.apk' | head -n 1)
+            cp "$apk" "release/gpstest-$flavor-build-$BUILD.apk"
+          done
+
+          # Commit titles since the previous published build (merge commits left out); the app
+          # shows the lines starting with "- " under "What's new"
+          previous=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=20" \
+            --jq '[.[] | select(.tag_name | startswith("build-")) | .tag_name] | first // empty')
+          {
+            if [ -n "$previous" ] && git rev-parse -q --verify "refs/tags/$previous" > /dev/null; then
+              echo "Changes since ${previous/build-/build }:"
+              echo
+              git log --no-merges -n 50 --format='- %s' "$previous..$GITHUB_SHA"
+            else
+              echo "First build published with the update check."
+            fi
+            echo
+            echo "Install the APK over the current app (same signing key). In the app, Settings → Updates checks for new builds."
+          } > release-notes.md
+
+          gh release create "$tag" release/*.apk \
+            --prerelease \
+            --target "$GITHUB_SHA" \
+            --title "Build $BUILD" \
+            --notes-file release-notes.md
   
   instrumentation-test:
     name: Run instrumented tests
