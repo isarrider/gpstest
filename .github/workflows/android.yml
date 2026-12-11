@@ -35,6 +35,10 @@ jobs:
         uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
         with:
           gradle-version: wrapper
+          # By default only the default branch (master) writes the cache. The fork builds
+          # all-features, so without this every run downloaded all dependencies again and often
+          # ran into Maven Central's rate limit (HTTP 429). The other jobs only read the cache.
+          cache-read-only: ${{ github.ref != 'refs/heads/master' && github.ref != 'refs/heads/all-features' }}
 
       - name: Run checks
         run: ./gradlew check
