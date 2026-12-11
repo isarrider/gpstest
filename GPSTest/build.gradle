@@ -15,6 +15,11 @@ android {
         versionCode 35101
         versionName "3.11.0"
 
+        // Fork only: build number for the update check (ForkUpdateChecker). CI passes the GitHub
+        // Actions run number with -PforkBuild=<number>; local builds are build 0, so any
+        // published build counts as newer than them
+        buildConfigField "int", "FORK_BUILD", (project.findProperty("forkBuild") ?: "0").toString()
+
         vectorDrawables.useSupportLibrary = true
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
@@ -145,6 +150,8 @@ androidComponents {
 }
 
 dependencies {
+    // Fork only: the real org.json for ForkReleasesTest (Android's copy is only a stub in unit tests)
+    testImplementation 'org.json:json:20231013'
     implementation 'androidx.appcompat:appcompat:1.6.1'
     implementation 'com.google.android.material:material:1.4.0'
     implementation 'androidx.recyclerview:recyclerview:1.2.1'
