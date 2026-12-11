@@ -94,6 +94,8 @@ public class NavigationDrawerFragment extends Fragment {
 
     protected static final int NAVDRAWER_ITEM_TRACK = 12;
 
+    protected static final int NAVDRAWER_ITEM_KNOWN_ISSUES = 13;
+
     protected static final int NAVDRAWER_ITEM_INVALID = -1;
 
     protected static final int NAVDRAWER_ITEM_SEPARATOR = -2;
@@ -117,7 +119,8 @@ public class NavigationDrawerFragment extends Fragment {
             R.string.navdrawer_item_send_feedback,
             R.string.gps_accuracy_title,
             R.string.gps_signals_title,
-            R.string.gps_track_title
+            R.string.gps_track_title,
+            R.string.navdrawer_item_known_issues
     };
 
     // icons for navdrawer items (indices must correspond to above array)
@@ -134,7 +137,8 @@ public class NavigationDrawerFragment extends Fragment {
             0, // Send feedback
             R.drawable.ic_accuracy, // Accuracy
             R.drawable.ic_signal_bars, // Signals
-            R.drawable.ic_track // Track
+            R.drawable.ic_track, // Track
+            0 // Known Android issues
     };
 
     // Secondary navdrawer item icons that appear align to right of list item layout
@@ -151,7 +155,8 @@ public class NavigationDrawerFragment extends Fragment {
             0,  // Send feedback
             0,  // Accuracy
             0,  // Signals
-            0  // Track
+            0,  // Track
+            0  // Known Android issues
     };
 
     // list of navdrawer items that were actually added to the navdrawer, in order
@@ -431,6 +436,7 @@ public class NavigationDrawerFragment extends Fragment {
         mNavDrawerItems.add(NAVDRAWER_ITEM_SEPARATOR);
 
         mNavDrawerItems.add(NAVDRAWER_ITEM_SETTINGS);
+        mNavDrawerItems.add(NAVDRAWER_ITEM_KNOWN_ISSUES);
         mNavDrawerItems.add(NAVDRAWER_ITEM_HELP);
         mNavDrawerItems.add(NAVDRAWER_ITEM_SEND_FEEDBACK);
 
@@ -582,6 +588,7 @@ public class NavigationDrawerFragment extends Fragment {
      */
     private boolean isNewActivityItem(int itemId) {
         return itemId == NAVDRAWER_ITEM_SETTINGS ||
+                itemId == NAVDRAWER_ITEM_KNOWN_ISSUES ||
                 itemId == NAVDRAWER_ITEM_HELP ||
                 itemId == NAVDRAWER_ITEM_OPEN_SOURCE ||
                 itemId == NAVDRAWER_ITEM_INJECT_PSDS_DATA ||
