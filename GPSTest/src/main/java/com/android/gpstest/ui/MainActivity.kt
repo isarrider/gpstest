@@ -587,6 +587,10 @@ class MainActivity : AppCompatActivity(), NavigationDrawerCallbacks,
                 KnownIssuesActivity.gnssHost = WeakReference(this)
                 startActivity(Intent(this, KnownIssuesActivity::class.java))
             }
+            // Fork only: same as Settings → Updates → Check now; shows the "New build available"
+            // dialog, or a short message that this is the newest build or the check failed
+            NavigationDrawerFragment.NAVDRAWER_ITEM_CHECK_UPDATES ->
+                ForkUpdateChecker.checkNow(this, lifecycleScope, prefs)
             NavigationDrawerFragment.NAVDRAWER_ITEM_HELP -> showDialog(LibUIUtils.HELP_DIALOG)
             NavigationDrawerFragment.NAVDRAWER_ITEM_OPEN_SOURCE -> {
                 val i = Intent(Intent.ACTION_VIEW)
