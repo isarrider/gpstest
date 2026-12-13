@@ -19,11 +19,11 @@ import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.SharedPreferences
-import android.net.Uri
 import android.util.Log
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.core.content.edit
+import androidx.core.net.toUri
 import com.android.gpstest.BuildConfig
 import com.android.gpstest.R
 import kotlinx.coroutines.CoroutineScope
@@ -170,7 +170,7 @@ object ForkUpdateChecker {
 
     private fun openInBrowser(activity: Activity, url: String) {
         try {
-            activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+            activity.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()))
         } catch (e: ActivityNotFoundException) {
             Toast.makeText(activity, R.string.fork_update_no_browser, Toast.LENGTH_LONG).show()
         }
