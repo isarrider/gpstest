@@ -127,14 +127,14 @@ object ForkReleases {
             .toList()
 
     /**
-     * Whether [newest] should be offered to an app that is build [installed].
-     * The automatic check also stays quiet about builds up to [skipped] ("Skip this build"); a
-     * check started from Settings ([manual]) offers them anyway. A local build has number 0, so
-     * every published build is newer than it.
+     * Whether build [newest] (0: none) should be offered to an app that is build [installed]:
+     * as the green dot and in the dialog. The dot stays away for builds up to [skipped] ("Skip
+     * this build"); a check started from the side menu ([manual]) offers them in the dialog
+     * anyway. A local build has number 0, so every published build is newer than it.
      */
-    fun shouldOffer(newest: Build?, installed: Int, skipped: Int, manual: Boolean): Boolean {
-        if (newest == null || newest.number <= installed) return false
-        return manual || newest.number > skipped
+    fun shouldOffer(newest: Int, installed: Int, skipped: Int, manual: Boolean): Boolean {
+        if (newest <= 0 || newest <= installed) return false
+        return manual || newest > skipped
     }
 
     /** Whether the check on app start is due, [lastCheckMillis] being the last check (0: never) */

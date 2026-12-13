@@ -101,20 +101,20 @@ class ForkReleasesTest {
 
     @Test
     fun shouldOffer() {
-        val b418 = ForkReleases.Build(418, "", "url", "page", emptyList(), false)
         // Newer than the installed build
-        assertTrue(ForkReleases.shouldOffer(b418, installed = 415, skipped = 0, manual = false))
+        assertTrue(ForkReleases.shouldOffer(418, installed = 415, skipped = 0, manual = false))
         // Same or older
-        assertFalse(ForkReleases.shouldOffer(b418, installed = 418, skipped = 0, manual = false))
-        assertFalse(ForkReleases.shouldOffer(b418, installed = 420, skipped = 0, manual = true))
-        // Skipped: quiet on app start, offered when checking from Settings
-        assertFalse(ForkReleases.shouldOffer(b418, installed = 415, skipped = 418, manual = false))
-        assertTrue(ForkReleases.shouldOffer(b418, installed = 415, skipped = 418, manual = true))
+        assertFalse(ForkReleases.shouldOffer(418, installed = 418, skipped = 0, manual = false))
+        assertFalse(ForkReleases.shouldOffer(418, installed = 420, skipped = 0, manual = true))
+        // Skipped: no dot, but offered when checking from the side menu
+        assertFalse(ForkReleases.shouldOffer(418, installed = 415, skipped = 418, manual = false))
+        assertTrue(ForkReleases.shouldOffer(418, installed = 415, skipped = 418, manual = true))
         // A build newer than the skipped one is offered again
-        assertTrue(ForkReleases.shouldOffer(b418, installed = 415, skipped = 417, manual = false))
+        assertTrue(ForkReleases.shouldOffer(418, installed = 415, skipped = 417, manual = false))
         // Local build (0): any published build is newer
-        assertTrue(ForkReleases.shouldOffer(b418, installed = 0, skipped = 0, manual = false))
-        assertFalse(ForkReleases.shouldOffer(null, installed = 0, skipped = 0, manual = true))
+        assertTrue(ForkReleases.shouldOffer(418, installed = 0, skipped = 0, manual = false))
+        // No build known
+        assertFalse(ForkReleases.shouldOffer(0, installed = 0, skipped = 0, manual = true))
     }
 
     @Test
