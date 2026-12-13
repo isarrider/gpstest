@@ -945,6 +945,8 @@
     <string name="navdrawer_item_known_issues">Known Android issues</string>
     <!-- Fork only: side menu entry below Known Android issues, see ForkUpdateChecker -->
     <string name="navdrawer_item_check_updates">Check for updates</string>
+    <!-- Fork only: second line of "Check for updates" while a newer build is available -->
+    <string name="navdrawer_update_available">Build %1$d available</string>
     <string name="known_issues_title">Known Android issues</string>
     <string name="known_issues_intro">Bugs in how Android delivers GNSS data that were found with GPSTest and reported to Google. GPSTest works around them, and checks for them in the data it receives, so the result is for this phone and this software version.</string>
     <string name="known_issues_osnma_off">Galileo OSNMA is turned off in Settings. It runs these checks, so nothing new is checked while it\'s off.</string>
@@ -988,10 +990,6 @@
     <string name="known_issues_evidence_not_checked">Not enough data yet</string>
 
     <!-- Fork only (isarrider/gpstest): update check, see GPSTest/.../update/ForkUpdateChecker.kt -->
-    <string name="pref_updates_category_title">Updates</string>
-    <string name="pref_check_fork_updates_title">Check for new builds</string>
-    <string name="pref_check_fork_updates_summary">On app start, from isarrider/gpstest releases</string>
-    <string name="pref_check_fork_updates_now_title">Check now</string>
     <string name="fork_update_title">New build available</string>
     <string name="fork_update_message">Build %1$d from %2$s. You have build %3$d.</string>
     <string name="fork_update_whats_new">What\'s new</string>
@@ -1003,7 +1001,4 @@
     <string name="fork_update_newest">You have the newest build (build %1$d)</string>
     <string name="fork_update_failed">Couldn\'t check for new builds. Check your connection and try again.</string>
     <string name="fork_update_no_browser">No browser found to download the build</string>
-    <string name="fork_update_installed">This app: build %1$d (%2$s)</string>
-    <string name="fork_update_installed_local">This app: local build (%1$s)</string>
-    <string name="fork_update_last_checked">%1$s, last checked %2$s</string>
 </resources>

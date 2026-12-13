@@ -326,9 +326,11 @@ class MainActivity : AppCompatActivity(), NavigationDrawerCallbacks,
         }
         maybeRecreateApp()
         benchmarkController!!.onResume()
-        // Fork only: offer a newer build published by CI (at most every 6 hours, can be turned
-        // off in Settings → Updates)
-        ForkUpdateChecker.checkOnStart(this, lifecycleScope, prefs)
+        // Fork only: a newer build published by CI shows as a green dot in the side menu. Shown
+        // right away for a build found earlier, then checked again (silently, at most every 6
+        // hours)
+        showUpdateDot()
+        ForkUpdateChecker.checkOnStart(this, lifecycleScope, prefs) { showUpdateDot() }
         // After GNSS was started above as on every resume (or not, if the user had turned it
         // off), so the flags reset at the top of this function don't undo the opening
         if (reopenKnownIssues && !userDeniedPermission) {
@@ -529,6 +531,16 @@ class MainActivity : AppCompatActivity(), NavigationDrawerCallbacks,
         return open
     }
 
+    /**
+     * Fork only: the green dot on the menu button and on "Check for updates" while a newer build
+     * is available (see ForkUpdateChecker), none otherwise
+     */
+    private fun showUpdateDot() {
+        val navDrawerFragment =
+            supportFragmentManager.findFragmentById(R.id.navigation_drawer) as NavigationDrawerFragment?
+        navDrawerFragment?.setUpdateBuild(ForkUpdateChecker.availableBuild(this, prefs)?.number ?: 0)
+    }
+
     /** Opens the Known issues screen, keeping GNSS running while it's open (see onPause) */
     private fun openKnownIssues() {
         knownIssuesOpen = true
@@ -615,10 +627,10 @@ class MainActivity : AppCompatActivity(), NavigationDrawerCallbacks,
                 )
             )
             NavigationDrawerFragment.NAVDRAWER_ITEM_KNOWN_ISSUES -> openKnownIssues()
-            // Fork only: same as Settings → Updates → Check now; shows the "New build available"
-            // dialog, or a short message that this is the newest build or the check failed
+            // Fork only: the "New build available" dialog for a build found earlier (the green
+            // dot), or else a check right away with the dialog or a short message as result
             NavigationDrawerFragment.NAVDRAWER_ITEM_CHECK_UPDATES ->
-                ForkUpdateChecker.checkNow(this, lifecycleScope, prefs)
+                ForkUpdateChecker.openFromMenu(this, lifecycleScope, prefs) { showUpdateDot() }
             NavigationDrawerFragment.NAVDRAWER_ITEM_HELP -> showDialog(LibUIUtils.HELP_DIALOG)
             NavigationDrawerFragment.NAVDRAWER_ITEM_OPEN_SOURCE -> {
                 val i = Intent(Intent.ACTION_VIEW)

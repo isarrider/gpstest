@@ -26,6 +26,10 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.res.Configuration;
 import android.os.Bundle;
+import android.text.SpannableString;
+import android.text.Spanned;
+import android.text.style.ForegroundColorSpan;
+import android.text.style.RelativeSizeSpan;
 import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.MenuItem;
@@ -38,6 +42,7 @@ import android.widget.TextView;
 import androidx.appcompat.app.ActionBar;
 import androidx.appcompat.app.ActionBarDrawerToggle;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 import androidx.core.view.GravityCompat;
 import androidx.drawerlayout.widget.DrawerLayout;
 import androidx.fragment.app.Fragment;
@@ -46,6 +51,7 @@ import com.android.gpstest.Application;
 import com.android.gpstest.R;
 import com.android.gpstest.library.util.IOUtils;
 import com.android.gpstest.library.util.LibUIUtils;
+import com.android.gpstest.update.BadgedDrawerArrowDrawable;
 import com.android.gpstest.view.ScrimInsetsScrollView;
 
 import java.util.ArrayList;
@@ -181,6 +187,12 @@ public class NavigationDrawerFragment extends Fragment {
      */
     private ActionBarDrawerToggle mDrawerToggle;
 
+    // Fork only: the menu button with a green dot while a newer build is available
+    private BadgedDrawerArrowDrawable mDrawerArrow;
+
+    // Fork only: number of the newer build that is available, 0 if none (see setUpdateBuild)
+    private int mUpdateBuild = 0;
+
     // Navigation drawer:
     private DrawerLayout mDrawerLayout;
 
@@ -294,6 +306,13 @@ public class NavigationDrawerFragment extends Fragment {
             }
         };
 
+        // Fork only: the menu button can show a green dot (see setUpdateBuild)
+        // (from the action bar's themed context, as the toggle creates its own, so the color
+        // matches the toolbar's)
+        mDrawerArrow = new BadgedDrawerArrowDrawable(actionBar.getThemedContext());
+        mDrawerArrow.setShowBadge(mUpdateBuild > 0);
+        mDrawerToggle.setDrawerArrowDrawable(mDrawerArrow);
+
         // Defer code dependent on restoration of previous instance state.
         mDrawerLayout.post(new Runnable() {
             @Override
@@ -347,6 +366,7 @@ public class NavigationDrawerFragment extends Fragment {
                 if (i < mNavDrawerItems.size()) {
                     int thisItemId = mNavDrawerItems.get(i);
                     formatNavDrawerItem(mNavDrawerItemViews[i], thisItemId, itemId == thisItemId);
+                    applyUpdateState(mNavDrawerItemViews[i], thisItemId);
                 }
             }
         }
@@ -523,6 +543,7 @@ public class NavigationDrawerFragment extends Fragment {
         }
 
         formatNavDrawerItem(view, itemId, selected);
+        applyUpdateState(view, itemId);
 
         view.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -532,6 +553,54 @@ public class NavigationDrawerFragment extends Fragment {
         });
 
         return view;
+    }
+
+    /**
+     * Fork only: shows that build [buildNumber] is available (0: none), as a green dot on the
+     * menu button and on "Check for updates", which then also names the build. Called by
+     * MainActivity after each update check (see ForkUpdateChecker).
+     */
+    public void setUpdateBuild(int buildNumber) {
+        mUpdateBuild = buildNumber;
+        if (mDrawerArrow != null) {
+            mDrawerArrow.setShowBadge(buildNumber > 0);
+        }
+        if (mNavDrawerItemViews != null) {
+            for (int i = 0; i < mNavDrawerItemViews.length && i < mNavDrawerItems.size(); i++) {
+                applyUpdateState(mNavDrawerItemViews[i], mNavDrawerItems.get(i));
+            }
+        }
+    }
+
+    /**
+     * Fork only: the "Check for updates" entry with or without an available build. Applied after
+     * formatNavDrawerItem(), which tints the secondary icon and would make the dot grey.
+     */
+    private void applyUpdateState(View view, int itemId) {
+        if (itemId != NAVDRAWER_ITEM_CHECK_UPDATES || view == null || getActivity() == null) {
+            return;
+        }
+        TextView titleView = view.findViewById(R.id.title);
+        ImageView secondaryIconView = view.findViewById(R.id.secondary_icon);
+        if (mUpdateBuild > 0) {
+            // Second line in green, e.g. "Build 152 available"
+            String title = getString(R.string.navdrawer_item_check_updates);
+            String available = getString(R.string.navdrawer_update_available, mUpdateBuild);
+            SpannableString text = new SpannableString(title + "\n" + available);
+            int start = title.length() + 1;
+            text.setSpan(new ForegroundColorSpan(ContextCompat.getColor(getActivity(), R.color.update_dot)),
+                    start, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            text.setSpan(new RelativeSizeSpan(0.9f), start, text.length(),
+                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            titleView.setText(text);
+            secondaryIconView.setImageResource(R.drawable.ic_update_dot);
+            secondaryIconView.clearColorFilter();
+            secondaryIconView.setVisibility(View.VISIBLE);
+        } else {
+            titleView.setText(R.string.navdrawer_item_check_updates);
+            secondaryIconView.setImageDrawable(null);
+            secondaryIconView.setVisibility(View.GONE);
+        }
     }
 
     private void formatNavDrawerItem(View view, int itemId, boolean selected) {
