@@ -138,7 +138,7 @@ jobs:
               echo "First build published with the update check."
             fi
             echo
-            echo "Install the APK over the current app (same signing key). In the app, "Check for updates" in the side menu shows a green dot when a new build is out."
+            echo "Install the APK over the current app (same signing key). In the app, \"Check for updates\" in the side menu shows a green dot when a new build is out."
           } > release-notes.md
 
           gh release create "$tag" release/*.apk \
