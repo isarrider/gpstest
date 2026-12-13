@@ -943,6 +943,8 @@
 
     <!-- Known Android issues: screen opened from the navigation drawer, listing bugs in how Android delivers GNSS data and whether this phone has them -->
     <string name="navdrawer_item_known_issues">Known Android issues</string>
+    <!-- Fork only: side menu entry below Known Android issues, see ForkUpdateChecker -->
+    <string name="navdrawer_item_check_updates">Check for updates</string>
     <string name="known_issues_title">Known Android issues</string>
     <string name="known_issues_intro">Bugs in how Android delivers GNSS data that were found with GPSTest and reported to Google. GPSTest works around them, and checks for them in the data it receives, so the result is for this phone and this software version.</string>
     <string name="known_issues_osnma_off">Galileo OSNMA is turned off in Settings. It runs these checks, so nothing new is checked while it\'s off.</string>
