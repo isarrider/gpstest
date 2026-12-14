@@ -23,7 +23,7 @@ import android.util.Log
 import com.android.gpstest.library.R
 import com.android.gpstest.library.egnos.EgnosAccumulator
 import com.android.gpstest.library.egnos.EgnosSnapshot
-import com.android.gpstest.library.egnos.PhoneEgnos
+import com.android.gpstest.library.egnos.PhoneSbasData
 import com.android.gpstest.library.egnos.PhoneSbasDecoder
 import com.android.gpstest.library.egnos.SbasMessage
 import com.android.gpstest.library.egnos.SisnetClient
@@ -86,8 +86,8 @@ data class PhoneSbasStats(
      * included), to show what the phone delivers if it isn't SBAS
      */
     val typeCounts: Map<Int, Long> = emptyMap(),
-    /** The SBAS messages decoded: per GEO, and the EGNOS data of one operational GEO */
-    val egnos: PhoneEgnos = PhoneEgnos()
+    /** The SBAS messages decoded, per GEO (see PhoneSbasDecoder) */
+    val decoded: PhoneSbasData = PhoneSbasData()
 ) {
     /** All navigation messages delivered so far */
     val allMessages: Long get() = typeCounts.values.sum()
@@ -136,7 +136,7 @@ class EgnosRepository @Inject constructor(
                 sbasPrns = old.sbasPrns + message.svid,
                 sbasDataSizes = old.sbasDataSizes + (message.data?.size ?: 0),
                 typeCounts = typeCounts,
-                egnos = phoneDecoder.state(now)
+                decoded = phoneDecoder.state(now)
             )
         } else {
             old.copy(typeCounts = typeCounts)

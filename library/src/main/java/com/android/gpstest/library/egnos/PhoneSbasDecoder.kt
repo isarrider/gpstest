@@ -17,16 +17,18 @@ package com.android.gpstest.library.egnos
 
 /**
  * Decodes the SBAS messages the phone itself delivers (GnssNavigationMessage.TYPE_SBS, Android 11
- * and newer), so EGNOS can be shown without an EDAS login on phones that deliver them.
+ * and newer), so SBAS data (corrections, integrity, ionosphere) can be shown without any login on
+ * phones that deliver them.
  *
  * Android delivers each message as its 250 bits in 32 bytes, MSB first, with the last 6 bits
- * unused (GnssNavigationMessage.getData()): the same message EDAS delivers as hex, so the same
- * decoder ([EgnosAccumulator]) is used.
+ * unused (GnssNavigationMessage.getData()). All SBAS systems (EGNOS, WAAS, MSAS, ...) use the same
+ * message format (RTCA DO-229), the same EDAS delivers for EGNOS as hex, so the same decoder
+ * ([EgnosAccumulator]) is used for all.
  *
- * A phone can receive several EGNOS GEOs at once, and they don't all broadcast the same: a GEO in
- * test broadcasts Message Type 0 ("don't use"), e.g. PRN 123 since 2025. So each GEO gets its own
- * accumulator, and the data shown comes from one operational GEO ([state]). Messages of other
- * SBAS systems (e.g. WAAS) are counted per PRN as well, but never chosen as the EGNOS source.
+ * A phone can receive several GEOs at once, of one or more systems, and they don't all broadcast
+ * the same: a GEO in test broadcasts Message Type 0 ("don't use"), e.g. EGNOS PRN 123 since 2025.
+ * So each GEO gets its own accumulator, and the data shown comes from one GEO, chosen by
+ * [chooseSource].
  *
  * Not thread safe: called from one thread (the main thread, where Android delivers the messages).
  * Pure Kotlin apart from the times passed in, so it's covered by unit tests (PhoneSbasDecoderTest).
@@ -68,12 +70,10 @@ class PhoneSbasDecoder {
     }
 
     /**
-     * What has been received, with the EGNOS data of one GEO: the operational one (no Message
-     * Type 0 in the last minute) that sent last, or else the one that sent last. Only GEOs heard
-     * from in the last [STALE_MILLIS] count for that choice, so the data doesn't stick to a GEO
-     * that went out of view.
+     * What has been received: every GEO the phone delivered messages from, and the decoded data of
+     * those that can be the source ([PhoneSbasData.snapshots]).
      */
-    fun state(nowElapsedMillis: Long): PhoneEgnos {
+    fun state(nowElapsedMillis: Long): PhoneSbasData {
         val summaries = geos.mapValues { (prn, geo) ->
             PhoneGeo(
                 prn = prn,
@@ -83,24 +83,39 @@ class PhoneSbasDecoder {
                 lastElapsedMillis = geo.lastElapsedMillis
             )
         }
-        val candidates = summaries.values.filter {
-            EgnosSatellites.isEgnos(it.prn) && it.messages > 0 &&
-                    nowElapsedMillis - it.lastElapsedMillis <= STALE_MILLIS
-        }
-        val source = candidates
-            .sortedWith(compareBy<PhoneGeo> { it.dontUse }.thenByDescending { it.lastElapsedMillis })
-            .firstOrNull()
-        return PhoneEgnos(
-            geos = summaries,
-            sourcePrn = source?.prn,
-            snapshot = source?.let { geos[it.prn]?.accumulator?.snapshot() },
-            lastElapsedMillis = source?.lastElapsedMillis
-        )
+        val snapshots = summaries.values
+            .filter { canBeSource(it, nowElapsedMillis) }
+            .associate { it.prn to geos.getValue(it.prn).accumulator.snapshot() }
+        return PhoneSbasData(geos = summaries, snapshots = snapshots)
     }
 
     companion object {
         /** No message from a GEO for this long: it no longer counts as a source */
         const val STALE_MILLIS = 30_000L
+
+        /**
+         * Whether a GEO's data can be shown: an SBAS PRN (120-158) with valid messages in the last
+         * [STALE_MILLIS], so the data doesn't stick to a GEO that went out of view
+         */
+        private fun canBeSource(geo: PhoneGeo, nowElapsedMillis: Long): Boolean =
+            geo.prn in 120..158 && geo.messages > 0 &&
+                    nowElapsedMillis - geo.lastElapsedMillis <= STALE_MILLIS
+
+        /**
+         * The GEO whose data is shown, from [data] at [nowElapsedMillis]: one that isn't "don't
+         * use" (Message Type 0 in the last minute) before one that is, then one the phone uses in
+         * its fix ([usedInFix], PRNs), then the one that sent last. Null if no GEO can be the
+         * source. Used by the SBAS card and the satellite details alike.
+         */
+        fun chooseSource(data: PhoneSbasData, nowElapsedMillis: Long, usedInFix: Set<Int>): PhoneGeo? =
+            data.geos.values
+                .filter { it.prn in data.snapshots && canBeSource(it, nowElapsedMillis) }
+                .sortedWith(
+                    compareBy<PhoneGeo> { it.dontUse }
+                        .thenBy { it.prn !in usedInFix }
+                        .thenByDescending { it.lastElapsedMillis }
+                )
+                .firstOrNull()
 
         /**
          * A message as Android delivers it: 250 bits in at least 32 bytes, MSB first. The 6
@@ -130,14 +145,13 @@ data class PhoneGeo(
     val lastElapsedMillis: Long
 )
 
-/** EGNOS as received by the phone itself, see [PhoneSbasDecoder.state] */
-data class PhoneEgnos(
+/** SBAS as received by the phone itself, see [PhoneSbasDecoder.state] */
+data class PhoneSbasData(
     /** Every SBAS GEO the phone delivered messages from, by PRN */
     val geos: Map<Int, PhoneGeo> = emptyMap(),
-    /** The EGNOS GEO whose data [snapshot] holds, or null if there is none */
-    val sourcePrn: Int? = null,
-    /** The decoded EGNOS data of [sourcePrn] */
-    val snapshot: EgnosSnapshot? = null,
-    /** SystemClock.elapsedRealtime() of the newest message of [sourcePrn] */
-    val lastElapsedMillis: Long? = null
+    /**
+     * The decoded data of the GEOs that could be shown (valid messages in the last 30 s), by PRN;
+     * [PhoneSbasDecoder.chooseSource] picks one
+     */
+    val snapshots: Map<Int, EgnosSnapshot> = emptyMap()
 )

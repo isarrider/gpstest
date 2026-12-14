@@ -46,15 +46,19 @@ class PhoneSbasDecoderTest {
         assertNull(PhoneSbasDecoder.fromAndroid(null))
     }
 
+    /** The GEO [PhoneSbasDecoder.chooseSource] picks at [now] */
+    private fun source(d: PhoneSbasDecoder, now: Long, usedInFix: Set<Int> = emptySet()): Int? =
+        PhoneSbasDecoder.chooseSource(d.state(now), now, usedInFix)?.prn
+
     @Test
     fun decodesCorrectionsFromThePhone() {
         val d = PhoneSbasDecoder()
         d.add(121, android(SbasTestMessage.prnMask(1, mask)), t0, 1_000)
         d.add(121, android(SbasTestMessage.fast(2, 0, 1, fc13(1.0), List(13) { 3 })), t0 + 1, 2_000)
         val state = d.state(2_500)
-        assertEquals(121, state.sourcePrn)
-        assertEquals(2_000L, state.lastElapsedMillis)
-        val s = state.snapshot!!
+        assertEquals(121, source(d, 2_500))
+        assertEquals(2_000L, state.geos[121]!!.lastElapsedMillis)
+        val s = state.snapshots.getValue(121)
         assertEquals(1, s.iodp)
         assertEquals(13, s.usableSatellites.size)
         assertEquals(2L, state.geos[121]!!.messages)
@@ -67,28 +71,38 @@ class PhoneSbasDecoderTest {
         d.add(121, android(SbasTestMessage.prnMask(1, mask)), t0, 1_000)
         // PRN 123 in test: Message Type 0, and it sent last
         d.add(123, android(SbasTestMessage(0).build()), t0 + 1, 2_000)
-        val state = d.state(2_500)
-        assertEquals(121, state.sourcePrn)
-        assertTrue(state.geos[123]!!.dontUse)
-        assertFalse(state.geos[121]!!.dontUse)
+        assertEquals(121, source(d, 2_500))
+        assertTrue(d.state(2_500).geos[123]!!.dontUse)
+        assertFalse(d.state(2_500).geos[121]!!.dontUse)
         // Only the GEO in test: shown, as there is nothing else (the card warns "don't use")
         val onlyTest = PhoneSbasDecoder()
         onlyTest.add(123, android(SbasTestMessage(0).build()), t0, 1_000)
-        assertEquals(123, onlyTest.state(1_500).sourcePrn)
+        assertEquals(123, source(onlyTest, 1_500))
     }
 
     @Test
-    fun staleAndNonEgnosGeosAreNotTheSource() {
+    fun aGeoUsedInTheFixIsPreferred() {
+        val d = PhoneSbasDecoder()
+        // EGNOS 136, then SDCM 125 (another system), which sent last
+        d.add(136, android(SbasTestMessage.prnMask(1, mask)), t0, 1_000)
+        d.add(125, android(SbasTestMessage.prnMask(2, mask)), t0 + 1, 2_000)
+        assertEquals(125, source(d, 2_500))
+        // The phone uses 136 in its fix: its data is shown
+        assertEquals(136, source(d, 2_500, usedInFix = setOf(136)))
+    }
+
+    @Test
+    fun staleGeosAreNotTheSource() {
         val d = PhoneSbasDecoder()
         d.add(136, android(SbasTestMessage.prnMask(1, mask)), t0, 1_000)
-        // WAAS PRN 131: counted, never the EGNOS source
+        // WAAS PRN 131 is a source as well now (any SBAS system)
         d.add(131, android(SbasTestMessage.prnMask(2, mask)), t0 + 1, 2_000)
-        assertEquals(136, d.state(2_500).sourcePrn)
+        assertEquals(131, source(d, 2_500))
         assertEquals(1L, d.state(2_500).geos[131]!!.messages)
-        // Nothing from PRN 136 for more than 30 s: no source
-        val later = d.state(1_000 + PhoneSbasDecoder.STALE_MILLIS + 1)
-        assertNull(later.sourcePrn)
-        assertNull(later.snapshot)
+        // Nothing for more than 30 s: no source
+        val later = 2_000 + PhoneSbasDecoder.STALE_MILLIS + 1
+        assertNull(source(d, later))
+        assertTrue(d.state(later).snapshots.isEmpty())
     }
 
     @Test
@@ -100,6 +114,6 @@ class PhoneSbasDecoderTest {
         assertEquals(0L, geo.messages)
         assertEquals(2L, geo.crcErrors)
         // Nothing valid: not a source
-        assertNull(d.state(2_500).sourcePrn)
+        assertNull(source(d, 2_500))
     }
 }

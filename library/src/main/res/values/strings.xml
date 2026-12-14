@@ -803,14 +803,15 @@
     <string name="osnma_trusting_parity">The device doesn\'t seem to provide I/NAV CRC bits, so its parity check is used instead.</string>
     <string name="osnma_explanation">OSNMA lets receivers check that Galileo ephemeris, clock and health data really come from Galileo. A satellite is authenticated once at least 40 bits of MAC tags have been verified on the data it currently broadcasts. In the satellite list and the sky view, a green seal with a check mark next to a Galileo satellite means its data is authenticated, a red seal with an exclamation mark that one of its tags failed in the last 10 minutes. Failed tags can come from corrupted data or wrong timing, but also from spoofing.</string>
     <!-- EGNOS card on the Status screen -->
-    <string name="egnos_title">EGNOS</string>
     <string name="egnos_chip_on_device">On device</string>
     <string name="egnos_chip_setup">Setup needed</string>
     <string name="egnos_chip_idle">Not tracking</string>
     <string name="egnos_chip_connecting">Connecting</string>
     <string name="egnos_chip_live">Live</string>
     <string name="egnos_chip_live_phone">Live from phone</string>
-    <string name="egnos_summary_in_view">%1$d in view</string>
+    <string name="sbas_card_title">SBAS</string>
+    <string name="sbas_none_in_view">No SBAS satellite in view</string>
+    <string name="egnos_summary_in_view">%1$s in view</string>
     <string name="egnos_summary_none_in_view">none in view</string>
     <string name="egnos_summary_used">used in fix</string>
     <string name="egnos_summary_not_used">not used in fix</string>
@@ -818,13 +819,12 @@
     <string name="egnos_geo_test">test (MT 0)</string>
     <string name="egnos_label_source">Data from</string>
     <string name="egnos_source_edas">EDAS (internet)</string>
-    <string name="egnos_source_phone">PRN %1$d (phone)</string>
+    <string name="egnos_source_phone">%1$s, PRN %2$d (phone)</string>
     <string name="egnos_chip_stale">Stale</string>
     <string name="egnos_chip_dont_use">Don\'t use</string>
     <string name="egnos_chip_login_failed">Login failed</string>
     <string name="egnos_chip_offline">Offline</string>
     <string name="egnos_summary_corrected">%1$d sats corrected</string>
-    <string name="egnos_label_geos">GEOs</string>
     <string name="egnos_label_connection">Connection</string>
     <string name="egnos_label_messages">Messages</string>
     <string name="egnos_label_types">Types</string>
@@ -836,7 +836,6 @@
     <string name="egnos_label_iono">Ionosphere</string>
     <string name="egnos_label_almanac">GEO almanac</string>
     <string name="egnos_geo_value">%1$s, %2$s, %3$s</string>
-    <string name="egnos_geo_unknown_name">unknown GEO</string>
     <string name="egnos_geo_used">used in fix</string>
     <string name="egnos_geo_not_used">not used in fix</string>
     <string name="egnos_geo_no_cn0">no signal</string>
@@ -867,9 +866,9 @@
     <string name="egnos_almanac_ranging">ranging</string>
     <string name="egnos_almanac_no_ranging">no ranging</string>
     <string name="egnos_dont_use_warning">This GEO broadcasts Message Type 0: EGNOS must not be used (e.g. a GEO in test). The corrections below are shown for information only.</string>
-    <string name="egnos_off_hint">No EGNOS messages from this phone so far (see From phone). With a free EDAS account, GPSTest receives them over the internet instead: register for EDAS and enter the SISNeT server and your login in Settings.</string>
+    <string name="egnos_off_hint">No SBAS messages from this phone so far (see From phone). For EGNOS, a free EDAS account gets them over the internet instead: register for EDAS and enter the SISNeT server and your login in Settings.</string>
     <string name="egnos_setup_hint">Enter the SISNeT server, port and your EDAS login in Settings.</string>
-    <string name="egnos_explanation">EGNOS sends corrections for the GPS (and GLONASS) satellites listed in its PRN mask: fast corrections of the range, long-term corrections of orbit and clock, and ionospheric delays on a grid. UDRE is the error bound of a satellite\'s corrected range. The messages come from the phone itself where it delivers them, or from EDAS over the internet, and are only shown here; the phone decides on its own whether it uses EGNOS for its position. Tap a satellite in the list for its correction.</string>
+    <string name="egnos_explanation">SBAS (EGNOS, WAAS, MSAS and others) sends corrections for the GPS (and GLONASS) satellites listed in its PRN mask: fast corrections of the range, long-term corrections of orbit and clock, and ionospheric delays on a grid. UDRE is the error bound of a satellite\'s corrected range. The messages come from the phone itself where it delivers them, or for EGNOS from EDAS over the internet, and are only shown here; the phone decides on its own whether it uses SBAS for its position. Tap a satellite in the list for its correction.</string>
 
     <!-- Galileo OSNMA settings -->
     <string name="pref_osnma_category_title">Galileo OSNMA</string>
