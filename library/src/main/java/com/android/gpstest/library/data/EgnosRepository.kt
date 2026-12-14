@@ -79,9 +79,15 @@ data class PhoneSbasStats(
     val sbasPrns: Set<Int> = emptySet(),
     /** Their data sizes in bytes (an SBAS message has 250 bits, so 32 bytes are expected) */
     val sbasDataSizes: Set<Int> = emptySet(),
-    /** Navigation messages of all types, to tell "no SBAS" from "no navigation messages at all" */
-    val allMessages: Long = 0
-)
+    /**
+     * Navigation messages delivered so far by GnssNavigationMessage type (all types, SBAS
+     * included), to show what the phone delivers if it isn't SBAS
+     */
+    val typeCounts: Map<Int, Long> = emptyMap()
+) {
+    /** All navigation messages delivered so far */
+    val allMessages: Long get() = typeCounts.values.sum()
+}
 
 /**
  * Receives the EGNOS messages from a SISNeT server of the EGNOS Data Access Service (EDAS) while
@@ -111,15 +117,16 @@ class EgnosRepository @Inject constructor(
      */
     fun onNavigationMessage(message: GnssNavigationMessage) {
         val old = _phoneSbas.value
+        val typeCounts = old.typeCounts + (message.type to (old.typeCounts[message.type] ?: 0) + 1)
         _phoneSbas.value = if (message.type == GnssNavigationMessage.TYPE_SBS) {
             old.copy(
                 sbasMessages = old.sbasMessages + 1,
                 sbasPrns = old.sbasPrns + message.svid,
                 sbasDataSizes = old.sbasDataSizes + (message.data?.size ?: 0),
-                allMessages = old.allMessages + 1
+                typeCounts = typeCounts
             )
         } else {
-            old.copy(allMessages = old.allMessages + 1)
+            old.copy(typeCounts = typeCounts)
         }
     }
 
