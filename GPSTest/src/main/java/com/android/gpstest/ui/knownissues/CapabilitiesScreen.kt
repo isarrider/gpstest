@@ -401,7 +401,6 @@ private fun DeclaredOnlyCard(caps: GnssCapabilities) {
         R.string.capabilities_meas_corrections_plane to caps.hasMeasurementCorrectionsReflectingPlane(),
         R.string.capabilities_meas_corrections_driving to caps.hasMeasurementCorrectionsForDriving(),
         R.string.capabilities_low_power to caps.hasLowPowerMode(),
-        R.string.capabilities_restart_power to caps.hasGnssEngineRestartAfterPowerModeChange(),
         R.string.capabilities_blocklist to caps.hasSatelliteBlocklist(),
         R.string.capabilities_msb to caps.hasMsb(),
         R.string.capabilities_msa to caps.hasMsa(),
@@ -416,6 +415,12 @@ private fun DeclaredOnlyCard(caps: GnssCapabilities) {
         R.string.capabilities_power_multi_acquisition to caps.hasPowerMultibandAcquisition(),
         R.string.capabilities_power_other to caps.hasPowerOtherModes()
     )
+    // Only declared from Android 17 (API 37) on: left out before
+    val allRows = if (Build.VERSION.SDK_INT >= 37) {
+        rows + (R.string.capabilities_restart_power to caps.hasGnssEngineRestartAfterPowerModeChange())
+    } else {
+        rows
+    }
     CardColumn {
         TableRow(
             stringResource(R.string.capabilities_col_capability),
@@ -423,7 +428,7 @@ private fun DeclaredOnlyCard(caps: GnssCapabilities) {
             "",
             bold = true
         )
-        rows.forEach { (label, flag) ->
+        allRows.forEach { (label, flag) ->
             TableRow(
                 stringResource(label),
                 if (flag) "✓" else "✗",
