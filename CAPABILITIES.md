@@ -34,7 +34,11 @@ the comparison is the point of the screen.
    time injection, the power statistics, and on Android 17 whether the GNSS engine restarts after
    a power mode change.
 
-A link opens the Known Android issues; **Clear what was seen** starts "seen" again.
+A legend below the tables explains the colors: green ✓ seen, orange **!** declared but not seen
+yet, gray ✗ not declared and not seen (or declared as not supported), and "–" for capabilities
+Android has no flag for. A link opens the Known Android issues; **Clear what was seen** starts
+"seen" again. In the dark theme, section titles and links use a light indigo, as the app's dark
+indigo is hard to read on the dark background.
 
 ## How it works
 
