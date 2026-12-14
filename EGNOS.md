@@ -28,9 +28,17 @@ which the card shows when EDAS is set up.
 
 ## EGNOS messages from EDAS
 
-Android doesn't give apps the SBAS messages: `GnssNavigationMessage` has no SBAS type. GPSTest can
-instead receive the same messages over the internet from the **EGNOS Data Access Service (EDAS)**,
-using ESA's SISNeT protocol.
+Android has a navigation message type for SBAS (`GnssNavigationMessage.TYPE_SBS`, Android 11
+and newer), but whether a phone's GNSS chip and its driver deliver SBAS messages to apps differs
+by phone, and it's unknown which do. The EGNOS card shows it in the row **From phone**: the number
+of SBAS messages the phone delivered since the app started, with the PRNs they came from and their
+data sizes (an SBAS message has 250 bits, so 32 bytes are expected). If there are none, it shows
+how many navigation messages of other types arrived, to tell "no SBAS messages" from "no
+navigation messages at all". Note that a phone using EGNOS in its fix doesn't necessarily deliver
+the messages, and the other way round. Messages from the phone are only counted, not decoded yet.
+
+GPSTest can instead receive the same messages over the internet from the **EGNOS Data Access
+Service (EDAS)**, using ESA's SISNeT protocol.
 
 EDAS is free of charge, but you need your own account:
 
