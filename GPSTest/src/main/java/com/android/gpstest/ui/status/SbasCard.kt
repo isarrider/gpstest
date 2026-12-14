@@ -51,7 +51,8 @@ import com.android.gpstest.R
 import com.android.gpstest.library.data.EgnosConnection
 import com.android.gpstest.library.data.EgnosUiState
 import com.android.gpstest.library.data.PhoneSbasStats
-import com.android.gpstest.library.egnos.EgnosSatellites
+import com.android.gpstest.library.egnos.PhoneSbasDecoder
+import com.android.gpstest.library.egnos.SbasSatellites
 import com.android.gpstest.library.egnos.EgnosSnapshot
 import com.android.gpstest.library.model.SatelliteStatus
 import com.android.gpstest.library.model.SbasType
@@ -71,37 +72,44 @@ private val amberText: Color
 /** No new message for this long: the data is shown as stale */
 private const val STALE_MILLIS = 30_000L
 
-/** An EGNOS GEO tracked by the phone, with all its signals */
-private data class TrackedGeo(val prn: Int, val cn0: Float?, val usedInFix: Boolean)
+/** An SBAS GEO tracked by the phone, with all its signals */
+private data class TrackedGeo(
+    val prn: Int,
+    val system: SbasType,
+    val cn0: Float?,
+    val usedInFix: Boolean
+)
 
-/** Where the EGNOS data shown on the card comes from */
-private enum class EgnosSource { EDAS, PHONE }
+/** Where the SBAS data shown on the card comes from */
+private enum class SbasSource { EDAS, PHONE }
 
 /**
- * EGNOS on the Status screen, always shown and foldable like the OSNMA card:
- * - the current EGNOS GEOs, with C/N0 and use in the fix if the phone receives them, or "not in
- *   view",
+ * SBAS on the Status screen (EGNOS, WAAS, MSAS, ...), always shown and foldable like the OSNMA
+ * card:
+ * - the GEOs by system: for every system the phone receives a GEO of or got messages from, all
+ *   its GEOs (SbasSatellites), with C/N0 and use in the fix, or "not in view"; systems the phone
+ *   doesn't see aren't listed, so it isn't a list of 30 GEOs worldwide,
  * - whether the phone delivers SBAS messages itself, and which navigation messages it delivers,
- * - the EGNOS data (corrections, integrity, ionosphere): decoded from the phone's own SBAS
- *   messages where the phone delivers them, so without any login, or received from EDAS over
- *   the internet if that's set up. EDAS wins while it's live; otherwise the phone's data while
- *   it's fresh.
+ * - the SBAS data (corrections, integrity, ionosphere): decoded from the phone's own SBAS messages
+ *   where the phone delivers them, so without any login, or for EGNOS received from EDAS over the
+ *   internet if that's set up. EDAS wins while it's live; otherwise the phone's data, of the GEO
+ *   PhoneSbasDecoder.chooseSource picks (one used in the fix first).
  */
 @Composable
-fun EgnosCard(state: EgnosUiState, sbasStatuses: List<SatelliteStatus>, phoneSbas: PhoneSbasStats) {
+fun SbasCard(state: EgnosUiState, sbasStatuses: List<SatelliteStatus>, phoneSbas: PhoneSbasStats) {
     val geos = sbasStatuses
-        .filter { it.sbasType == SbasType.EGNOS }
         .groupBy { it.svid }
         .map { (prn, signals) ->
             TrackedGeo(
                 prn = prn,
+                system = signals.first().sbasType,
                 cn0 = signals.map { it.cn0DbHz }.filter { it != SatelliteStatus.NO_DATA }.maxOrNull(),
                 usedInFix = signals.any { it.usedInFix }
             )
         }
         .sortedBy { it.prn }
 
-    var expanded by remember { mutableStateOf(egnosCardExpanded) }
+    var expanded by remember { mutableStateOf(sbasCardExpanded) }
     // Ticks every second so the age of the last message stays current
     var now by remember { mutableStateOf(SystemClock.elapsedRealtime()) }
     LaunchedEffect(Unit) {
@@ -112,36 +120,48 @@ fun EgnosCard(state: EgnosUiState, sbasStatuses: List<SatelliteStatus>, phoneSba
     }
     val ageMillis = state.lastMessageElapsedMillis?.let { now - it }
 
-    // The phone's own EGNOS data, see PhoneSbasDecoder
-    val phone = phoneSbas.egnos
-    val phoneSnapshot = phone.snapshot
-    val phoneAgeMillis = phone.lastElapsedMillis?.let { now - it }
-    val phoneFresh = phoneSnapshot != null && phoneAgeMillis != null && phoneAgeMillis <= STALE_MILLIS
+    // The phone's own SBAS data, see PhoneSbasDecoder
+    val phone = phoneSbas.decoded
+    val phoneSource = PhoneSbasDecoder.chooseSource(
+        phone, now, geos.filter { it.usedInFix }.map { it.prn }.toSet()
+    )
+    val phoneSnapshot = phoneSource?.let { phone.snapshots[it.prn] }
+    val phoneAgeMillis = phoneSource?.let { now - it.lastElapsedMillis }
     val edasShown = state.enabled && state.connection != EgnosConnection.NOT_CONFIGURED
     val source = when {
-        state.connection == EgnosConnection.LIVE -> EgnosSource.EDAS
-        phoneFresh -> EgnosSource.PHONE
-        edasShown -> EgnosSource.EDAS
-        phoneSnapshot != null -> EgnosSource.PHONE
+        state.connection == EgnosConnection.LIVE -> SbasSource.EDAS
+        phoneSnapshot != null -> SbasSource.PHONE
+        edasShown -> SbasSource.EDAS
         else -> null
     }
     val shownSnapshot = when (source) {
-        EgnosSource.EDAS -> state.snapshot
-        EgnosSource.PHONE -> phoneSnapshot
+        SbasSource.EDAS -> state.snapshot
+        SbasSource.PHONE -> phoneSnapshot
         null -> null
     }
 
-    // Every current EGNOS GEO, plus any other EGNOS PRN the phone receives or sent messages
-    val rows = (EgnosSatellites.currentPrns + geos.map { it.prn } +
-            phone.geos.keys.filter { EgnosSatellites.isEgnos(it) })
-        .sorted()
-        .map { prn ->
+    // The systems to list: those the phone receives a GEO of or got messages from. Each with all
+    // its GEOs, the ones it uses in the fix first, then by how many it receives
+    val phonePrns = phone.geos.keys.filter { it in 120..158 }
+    val systems = (geos.map { it.system } + phonePrns.map { SbasSatellites.system(it) })
+        .distinct()
+        .sortedWith(
+            compareBy<SbasType> { system -> geos.none { it.system == system && it.usedInFix } }
+                .thenByDescending { system -> geos.count { it.system == system } }
+                .thenBy { it.name }
+        )
+    val groups = systems.map { system ->
+        val prns = (if (system == SbasType.UNKNOWN) emptySet() else SbasSatellites.prnsOf(system)) +
+                geos.filter { it.system == system }.map { it.prn } +
+                phonePrns.filter { SbasSatellites.system(it) == system }
+        system to prns.sorted().map { prn ->
             GeoRow(
                 prn = prn,
                 tracked = geos.firstOrNull { it.prn == prn },
                 testMode = phone.geos[prn]?.dontUse == true
             )
         }
+    }
 
     Card(
         modifier = Modifier
@@ -149,20 +169,20 @@ fun EgnosCard(state: EgnosUiState, sbasStatuses: List<SatelliteStatus>, phoneSba
             .padding(5.dp)
             .clickable {
                 expanded = !expanded
-                egnosCardExpanded = expanded
+                sbasCardExpanded = expanded
             },
         elevation = 2.dp
     ) {
         Column(modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = stringResource(R.string.egnos_title),
+                    text = stringResource(R.string.sbas_card_title),
                     fontWeight = FontWeight.Bold,
                     fontSize = 13.sp
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                if (source == EgnosSource.PHONE) {
-                    PhoneChip(phoneSnapshot?.dontUse == true, phoneFresh)
+                if (source == SbasSource.PHONE) {
+                    PhoneChip(phoneSnapshot?.dontUse == true)
                 } else {
                     ConnectionChip(state, ageMillis)
                 }
@@ -174,7 +194,10 @@ fun EgnosCard(state: EgnosUiState, sbasStatuses: List<SatelliteStatus>, phoneSba
                 )
             }
             if (expanded) {
-                Geos(rows)
+                if (groups.isEmpty()) {
+                    DetailRow(null, stringResource(R.string.sbas_none_in_view))
+                }
+                groups.forEach { (system, rows) -> Geos(system, rows) }
                 PhoneSbas(phoneSbas)
                 when (state.connection) {
                     // No EDAS: a hint, unless the phone delivers the messages itself
@@ -184,16 +207,20 @@ fun EgnosCard(state: EgnosUiState, sbasStatuses: List<SatelliteStatus>, phoneSba
                     else -> EdasConnection(state)
                 }
                 when (source) {
-                    EgnosSource.EDAS -> Data(
+                    SbasSource.EDAS -> Data(
                         state.snapshot,
                         ageMillis,
                         // Only named if the phone has data too, so it's clear which is shown
                         if (phoneSnapshot != null) stringResource(R.string.egnos_source_edas) else null
                     )
-                    EgnosSource.PHONE -> Data(
+                    SbasSource.PHONE -> Data(
                         phoneSnapshot!!,
                         phoneAgeMillis,
-                        stringResource(R.string.egnos_source_phone, phone.sourcePrn ?: 0)
+                        stringResource(
+                            R.string.egnos_source_phone,
+                            stringResource(sbasSystemName(SbasSatellites.system(phoneSource.prn))),
+                            phoneSource.prn
+                        )
                     )
                     null -> Unit
                 }
@@ -203,7 +230,7 @@ fun EgnosCard(state: EgnosUiState, sbasStatuses: List<SatelliteStatus>, phoneSba
     }
 }
 
-/** One line of the GEO list: a current EGNOS GEO, received by the phone or not */
+/** One line of the GEO list: a GEO of a listed system, received by the phone or not */
 private data class GeoRow(
     val prn: Int,
     /** Null if the phone doesn't receive it */
@@ -212,20 +239,22 @@ private data class GeoRow(
     val testMode: Boolean
 )
 
-/** Chip for EGNOS data from the phone: live, stale, or "don't use" (Message Type 0) */
+/**
+ * Chip for SBAS data from the phone: live, or "don't use" (Message Type 0). Only shown while the
+ * data is fresh: PhoneSbasDecoder.chooseSource drops a GEO without messages for 30 s.
+ */
 @Composable
-private fun PhoneChip(dontUse: Boolean, fresh: Boolean) {
-    val (color, textId) = when {
-        dontUse -> Pair(MaterialTheme.colors.error, R.string.egnos_chip_dont_use)
-        fresh -> Pair(Green, R.string.egnos_chip_live_phone)
-        else -> Pair(Amber, R.string.egnos_chip_stale)
+private fun PhoneChip(dontUse: Boolean) {
+    if (dontUse) {
+        Chip(MaterialTheme.colors.error, stringResource(R.string.egnos_chip_dont_use))
+    } else {
+        Chip(Green, stringResource(R.string.egnos_chip_live_phone))
     }
-    Chip(color, stringResource(textId))
 }
 
 /**
  * Whether the phone itself delivers SBAS messages (GnssNavigationMessage.TYPE_SBS): if it does,
- * EGNOS could be read without EDAS. Counts since the app started; the other navigation messages
+ * they're decoded, so SBAS data shows without EDAS. Counts since the app started; the other navigation messages
  * show whether the phone delivers navigation messages at all.
  */
 @Composable
@@ -283,11 +312,12 @@ private fun navMessageTypeName(type: Int): String = when (type) {
 }
 
 /** Remembers whether the card is expanded while the app runs */
-private var egnosCardExpanded = true
+private var sbasCardExpanded = true
 
 /**
- * The folded card's summary, e.g. "2 in view · used in fix · 8 sats corrected": the GEOs the
- * phone receives, whether it uses them, and the corrected satellites of the data shown
+ * The folded card's summary, e.g. "EGNOS 2, SDCM 1 in view · used in fix · 8 sats corrected":
+ * the GEOs the phone receives by system, whether it uses any of them, and the corrected
+ * satellites of the data shown
  */
 @Composable
 private fun summary(geos: List<TrackedGeo>, snapshot: EgnosSnapshot?): String {
@@ -295,7 +325,11 @@ private fun summary(geos: List<TrackedGeo>, snapshot: EgnosSnapshot?): String {
     if (geos.isEmpty()) {
         parts.add(stringResource(R.string.egnos_summary_none_in_view))
     } else {
-        parts.add(stringResource(R.string.egnos_summary_in_view, geos.size))
+        // map is inline, so stringResource can be called in it (unlike joinToString)
+        val bySystem = geos.groupBy { it.system }.entries
+            .sortedByDescending { it.value.size }
+            .map { (system, list) -> stringResource(sbasSystemName(system)) + " " + list.size }
+        parts.add(stringResource(R.string.egnos_summary_in_view, bySystem.joinToString(", ")))
         parts.add(
             stringResource(
                 if (geos.any { it.usedInFix }) R.string.egnos_summary_used else R.string.egnos_summary_not_used
@@ -342,16 +376,19 @@ private fun Chip(color: Color, text: String) {
 }
 
 /**
- * One line per current EGNOS GEO: name, position, and C/N0 and use in the fix if the phone
- * receives it, else "not in view". "Test (MT 0)" if its messages from the phone say "don't use".
+ * The GEOs of one SBAS system, one line each: name, position, and C/N0 and use in the fix if the
+ * phone receives it, else "not in view". "Test (MT 0)" if its messages from the phone say "don't
+ * use". The system's name labels the first line.
  */
 @Composable
-private fun Geos(rows: List<GeoRow>) {
+private fun Geos(system: SbasType, rows: List<GeoRow>) {
     val test = stringResource(R.string.egnos_geo_test)
+    val systemName = sbasSystemName(system)
     rows.forEachIndexed { i, row ->
-        val geo = EgnosSatellites.geo(row.prn)
-        val name = geo?.let { "${row.prn} ${it.name} (${it.position})" }
-            ?: "${row.prn} " + stringResource(R.string.egnos_geo_unknown_name)
+        val geo = SbasSatellites.geo(row.prn)
+        val name = geo?.let {
+            "${row.prn} ${it.name ?: stringResource(R.string.status_details_sbas_geo_unnamed)} (${it.position})"
+        } ?: "${row.prn}"
         val tracked = row.tracked
         val value = if (tracked == null) {
             stringResource(R.string.egnos_geo_not_in_view_value, name)
@@ -364,7 +401,7 @@ private fun Geos(rows: List<GeoRow>) {
             stringResource(R.string.egnos_geo_value, name, cn0, used)
         } + if (row.testMode) ", $test" else ""
         DetailRow(
-            label = if (i == 0) R.string.egnos_label_geos else null,
+            label = if (i == 0) systemName else null,
             value = value,
             color = when {
                 row.testMode -> amberText

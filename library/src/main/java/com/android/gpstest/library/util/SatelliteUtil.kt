@@ -19,7 +19,7 @@ import android.annotation.SuppressLint
 import android.location.GnssStatus
 import android.location.Location
 import android.os.Build
-import com.android.gpstest.library.egnos.EgnosSatellites
+import com.android.gpstest.library.egnos.SbasSatellites
 import com.android.gpstest.library.model.GnssType
 import com.android.gpstest.library.model.Satellite
 import com.android.gpstest.library.model.SatelliteGroup
@@ -297,23 +297,5 @@ object SatelliteUtil {
      * [this] is the identification number provided by the GnssStatus.getSvid() method
      * @return SbasType for the given GnssStatus svid for GnssStatus.CONSTELLATION_SBAS satellites
      */
-    fun Int.toSbasType(): SbasType {
-        if (EgnosSatellites.isEgnos(this)) {
-            return SbasType.EGNOS
-        } else if (this == 125 || this == 140 || this == 141) {
-            return SbasType.SDCM
-        } else if (this == 130 || this == 143 || this == 144) {
-            // Also referred to as BDSBAS
-            return SbasType.SNAS
-        } else if (this == 131 || this == 133 || this == 135 || this == 138) {
-            return SbasType.WAAS
-        } else if (this == 127 || this == 128 || this == 139) {
-            return SbasType.GAGAN
-        } else if (this == 129 || this == 137) {
-            return SbasType.MSAS
-        } else if (this == 122) {
-            return SbasType.SOUTHPAN
-        }
-        return SbasType.UNKNOWN
-    }
+    fun Int.toSbasType(): SbasType = SbasSatellites.system(this)
 }

@@ -17,6 +17,7 @@ package com.android.gpstest.ui.status
 
 import android.content.SharedPreferences
 import android.location.Location
+import android.os.SystemClock
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
@@ -71,6 +72,7 @@ import com.android.gpstest.library.data.EgnosUiState
 import com.android.gpstest.library.data.PhoneSbasStats
 import com.android.gpstest.library.data.FixState
 import com.android.gpstest.library.data.OsnmaUiState
+import com.android.gpstest.library.egnos.PhoneSbasDecoder
 import com.android.gpstest.library.model.DilutionOfPrecision
 import com.android.gpstest.library.model.GnssType
 import com.android.gpstest.library.model.SatelliteMetadata
@@ -133,11 +135,17 @@ fun StatusScreen(
     }
     val osnmaMarks = osnma.status?.takeIf { osnma.enabled }?.marks() ?: emptyMap()
     val groupedListState = rememberGroupedListState()
-    // EGNOS corrections by PRN mask slot, shown in the satellite details: from EDAS while it's
-    // live, else decoded from the phone's own SBAS messages, else from EDAS if it's turned on.
-    // (The EGNOS card picks its data the same way.)
-    val egnosCorrections = remember(egnos.snapshot, egnos.connection, phoneSbas.egnos) {
-        val phoneSnapshot = phoneSbas.egnos.snapshot
+    // SBAS corrections by PRN mask slot, shown in the satellite details: from EDAS while it's
+    // live, else decoded from the phone's own SBAS messages (the GEO PhoneSbasDecoder.chooseSource
+    // picks, as on the SBAS card), else from EDAS if it's turned on
+    val egnosCorrections = remember(egnos.snapshot, egnos.connection, phoneSbas.decoded, allStatuses) {
+        val usedInFix = allStatuses
+            .filter { it.gnssType == GnssType.SBAS && it.usedInFix }
+            .map { it.svid }
+            .toSet()
+        val phoneSnapshot = PhoneSbasDecoder
+            .chooseSource(phoneSbas.decoded, SystemClock.elapsedRealtime(), usedInFix)
+            ?.let { phoneSbas.decoded.snapshots[it.prn] }
         val snapshot = when {
             egnos.connection == EgnosConnection.LIVE -> egnos.snapshot
             phoneSnapshot != null -> phoneSnapshot
@@ -165,7 +173,7 @@ fun StatusScreen(
         }
         item(key = "egnos") {
             // All SBAS signals, not just the filtered ones, so the card doesn't depend on the filter
-            EgnosCard(egnos, allStatuses.filter { it.gnssType == GnssType.SBAS }, phoneSbas)
+            SbasCard(egnos, allStatuses.filter { it.gnssType == GnssType.SBAS }, phoneSbas)
         }
         if (gnssFilter(app, prefs).isNotEmpty()) {
             item(key = "filter") {
@@ -440,7 +448,9 @@ fun SbasFlag(status: SatelliteStatus, modifier: Modifier = Modifier) {
         }
         SbasType.SOUTHPAN -> {
             FlagImage(R.drawable.ic_flag_southpan, R.string.southpan_content_description, modifier)
-        }        
+        }
+        // No flag images for these yet; their names show in the group heading and details
+        SbasType.KASS, SbasType.PAK_SBAS, SbasType.ANGA, SbasType.A_SBAS, SbasType.UK_SBAS,
         SbasType.UNKNOWN -> {
             Box(
                 modifier = modifier

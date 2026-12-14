@@ -15,43 +15,16 @@
  */
 package com.android.gpstest.library.egnos
 
+import com.android.gpstest.library.model.SbasType
+
 /**
- * The geostationary satellites that carry (or carried) the EGNOS signal, by SBAS PRN.
- *
- * Which of them is operational changes over time (e.g. PRN 121 became operational and PRN 123
- * moved to test in 2025), so the operational state isn't hard-coded here: a GEO in test broadcasts
- * Message Type 0, which [EgnosAccumulator] reports as "don't use".
+ * The EGNOS GEOs: the PRNs [SbasSatellites] assigns to EGNOS (121, 123, 136 and 150 in the January
+ * 2026 list). Used where EGNOS matters in particular, e.g. EDAS, which only delivers EGNOS.
  */
 object EgnosSatellites {
 
-    data class Geo(
-        val prn: Int,
-        val name: String,
-        /** Orbital position, e.g. "5° W" */
-        val position: String,
-        /** No longer broadcasts EGNOS */
-        val retired: Boolean = false
-    )
+    /** The PRNs of the EGNOS GEOs */
+    val prns: Set<Int> = SbasSatellites.prnsOf(SbasType.EGNOS)
 
-    private val geos = listOf(
-        Geo(120, "Inmarsat 3F2", "15.5° W", retired = true),
-        Geo(121, "Eutelsat 5WB", "5° W"),
-        Geo(123, "Astra 5B", "31.5° E"),
-        Geo(124, "Artemis", "21.5° E", retired = true),
-        Geo(126, "Inmarsat 4F2", "63.9° E"),
-        Geo(136, "SES-5", "5° E")
-    ).associateBy { it.prn }
-
-    /** All PRNs that are (or were) EGNOS GEOs */
-    val prns: Set<Int> = geos.keys
-
-    /**
-     * The GEOs that aren't retired, in operation or in test: always listed on the EGNOS card,
-     * also when the phone doesn't receive them
-     */
-    val currentPrns: Set<Int> = geos.values.filterNot { it.retired }.map { it.prn }.toSet()
-
-    fun isEgnos(prn: Int): Boolean = prn in geos
-
-    fun geo(prn: Int): Geo? = geos[prn]
+    fun isEgnos(prn: Int): Boolean = prn in prns
 }

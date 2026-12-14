@@ -1,0 +1,166 @@
+# SBAS (EGNOS, WAAS, MSAS and others)
+
+SBAS (Satellite Based Augmentation Systems) are regional systems whose geostationary satellites
+(GEOs) broadcast corrections and integrity data for GPS (and GLONASS) on the GPS L1 frequency:
+EGNOS in Europe, WAAS in North America, MSAS in Japan, GAGAN in India, and others. GPSTest shows
+them on the **SBAS** card of the Status screen. EGNOS, Europe's SBAS, has an extra: its messages
+can also come from the internet (EDAS, below).
+
+## On the device
+
+The Status screen always shows the **SBAS** card, foldable like the OSNMA card (tap it). Folded, it
+sums up the GEOs the phone receives by system, whether the fix uses any of them and, if there is
+SBAS data, how many satellites are corrected (e.g. "EGNOS 2, SDCM 1 in view · used in fix · 8 sats
+corrected"). Expanded, without any setup, it shows:
+
+- the GEOs by system: for every system the phone receives a GEO of, or got messages from, all of
+  that system's GEOs by PRN, name and orbital position, with C/N0 and whether the phone uses it in
+  the fix, or "not in view" if the phone doesn't receive it; "test (MT 0)" if its messages from
+  the phone say "don't use". Systems the phone doesn't see aren't listed, so it isn't a list of 30
+  GEOs worldwide; without any SBAS GEO it says "No SBAS satellite in view",
+- **From phone**: whether the phone delivers SBAS messages itself, and which navigation messages
+  it delivers (see below),
+- the SBAS data decoded from the phone's own SBAS messages, if it delivers them.
+
+The satellite details of the SBAS groups (tap the satellite) show the same name and position.
+
+### SBAS GEOs
+
+GPSTest assigns SBAS PRNs to systems, and names the GEOs, from the US government's
+[L1 C/A PRN Code Assignments](https://www.gps.gov/technical/prn-codes), January 2026 edition
+([PDF](https://www.gps.gov/sites/default/files/2026-02/L1CA-PRN-code-assignments-2026-Jan_2.pdf)),
+in `SbasSatellites`. The list changes about once a year; to update, replace the table there with
+PRNs 120-158 of the newest edition.
+
+| PRN | System | Satellite | Position |
+|-----|--------|-----------|----------|
+| 120 | ANGA (ASECNA) | not named yet | 20° W–55° E |
+| 121 | EGNOS | Eutelsat 5WB | 5° W |
+| 122 | SouthPAN | Inmarsat 4F2 | 143.5° E |
+| 123 | EGNOS | Astra 5B | 31.5° E |
+| 124 | SouthPAN | Inmarsat 4F1 | 178° E |
+| 125 | SDCM | Luch-5B | 16° W |
+| 127 | GAGAN | GSAT-8 | 55° E |
+| 128 | GAGAN | GSAT-10 | 83° E |
+| 129 | MSAS | QZS-6 | 90.5° E |
+| 130 | BDSBAS ("SNAS" in GPSTest) | BDSBAS G1 | 140° E |
+| 131 | WAAS | Eutelsat 117 West B | 117° W |
+| 132 | GAGAN | GSAT-15 | 93.5° E |
+| 133 | WAAS | SES-15 | 129° W |
+| 134 | KASS | MEASAT-3D | 91.5° E |
+| 135 | WAAS | Galaxy 30 | 125° W |
+| 136 | EGNOS | SES-5 | 5° E |
+| 137 | MSAS | QZS-3 | 127° E |
+| 138 | WAAS | GEO 8 | 117° W |
+| 139 | MSAS | QZS-7 | 175° W |
+| 140 | SDCM | Luch-5V | 95° E |
+| 141 | SDCM | Luch-5A | 167° E |
+| 142 | KASS | Koreasat 116N | 116° E |
+| 143 | BDSBAS | BDSBAS G3 | 110.5° E |
+| 144 | BDSBAS | BDSBAS G2 | 80° E |
+| 145 | Pak-SBAS | PakSat-MM1 | 38.2° E |
+| 147 | ANGA (ASECNA) | not named yet | 20° W–55° E |
+| 148 | A-SBAS (Algeria) | Alcomsat-1 | 24.8° W |
+| 150 | EGNOS | Hot Bird 13G | 13° E |
+| 158 | UK SBAS | Inmarsat 3F5 | 53.9° W |
+
+PRNs 126, 146, 149 and 151-157 are reserved or unallocated. Compared with GPSTest's earlier
+hand-made list, this moves 120 (now ANGA), 124 (now SouthPAN) and 126 (now reserved) away from
+EGNOS, 139 from GAGAN to MSAS (QZS-7), and adds 132 (GAGAN), 150 (EGNOS) and the systems KASS,
+Pak-SBAS, ANGA, A-SBAS and UK SBAS. The new systems show by name; there are no flag images for them
+yet.
+
+Which GEO of a system is operational or in test isn't in the list and changes more often (e.g.
+EGNOS PRN 121 became operational and PRN 123 moved to test in 2025), so GPSTest doesn't hard-code
+it. A GEO in test broadcasts Message Type 0 ("don't use"), which the card shows when the phone
+delivers its messages or EDAS is set up.
+
+## SBAS messages: from the phone, or for EGNOS from EDAS
+
+Android has a navigation message type for SBAS (`GnssNavigationMessage.TYPE_SBS`, Android 11
+and newer): each message as its 250 bits in 32 bytes, the same message EDAS delivers. But whether
+a phone's GNSS chip and its driver deliver SBAS messages to apps differs by phone, and it's
+unknown which do. A phone using EGNOS in its fix doesn't necessarily deliver the messages, and the
+other way round.
+
+The row **From phone** shows it: the number of SBAS messages the phone delivered since the app
+started, with the PRNs they came from and their data sizes (32 bytes expected). Below that, it
+lists the other navigation message types the phone delivers, with counts (e.g. "Delivers: Galileo
+I/NAV 3,377 · GPS L1 C/A 1,204"), so "no SBAS messages" can be told from "no navigation messages
+at all".
+
+If the phone delivers SBAS messages, GPSTest decodes them, **without any login**, for any SBAS
+system (all use the same message format, RTCA DO-229), and the card shows the same data as with
+EDAS (below), with the chip *Live from phone* and *Data from: EGNOS, PRN 121 (phone)*. Each GEO's
+messages are kept apart, and the data comes from one GEO that sent in the last 30 s, chosen in this
+order:
+
+1. not "don't use": a GEO in test broadcasts Message Type 0, which would otherwise mark all data
+   unusable,
+2. a GEO the phone uses in its fix,
+3. the GEO that sent last.
+
+The phone's messages carry no time, so the ages of the corrections use the phone's clock. Tapping
+a GPS or GLONASS satellite shows its correction from the same data.
+
+For EGNOS, GPSTest can also receive the same messages over the internet from the **EGNOS Data Access
+Service (EDAS)**, using ESA's SISNeT protocol, also on phones that don't deliver them. While EDAS
+is live, its data is shown; otherwise the phone's, while it's fresh. If both have data, the
+*Data from* row says which is shown. All EDAS services (SISNeT, NTRIP, FTP, the raw data streams)
+need a registration; see [About EDAS](https://edas-maritime.gsc-europa.eu/edas/about-edas).
+
+EDAS is free of charge, but you need your own account:
+
+1. Register at the [EGNOS User Support website](https://egnos-user-support.essp-sas.eu/), then
+   fill in the EDAS registration form (Services → EDAS Service → Registration).
+2. From the EDAS user information you receive, take the SISNeT server, port, user name and
+   password.
+3. In GPSTest, open **Settings → EGNOS**, turn on *Receive EGNOS messages from EDAS* and enter
+   them.
+
+While tracking, GPSTest then polls the server once per second. The card shows:
+
+- **Connection**: server and state (live, login failed, no connection); *Stale* if no message
+  arrived for 30 s,
+- **Messages**: count, age of the last one, CRC errors, and the message types received,
+- **PRN mask**: the satellites EGNOS corrects,
+- **Corrected**: satellites with a current fast correction and a usable UDREI; satellites *not
+  monitored* (UDREI 14) and *don't use* (UDREI 15) are listed separately,
+- **Long-term**: satellites with current orbit and clock corrections,
+- **Ionosphere**: monitored grid points out of those in the IGP mask,
+- **GEO almanac**: the SBAS GEOs in Message Type 17.
+
+In the satellite list, tap a GPS or GLONASS satellite to see its EGNOS fast correction, UDRE and
+age.
+
+Notes:
+
+- GPSTest only shows the messages; it doesn't change the phone's position. Whether the phone uses
+  EGNOS is up to its GNSS chipset.
+- Timeouts are simplified (fast corrections 18 s, long-term 360 s, ionosphere 600 s), roughly the
+  en route/NPA values; DO-229 derives the exact fast correction timeouts from the degradation
+  parameters.
+- SISNeT is plain TCP, so the user name and password are sent unencrypted. Don't reuse a password.
+- EDAS may only be used for purposes that aren't safety critical.
+
+### Decoded message types
+
+| MT     | Content                                    |
+|--------|--------------------------------------------|
+| 0      | Don't use                                  |
+| 1      | PRN mask                                   |
+| 2-5    | Fast corrections and UDREIs                |
+| 6      | Integrity (UDREIs)                         |
+| 7      | Fast correction degradation factors        |
+| 9      | GEO navigation                             |
+| 17     | GEO almanacs                               |
+| 18     | Ionospheric grid point mask                |
+| 24     | Mixed fast and long-term corrections       |
+| 25     | Long-term corrections                      |
+| 26     | Ionospheric delays                         |
+
+Other types are counted but not decoded. Messages are checked with the SBAS CRC-24Q, independently
+of the SISNeT line checksum.
+
+The decoder can also read files of ESA's EGNOS Message Server (EMS), which is used by the unit
+tests. The phone's messages are tested in Android's format (`PhoneSbasDecoderTest`).
