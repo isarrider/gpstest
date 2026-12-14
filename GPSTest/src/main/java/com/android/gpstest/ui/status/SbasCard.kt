@@ -309,7 +309,7 @@ private fun PhoneSbas(stats: PhoneSbasStats) {
  * Short name of a GnssNavigationMessage type, as the signals are usually called (not translated,
  * like the band names elsewhere in the app). Unknown types as their number in hex.
  */
-private fun navMessageTypeName(type: Int): String = when (type) {
+internal fun navMessageTypeName(type: Int): String = when (type) {
     GnssNavigationMessage.TYPE_GPS_L1CA -> "GPS L1 C/A"
     GnssNavigationMessage.TYPE_GPS_L2CNAV -> "GPS L2 CNAV"
     GnssNavigationMessage.TYPE_GPS_L5CNAV -> "GPS L5 CNAV"

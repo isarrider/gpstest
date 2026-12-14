@@ -1,0 +1,442 @@
+/*
+ * Copyright (C) 2026 The GPSTest contributors
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.android.gpstest.ui.knownissues
+
+import android.content.Context
+import android.location.GnssCapabilities
+import android.location.GnssNavigationMessage
+import android.location.LocationManager
+import android.os.Build
+import androidx.annotation.StringRes
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material.Card
+import androidx.compose.material.MaterialTheme
+import androidx.compose.material.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.android.gpstest.Application.Companion.prefs
+import com.android.gpstest.R
+import com.android.gpstest.library.capabilities.SeenCapabilities
+import com.android.gpstest.library.capabilities.SeenCapabilitiesTracker
+import com.android.gpstest.library.model.GnssType
+import com.android.gpstest.ui.status.navMessageTypeName
+import java.text.DateFormat
+import java.util.Date
+
+private val Green = Color(0xFF2E7D32)
+private val Amber = Color(0xFFB26A00)
+
+private val greenText: Color
+    @Composable get() = if (MaterialTheme.colors.isLight) Green else Color(0xFF81C784)
+
+private val amberText: Color
+    @Composable get() = if (MaterialTheme.colors.isLight) Amber else Color(0xFFFFB74D)
+
+private val grayText: Color
+    @Composable get() = MaterialTheme.colors.onSurface.copy(alpha = 0.6f)
+
+/** Declared by Android: yes, no, or no flag for it ("–") */
+private enum class Declared { YES, NO, NONE }
+
+/**
+ * Fork only (isarrider/gpstest): the GNSS capabilities screen. Compares what Android declares
+ * (LocationManager.getGnssCapabilities(), its flags and getGnssSignalTypes()) with what the phone
+ * actually delivered ([SeenCapabilitiesTracker], kept per Android build): the declarations are
+ * often wrong. Then the capabilities apps can't check, one row each. Shown by
+ * KnownIssuesActivity, so GNSS keeps running while it's open and "seen" keeps filling in.
+ */
+@Composable
+fun CapabilitiesScreen(onOpenKnownIssues: () -> Unit) {
+    val context = LocalContext.current
+    // Also when the service hasn't started yet (the tracker loads what was seen earlier)
+    remember { SeenCapabilitiesTracker.init(prefs) }
+    val seen: SeenCapabilities by SeenCapabilitiesTracker.state.collectAsState()
+    val locationManager = remember {
+        context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
+    }
+    val caps: GnssCapabilities = remember { locationManager.gnssCapabilities }
+
+    LazyColumn(modifier = Modifier.fillMaxWidth()) {
+        item {
+            Text(
+                text = stringResource(R.string.capabilities_intro),
+                fontSize = 14.sp,
+                modifier = Modifier
+                    .alpha(0.8f)
+                    .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp)
+            )
+        }
+        item { DeviceCard(locationManager, seen) }
+        item { Section(R.string.capabilities_section_compare) }
+        item { CompareCard(caps, seen) }
+        item { Section(R.string.capabilities_section_signals) }
+        item { SignalsCard(caps, seen) }
+        item { Section(R.string.capabilities_section_declared_only) }
+        item { DeclaredOnlyCard(caps) }
+        item {
+            Text(
+                text = stringResource(R.string.capabilities_open_known_issues) + " ›",
+                fontSize = 14.sp,
+                color = MaterialTheme.colors.primary,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { onOpenKnownIssues() }
+                    .padding(horizontal = 16.dp, vertical = 10.dp)
+            )
+        }
+        item {
+            Text(
+                text = stringResource(R.string.capabilities_clear),
+                fontSize = 14.sp,
+                color = MaterialTheme.colors.primary,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { SeenCapabilitiesTracker.clear() }
+                    .padding(horizontal = 16.dp, vertical = 10.dp)
+            )
+        }
+        item {
+            Text(
+                text = stringResource(R.string.capabilities_footer),
+                fontSize = 13.sp,
+                modifier = Modifier
+                    .alpha(0.7f)
+                    .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun Section(@StringRes title: Int) {
+    Text(
+        text = stringResource(title).uppercase(),
+        fontSize = 12.sp,
+        letterSpacing = 1.sp,
+        color = MaterialTheme.colors.primary,
+        modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 2.dp)
+    )
+}
+
+@Composable
+private fun CardColumn(content: @Composable () -> Unit) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 6.dp)
+    ) {
+        Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) { content() }
+    }
+}
+
+/** Phone, Android build, GNSS hardware, and since when "seen" is collected on this build */
+@Composable
+private fun DeviceCard(locationManager: LocationManager, seen: SeenCapabilities) {
+    CardColumn {
+        DeviceRow(R.string.known_issues_phone, "${Build.MANUFACTURER} ${Build.MODEL}")
+        DeviceRow(
+            R.string.known_issues_android,
+            stringResource(R.string.known_issues_android_value, Build.VERSION.RELEASE, Build.ID)
+        )
+        val name = locationManager.gnssHardwareModelName
+        val year = locationManager.gnssYearOfHardware
+        DeviceRow(
+            R.string.capabilities_hardware,
+            listOfNotNull(name, year.takeIf { it > 0 }?.toString())
+                .joinToString(" · ")
+                .ifEmpty { stringResource(R.string.capabilities_unknown) }
+        )
+        if (seen.sinceMillis > 0) {
+            DeviceRow(
+                R.string.capabilities_seen_since,
+                DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT)
+                    .format(Date(seen.sinceMillis))
+            )
+        }
+    }
+}
+
+@Composable
+private fun DeviceRow(@StringRes label: Int, value: String) {
+    Row(modifier = Modifier.padding(vertical = 1.dp)) {
+        Text(
+            text = stringResource(label),
+            fontWeight = FontWeight.Bold,
+            fontSize = 14.sp,
+            modifier = Modifier.widthIn(min = 110.dp)
+        )
+        Text(text = value, fontSize = 14.sp)
+    }
+}
+
+/** A table row: label (42 %), declared (18 %) and seen (rest) */
+@Composable
+private fun TableRow(
+    label: String,
+    declared: String,
+    seen: String,
+    declaredColor: Color = Color.Unspecified,
+    seenColor: Color = Color.Unspecified,
+    bold: Boolean = false
+) {
+    val weight = if (bold) FontWeight.Bold else FontWeight.Normal
+    Row(modifier = Modifier.padding(vertical = 3.dp)) {
+        Text(label, fontSize = 13.sp, fontWeight = weight, modifier = Modifier.weight(0.42f))
+        Text(declared, fontSize = 13.sp, fontWeight = weight, color = declaredColor,
+            modifier = Modifier.weight(0.18f))
+        Text(seen, fontSize = 13.sp, fontWeight = weight, color = seenColor,
+            modifier = Modifier.weight(0.40f))
+    }
+}
+
+/**
+ * One capability: what Android declares and whether it was seen. Seen: "✓ detail" in green; not
+ * seen although declared: "! not seen" in amber (the phone may not deliver it, or the situation
+ * didn't come up yet); otherwise "✗ not seen" in gray.
+ */
+@Composable
+private fun CapabilityRow(@StringRes label: Int, declared: Declared, seen: Boolean, detail: String = "") {
+    val declaredText = when (declared) {
+        Declared.YES -> "✓"
+        Declared.NO -> "✗"
+        Declared.NONE -> "–"
+    }
+    val seenText: String
+    val seenColor: Color
+    when {
+        seen -> {
+            seenText = if (detail.isEmpty()) "✓" else "✓ $detail"
+            seenColor = greenText
+        }
+        declared == Declared.YES -> {
+            seenText = "! " + stringResource(R.string.capabilities_not_seen)
+            seenColor = amberText
+        }
+        else -> {
+            seenText = "✗ " + stringResource(R.string.capabilities_not_seen)
+            seenColor = grayText
+        }
+    }
+    TableRow(
+        stringResource(label),
+        declaredText,
+        seenText,
+        declaredColor = when (declared) {
+            Declared.YES -> greenText
+            else -> grayText
+        },
+        seenColor = seenColor
+    )
+}
+
+private fun declared(flag: Boolean) = if (flag) Declared.YES else Declared.NO
+
+/** Declared vs. seen, for the capabilities an app can check */
+@Composable
+private fun CompareCard(caps: GnssCapabilities, seen: SeenCapabilities) {
+    val navNames = seen.navTypes
+        .filter { it != GnssNavigationMessage.TYPE_SBS }
+        .map { navMessageTypeName(it) }
+        .sorted()
+        .joinToString(" · ")
+    // Antenna info: upstream GPSTest stores what GnssAntennaInfo delivered (for the device
+    // database), as the number of antennas and their carrier frequencies
+    val antennas = prefs.getInt(stringResource(R.string.capability_key_num_antenna), -1)
+    val antennaCfs = prefs.getString(stringResource(R.string.capability_key_antenna_cf), "") ?: ""
+    CardColumn {
+        TableRow(
+            stringResource(R.string.capabilities_col_capability),
+            stringResource(R.string.capabilities_col_declared),
+            stringResource(R.string.capabilities_col_seen),
+            bold = true
+        )
+        CapabilityRow(R.string.capabilities_measurements, declared(caps.hasMeasurements()), seen.measurements)
+        CapabilityRow(
+            R.string.capabilities_nav_messages,
+            declared(caps.hasNavigationMessages()),
+            seen.navTypes.isNotEmpty(),
+            navNames
+        )
+        CapabilityRow(
+            R.string.capabilities_osnma,
+            Declared.NONE,
+            GnssNavigationMessage.TYPE_GAL_I in seen.navTypes,
+            stringResource(R.string.capabilities_osnma_detail)
+        )
+        CapabilityRow(
+            R.string.capabilities_sbas_messages,
+            Declared.NONE,
+            GnssNavigationMessage.TYPE_SBS in seen.navTypes
+        )
+        CapabilityRow(
+            R.string.capabilities_adr,
+            when (caps.hasAccumulatedDeltaRange()) {
+                GnssCapabilities.CAPABILITY_SUPPORTED -> Declared.YES
+                GnssCapabilities.CAPABILITY_UNSUPPORTED -> Declared.NO
+                else -> Declared.NONE
+            },
+            seen.adr
+        )
+        CapabilityRow(R.string.capabilities_agc, Declared.NONE, seen.agc)
+        CapabilityRow(
+            R.string.capabilities_antenna_info,
+            declared(caps.hasAntennaInfo()),
+            antennas > 0,
+            listOf(
+                stringResource(R.string.capabilities_antennas, antennas),
+                antennaCfs
+            ).filter { it.isNotEmpty() }.joinToString(", ")
+        )
+        CapabilityRow(
+            R.string.capabilities_satellite_pvt,
+            declared(caps.hasSatellitePvt()),
+            seen.satellitePvt
+        )
+        CapabilityRow(
+            R.string.capabilities_correlation_vectors,
+            declared(caps.hasMeasurementCorrelationVectors()),
+            seen.correlationVectors
+        )
+        CapabilityRow(R.string.capabilities_nmea, Declared.NONE, seen.nmea)
+    }
+}
+
+/** The systems in the order the signals table lists them */
+private val SYSTEM_ORDER = listOf(
+    GnssType.NAVSTAR, GnssType.GALILEO, GnssType.GLONASS, GnssType.BEIDOU,
+    GnssType.QZSS, GnssType.IRNSS, GnssType.SBAS
+)
+
+@StringRes
+private fun systemName(type: GnssType): Int = when (type) {
+    GnssType.NAVSTAR -> R.string.gps_content_description
+    GnssType.GALILEO -> R.string.galileo_content_description
+    GnssType.GLONASS -> R.string.glonass_content_description
+    GnssType.BEIDOU -> R.string.beidou_content_description
+    GnssType.QZSS -> R.string.qzss_content_description
+    GnssType.IRNSS -> R.string.irnss_content_description
+    GnssType.SBAS -> R.string.capabilities_sbas
+    GnssType.UNKNOWN -> R.string.capabilities_unknown
+}
+
+/**
+ * The signals (system and band) the chip declares (GnssCapabilities.getGnssSignalTypes()) next to
+ * those it tracked. Declared bands not seen yet are marked in amber.
+ */
+@Composable
+private fun SignalsCard(caps: GnssCapabilities, seen: SeenCapabilities) {
+    val declared: Map<GnssType, Set<String>> = remember(caps) {
+        caps.gnssSignalTypes
+            .mapNotNull { SeenCapabilities.declaredSignal(it.constellationType, it.carrierFrequencyHz) }
+            .groupBy({ it.first }, { it.second })
+            .mapValues { it.value.toSet() }
+    }
+    val tracked: Map<GnssType, Set<String>> = seen.signals
+        .mapNotNull { SeenCapabilities.parseSignalKey(it) }
+        .groupBy({ it.first }, { it.second })
+        .mapValues { it.value.toSet() }
+    val notSeen = stringResource(R.string.capabilities_not_seen)
+    CardColumn {
+        TableRow(
+            stringResource(R.string.capabilities_col_system),
+            stringResource(R.string.capabilities_col_declared),
+            stringResource(R.string.capabilities_col_seen),
+            bold = true
+        )
+        val systems = SYSTEM_ORDER.filter { it in declared || it in tracked }
+        if (systems.isEmpty()) {
+            Text(stringResource(R.string.capabilities_no_signals), fontSize = 13.sp, color = grayText)
+        }
+        systems.forEach { system ->
+            val d = declared[system].orEmpty()
+            val t = tracked[system].orEmpty()
+            val missing = d - t
+            val seenText = buildString {
+                append(t.sorted().joinToString(", ").ifEmpty { "–" })
+                if (missing.isNotEmpty()) append(" · ! ${missing.sorted().joinToString(", ")} $notSeen")
+            }
+            TableRow(
+                stringResource(systemName(system)),
+                d.sorted().joinToString(", ").ifEmpty { "–" },
+                seenText,
+                seenColor = when {
+                    missing.isNotEmpty() -> amberText
+                    t.isNotEmpty() -> greenText
+                    else -> grayText
+                }
+            )
+        }
+    }
+}
+
+/** The capabilities apps can't check: one row each, with what Android declares */
+@Composable
+private fun DeclaredOnlyCard(caps: GnssCapabilities) {
+    val rows = listOf(
+        R.string.capabilities_meas_corrections to caps.hasMeasurementCorrections(),
+        R.string.capabilities_meas_corrections_los to caps.hasMeasurementCorrectionsLosSats(),
+        R.string.capabilities_meas_corrections_epl to caps.hasMeasurementCorrectionsExcessPathLength(),
+        R.string.capabilities_meas_corrections_plane to caps.hasMeasurementCorrectionsReflectingPlane(),
+        R.string.capabilities_meas_corrections_driving to caps.hasMeasurementCorrectionsForDriving(),
+        R.string.capabilities_low_power to caps.hasLowPowerMode(),
+        R.string.capabilities_restart_power to caps.hasGnssEngineRestartAfterPowerModeChange(),
+        R.string.capabilities_blocklist to caps.hasSatelliteBlocklist(),
+        R.string.capabilities_msb to caps.hasMsb(),
+        R.string.capabilities_msa to caps.hasMsa(),
+        R.string.capabilities_scheduling to caps.hasScheduling(),
+        R.string.capabilities_single_shot to caps.hasSingleShotFix(),
+        R.string.capabilities_geofencing to caps.hasGeofencing(),
+        R.string.capabilities_on_demand_time to caps.hasOnDemandTime(),
+        R.string.capabilities_power_total to caps.hasPowerTotal(),
+        R.string.capabilities_power_single_tracking to caps.hasPowerSinglebandTracking(),
+        R.string.capabilities_power_multi_tracking to caps.hasPowerMultibandTracking(),
+        R.string.capabilities_power_single_acquisition to caps.hasPowerSinglebandAcquisition(),
+        R.string.capabilities_power_multi_acquisition to caps.hasPowerMultibandAcquisition(),
+        R.string.capabilities_power_other to caps.hasPowerOtherModes()
+    )
+    CardColumn {
+        TableRow(
+            stringResource(R.string.capabilities_col_capability),
+            stringResource(R.string.capabilities_col_declared),
+            "",
+            bold = true
+        )
+        rows.forEach { (label, flag) ->
+            TableRow(
+                stringResource(label),
+                if (flag) "✓" else "✗",
+                "",
+                declaredColor = if (flag) greenText else grayText
+            )
+        }
+    }
+}

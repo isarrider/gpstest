@@ -55,6 +55,7 @@ import com.android.gpstest.io.CsvFileLogger
 import com.android.gpstest.io.GpxFixContextCollector
 import com.android.gpstest.io.GpxTrackRecorder
 import com.android.gpstest.io.JsonFileLogger
+import com.android.gpstest.library.capabilities.SeenCapabilitiesTracker
 import com.android.gpstest.library.data.LocationRepository
 import com.android.gpstest.library.data.EgnosRepository
 import com.android.gpstest.library.data.OsnmaRepository
@@ -196,6 +197,8 @@ class ForegroundOnlyLocationService : LifecycleService() {
 
         // An independent time source for the Galileo OSNMA time check, if the build flavor has one
         OsnmaTimeSources.install(applicationContext, osnmaRepository)
+        // Fork only: what the phone delivers, for the GNSS capabilities screen
+        SeenCapabilitiesTracker.init(prefs)
 
         csvFileLogger = CsvFileLogger(applicationContext)
         jsonFileLogger = JsonFileLogger(applicationContext)
@@ -509,6 +512,8 @@ class ForegroundOnlyLocationService : LifecycleService() {
                 // when it's created while the service is running in the background
                 currentSatellites = it.toSatelliteGroup()
                 gpxFixContext.onSatellites(it)
+                // Fork only: the signals tracked, for the GNSS capabilities screen
+                SeenCapabilitiesTracker.onSatellites(it)
 
                 // Show location in notification
                 notificationManager.notify(
@@ -538,6 +543,7 @@ class ForegroundOnlyLocationService : LifecycleService() {
             .onEach {
                 //Log.d(TAG, "Service NMEA: $it")
                 gpxFixContext.onNmea(it.message)
+                SeenCapabilitiesTracker.onNmea()
                 GlobalScope.launch(Dispatchers.IO) {
                     if (writeNmeaToAndroidMonitor(app, prefs)) {
                         writeNmeaToAndroidStudio(
@@ -570,6 +576,7 @@ class ForegroundOnlyLocationService : LifecycleService() {
                 osnmaRepository.onNavigationMessage(it)
                 // Fork only: counts SBAS messages from the phone for the EGNOS card
                 egnosRepository.onNavigationMessage(it)
+                SeenCapabilitiesTracker.onNavigationMessage(it)
                 GlobalScope.launch(Dispatchers.IO) {
                     if (writeNavMessageToLogcat(app, prefs)) {
                         writeNavMessageToAndroidStudio(it)
@@ -596,6 +603,8 @@ class ForegroundOnlyLocationService : LifecycleService() {
                 //Log.d(TAG, "Service measurement: $it")
                 // The receiver clock helps OSNMA time the Galileo pages
                 osnmaRepository.onMeasurements(it)
+                // Fork only: carrier phase, AGC etc., for the GNSS capabilities screen
+                SeenCapabilitiesTracker.onMeasurements(it)
                 GlobalScope.launch(Dispatchers.IO) {
                     if (writeMeasurementToLogcat(app, prefs)) {
                         for (m in it.measurements) {

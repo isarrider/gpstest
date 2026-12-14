@@ -65,6 +65,10 @@ class KnownIssuesActivity : AppCompatActivity() {
 
         LibUIUtils.resetActivityTitle(this)
         setContentView(R.layout.activity_known_issues)
+        // Fork only: this activity also shows the GNSS capabilities (EXTRA_SCREEN), so that
+        // screen keeps GNSS running and comes back after the app was ended in the same way
+        val capabilities = intent.getStringExtra(EXTRA_SCREEN) == SCREEN_CAPABILITIES
+        if (capabilities) title = getString(R.string.navdrawer_item_capabilities)
 
         val toolbar: Toolbar = findViewById(R.id.toolbar)
         setSupportActionBar(toolbar)
@@ -73,7 +77,18 @@ class KnownIssuesActivity : AppCompatActivity() {
         val content: ComposeView = findViewById(R.id.known_issues_content)
         content.setContent {
             AppTheme(darkTheme = dark) {
-                KnownIssuesScreen(osnmaRepository.state)
+                if (capabilities) {
+                    CapabilitiesScreen(onOpenKnownIssues = {
+                        // Same activity, other screen; this one closes, so back leads to the
+                        // main screen as before
+                        startActivity(
+                            Intent(this, KnownIssuesActivity::class.java)
+                        )
+                        finish()
+                    })
+                } else {
+                    KnownIssuesScreen(osnmaRepository.state)
+                }
             }
         }
 
@@ -117,6 +132,8 @@ class KnownIssuesActivity : AppCompatActivity() {
             startActivity(
                 Intent(this, MainActivity::class.java)
                     .putExtra(MainActivity.EXTRA_OPEN_KNOWN_ISSUES, true)
+                    // Fork only: reopen the same screen (Known issues or capabilities)
+                    .putExtra(EXTRA_SCREEN, intent.getStringExtra(EXTRA_SCREEN))
             )
             finish()
             return
@@ -142,6 +159,15 @@ class KnownIssuesActivity : AppCompatActivity() {
     }
 
     companion object {
+        /**
+         * Fork only: which screen to show: [SCREEN_CAPABILITIES], or the Known Android issues
+         * (missing or any other value)
+         */
+        const val EXTRA_SCREEN = "com.android.gpstest.KNOWN_ISSUES_SCREEN"
+
+        /** Fork only: the GNSS capabilities screen (CapabilitiesScreen) */
+        const val SCREEN_CAPABILITIES = "capabilities"
+
         /**
          * Set by MainActivity just before it opens this screen, cleared when it resumes. A weak
          * reference, so this static field can never keep a destroyed MainActivity in memory.
