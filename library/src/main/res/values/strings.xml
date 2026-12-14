@@ -804,11 +804,20 @@
     <string name="egnos_chip_idle">Not tracking</string>
     <string name="egnos_chip_connecting">Connecting</string>
     <string name="egnos_chip_live">Live</string>
+    <string name="egnos_chip_live_phone">Live from phone</string>
+    <string name="egnos_summary_in_view">%1$d in view</string>
+    <string name="egnos_summary_none_in_view">none in view</string>
+    <string name="egnos_summary_used">used in fix</string>
+    <string name="egnos_summary_not_used">not used in fix</string>
+    <string name="egnos_geo_not_in_view_value">%1$s, not in view</string>
+    <string name="egnos_geo_test">test (MT 0)</string>
+    <string name="egnos_label_source">Data from</string>
+    <string name="egnos_source_edas">EDAS (internet)</string>
+    <string name="egnos_source_phone">PRN %1$d (phone)</string>
     <string name="egnos_chip_stale">Stale</string>
     <string name="egnos_chip_dont_use">Don\'t use</string>
     <string name="egnos_chip_login_failed">Login failed</string>
     <string name="egnos_chip_offline">Offline</string>
-    <string name="egnos_summary_geos">%1$d GEOs, %2$d used</string>
     <string name="egnos_summary_corrected">%1$d sats corrected</string>
     <string name="egnos_label_geos">GEOs</string>
     <string name="egnos_label_connection">Connection</string>
@@ -827,7 +836,6 @@
     <string name="egnos_geo_not_used">not used in fix</string>
     <string name="egnos_geo_no_cn0">no signal</string>
     <string name="egnos_geo_cn0">%1$.1f dB-Hz</string>
-    <string name="egnos_geos_none">No EGNOS GEO received</string>
     <string name="egnos_connection_value">%1$s, %2$s</string>
     <string name="egnos_state_off">turned off</string>
     <string name="egnos_state_not_configured">server or user name missing</string>
@@ -854,9 +862,9 @@
     <string name="egnos_almanac_ranging">ranging</string>
     <string name="egnos_almanac_no_ranging">no ranging</string>
     <string name="egnos_dont_use_warning">This GEO broadcasts Message Type 0: EGNOS must not be used (e.g. a GEO in test). The corrections below are shown for information only.</string>
-    <string name="egnos_off_hint">The phone tracks the EGNOS satellites, but doesn\'t give apps their messages. To see the corrections and integrity data, register for EDAS (free) and enter the SISNeT server and your login in Settings.</string>
+    <string name="egnos_off_hint">No EGNOS messages from this phone so far (see From phone). With a free EDAS account, GPSTest receives them over the internet instead: register for EDAS and enter the SISNeT server and your login in Settings.</string>
     <string name="egnos_setup_hint">Enter the SISNeT server, port and your EDAS login in Settings.</string>
-    <string name="egnos_explanation">EGNOS sends corrections for the GPS (and GLONASS) satellites listed in its PRN mask: fast corrections of the range, long-term corrections of orbit and clock, and ionospheric delays on a grid. UDRE is the error bound of a satellite\'s corrected range. The messages are received from EDAS over the internet and only shown here; the phone decides on its own whether it uses EGNOS for its position. Tap a satellite in the list for its correction.</string>
+    <string name="egnos_explanation">EGNOS sends corrections for the GPS (and GLONASS) satellites listed in its PRN mask: fast corrections of the range, long-term corrections of orbit and clock, and ionospheric delays on a grid. UDRE is the error bound of a satellite\'s corrected range. The messages come from the phone itself where it delivers them, or from EDAS over the internet, and are only shown here; the phone decides on its own whether it uses EGNOS for its position. Tap a satellite in the list for its correction.</string>
 
     <!-- Galileo OSNMA settings -->
     <string name="pref_osnma_category_title">Galileo OSNMA</string>
