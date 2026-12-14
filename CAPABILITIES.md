@@ -1,0 +1,47 @@
+# GNSS capabilities (fork only)
+
+The side menu entry **GNSS capabilities** (between Settings and Known Android issues) shows what
+Android declares about the phone's GNSS chip next to what the phone actually delivered while
+GPSTest ran. Android's declarations (`LocationManager.getGnssCapabilities()`) are often wrong, so
+the comparison is the point of the screen.
+
+## What it shows
+
+1. **The phone**: model, Android version and build, GNSS hardware name and year
+   (`getGnssHardwareModelName()`, `getGnssYearOfHardware()`), and since when "seen" is collected.
+2. **Declared vs. seen**, one row per capability an app can check:
+
+   | Capability | Declared (Android flag) | Seen when |
+   |---|---|---|
+   | Raw measurements | `hasMeasurements()` | measurements arrive |
+   | Navigation messages | `hasNavigationMessages()` | messages arrive; the types are listed |
+   | Galileo OSNMA possible | – | Galileo I/NAV pages arrive |
+   | SBAS messages | – | `TYPE_SBS` messages arrive (see [SBAS.md](SBAS.md)) |
+   | Carrier phase (ADR) | `hasAccumulatedDeltaRange()` | a measurement has a valid accumulated delta range |
+   | AGC | – | automatic gain control levels arrive |
+   | Antenna info | `hasAntennaInfo()` | antenna info arrived (number of antennas, frequencies) |
+   | NMEA | – | NMEA sentences arrive |
+
+   "–" means Android has no flag for it. Seen: ✓ in green. Declared but not seen yet: **!** in
+   amber. Some things only show up in certain situations (e.g. carrier phase outdoors with a clear
+   sky), so "not seen" doesn't always mean the phone can't.
+3. **Signals**: per system, the bands the chip declares (`getGnssSignalTypes()`) next to the bands
+   it tracked. Declared bands not seen yet are marked with **!**.
+4. **Declared only**: the capabilities apps can't check, one row each with ✓ or ✗: satellite
+   positions from the chip and correlation vectors (both in the measurements, but only readable
+   through system APIs), measurement corrections (and their kinds), low power mode, satellite
+   blocklist, MS-based and MS-assisted assistance, scheduling, single fix, geofencing, periodic
+   time injection, the power statistics, and on Android 17 whether the GNSS engine restarts after
+   a power mode change.
+
+A link opens the Known Android issues; **Clear what was seen** starts "seen" again.
+
+## How it works
+
+`SeenCapabilitiesTracker` (library) collects what the service receives: measurements, navigation
+messages, NMEA and the satellite status. It keeps it in the app's preferences per Android build
+(`Build.FINGERPRINT`), like the Known Android issues, so the screen has results right away and a
+system update starts again. The screen is shown by `KnownIssuesActivity` (extra
+`EXTRA_SCREEN = capabilities`), so GNSS keeps running while it's open and the screen comes back the
+same way after Android ended the app. Code: `library/…/capabilities/SeenCapabilities.kt`,
+`GPSTest/…/ui/knownissues/CapabilitiesScreen.kt`.
