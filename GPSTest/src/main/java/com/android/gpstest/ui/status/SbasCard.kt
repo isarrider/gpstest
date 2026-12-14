@@ -449,15 +449,17 @@ private fun Geos(system: SbasType, rows: List<GeoRow>, galmon: Map<Int, GalmonSb
  */
 @Composable
 private fun GalmonRow(state: GalmonSbasStatus.State, now: Long) {
+    // Local copies: properties of another module can't be smart-cast
     val fetched = state.fetchedElapsedMillis
+    val error = state.error
     DetailRow(
         R.string.sbas_label_galmon,
         when {
-            state.error != null -> stringResource(R.string.sbas_galmon_error, state.error)
+            error != null -> stringResource(R.string.sbas_galmon_error, error)
             fetched == null -> stringResource(R.string.sbas_galmon_loading)
             else -> stringResource(R.string.sbas_galmon_updated, (now - fetched) / 1000)
         },
-        color = if (state.error != null) MaterialTheme.colors.error else Color.Unspecified
+        color = if (error != null) MaterialTheme.colors.error else Color.Unspecified
     )
 }
 
