@@ -241,9 +241,11 @@ private fun TableRow(
 ) {
     val weight = if (bold) FontWeight.Bold else FontWeight.Normal
     Row(modifier = Modifier.padding(vertical = 3.dp)) {
-        Text(label, fontSize = 13.sp, fontWeight = weight, modifier = Modifier.weight(0.42f))
+        // A gap after each column, so long labels don't run into the next one
+        Text(label, fontSize = 13.sp, fontWeight = weight,
+            modifier = Modifier.weight(0.42f).padding(end = 8.dp))
         Text(declared, fontSize = 13.sp, fontWeight = weight, color = declaredColor,
-            modifier = Modifier.weight(0.18f))
+            modifier = Modifier.weight(0.18f).padding(end = 8.dp))
         Text(seen, fontSize = 13.sp, fontWeight = weight, color = seenColor,
             modifier = Modifier.weight(0.40f))
     }
@@ -501,19 +503,30 @@ private fun DeclaredOnlyCard(caps: GnssCapabilities) {
         rows
     }
     CardColumn {
-        TableRow(
+        DeclaredOnlyRow(
             stringResource(R.string.capabilities_col_capability),
             stringResource(R.string.capabilities_col_declared),
-            "",
+            Color.Unspecified,
             bold = true
         )
         allRows.forEach { (label, flag) ->
-            TableRow(
+            DeclaredOnlyRow(
                 stringResource(label),
                 if (flag) "✓" else "✗",
-                "",
-                declaredColor = if (flag) greenText else grayText
+                if (flag) greenText else grayText
             )
         }
+    }
+}
+
+/** A row of the declared-only table: two columns, the label taking the room of "seen" too */
+@Composable
+private fun DeclaredOnlyRow(label: String, declared: String, color: Color, bold: Boolean = false) {
+    val weight = if (bold) FontWeight.Bold else FontWeight.Normal
+    Row(modifier = Modifier.padding(vertical = 3.dp)) {
+        Text(label, fontSize = 13.sp, fontWeight = weight,
+            modifier = Modifier.weight(0.78f).padding(end = 8.dp))
+        Text(declared, fontSize = 13.sp, fontWeight = weight, color = color,
+            modifier = Modifier.weight(0.22f))
     }
 }
