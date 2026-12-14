@@ -66,7 +66,8 @@ class StatusFragment : Fragment() {
                     StatusScreen(
                         viewModel = viewModel,
                         osnmaState = osnmaRepository.state,
-                        egnosState = egnosRepository.state
+                        egnosState = egnosRepository.state,
+                        phoneSbasState = egnosRepository.phoneSbas
                     )
                 }
             }

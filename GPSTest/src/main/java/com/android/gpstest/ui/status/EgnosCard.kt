@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.sp
 import com.android.gpstest.R
 import com.android.gpstest.library.data.EgnosConnection
 import com.android.gpstest.library.data.EgnosUiState
+import com.android.gpstest.library.data.PhoneSbasStats
 import com.android.gpstest.library.egnos.EgnosSatellites
 import com.android.gpstest.library.egnos.EgnosSnapshot
 import com.android.gpstest.library.model.SatelliteStatus
@@ -76,7 +77,7 @@ private data class TrackedGeo(val prn: Int, val cn0: Float?, val usedInFix: Bool
  * ionosphere). Shown when the phone tracks an EGNOS GEO or EDAS is turned on. Tap to expand.
  */
 @Composable
-fun EgnosCard(state: EgnosUiState, sbasStatuses: List<SatelliteStatus>) {
+fun EgnosCard(state: EgnosUiState, sbasStatuses: List<SatelliteStatus>, phoneSbas: PhoneSbasStats) {
     val geos = sbasStatuses
         .filter { it.sbasType == SbasType.EGNOS }
         .groupBy { it.svid }
@@ -88,7 +89,8 @@ fun EgnosCard(state: EgnosUiState, sbasStatuses: List<SatelliteStatus>) {
             )
         }
         .sortedBy { it.prn }
-    if (!state.enabled && geos.isEmpty()) return
+    // Also shown if the phone delivers SBAS messages without an EGNOS satellite in the list
+    if (!state.enabled && geos.isEmpty() && phoneSbas.sbasMessages == 0L) return
 
     var expanded by remember { mutableStateOf(egnosCardExpanded) }
     // Ticks every second so the age of the last message stays current
@@ -129,6 +131,7 @@ fun EgnosCard(state: EgnosUiState, sbasStatuses: List<SatelliteStatus>) {
             }
             if (expanded) {
                 Geos(geos)
+                PhoneSbas(phoneSbas)
                 when (state.connection) {
                     EgnosConnection.OFF -> SmallText(stringResource(R.string.egnos_off_hint))
                     EgnosConnection.NOT_CONFIGURED -> SmallText(stringResource(R.string.egnos_setup_hint))
@@ -138,6 +141,29 @@ fun EgnosCard(state: EgnosUiState, sbasStatuses: List<SatelliteStatus>) {
             }
         }
     }
+}
+
+/**
+ * Whether the phone itself delivers SBAS messages (GnssNavigationMessage.TYPE_SBS): if it does,
+ * EGNOS could be read without EDAS. Counts since the app started; the other navigation messages
+ * show whether the phone delivers navigation messages at all.
+ */
+@Composable
+private fun PhoneSbas(stats: PhoneSbasStats) {
+    DetailRow(
+        R.string.egnos_label_phone_sbas,
+        when {
+            stats.sbasMessages > 0 -> stringResource(
+                R.string.egnos_phone_sbas_value,
+                stats.sbasMessages,
+                stats.sbasPrns.sorted().joinToString(", "),
+                stats.sbasDataSizes.sorted().joinToString("/")
+            )
+            stats.allMessages > 0 ->
+                stringResource(R.string.egnos_phone_sbas_none_other, stats.allMessages)
+            else -> stringResource(R.string.egnos_phone_sbas_none)
+        }
+    )
 }
 
 /** Remembers whether the card is expanded while the app runs */

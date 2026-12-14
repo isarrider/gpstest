@@ -838,6 +838,11 @@
     <string name="egnos_state_error">no connection</string>
     <string name="egnos_messages_value">%1$d, last %2$d s ago, %3$d CRC errors</string>
     <string name="egnos_messages_none">none yet</string>
+    <!-- SBAS messages the phone itself delivers (GnssNavigationMessage.TYPE_SBS) -->
+    <string name="egnos_label_phone_sbas">From phone</string>
+    <string name="egnos_phone_sbas_value">%1$d SBAS messages (PRN %2$s, %3$s bytes)</string>
+    <string name="egnos_phone_sbas_none_other">no SBAS messages (%1$d other navigation messages)</string>
+    <string name="egnos_phone_sbas_none">no navigation messages yet</string>
     <string name="egnos_mask_value">IODP %1$d, %2$d satellites</string>
     <string name="egnos_value_none">none</string>
     <string name="egnos_value_waiting">waiting for data</string>

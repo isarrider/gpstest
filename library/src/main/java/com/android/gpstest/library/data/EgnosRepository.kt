@@ -17,6 +17,7 @@ package com.android.gpstest.library.data
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.location.GnssNavigationMessage
 import android.os.SystemClock
 import android.util.Log
 import com.android.gpstest.library.R
@@ -66,10 +67,28 @@ data class EgnosUiState(
 }
 
 /**
+ * SBAS navigation messages the phone itself delivers to apps (GnssNavigationMessage.TYPE_SBS,
+ * Android 11 and newer), counted to find out which phones do: Android defines the type, but
+ * whether the GNSS chip and its driver deliver SBAS messages differs by phone. If they arrive,
+ * EGNOS could be read without EDAS. Shown on the EGNOS card.
+ */
+data class PhoneSbasStats(
+    /** SBAS messages delivered since the app started */
+    val sbasMessages: Long = 0,
+    /** PRNs of the SBAS satellites they came from */
+    val sbasPrns: Set<Int> = emptySet(),
+    /** Their data sizes in bytes (an SBAS message has 250 bits, so 32 bytes are expected) */
+    val sbasDataSizes: Set<Int> = emptySet(),
+    /** Navigation messages of all types, to tell "no SBAS" from "no navigation messages at all" */
+    val allMessages: Long = 0
+)
+
+/**
  * Receives the EGNOS messages from a SISNeT server of the EGNOS Data Access Service (EDAS) while
- * tracking is started, decodes them and publishes the result. The phone's GNSS chipset doesn't
- * give apps the SBAS messages, so they come from the internet: EDAS is free, but needs a
- * registration (https://egnos-user-support.essp-sas.eu/), and each user enters their own login.
+ * tracking is started, decodes them and publishes the result. Android has a navigation message
+ * type for SBAS (TYPE_SBS, Android 11), but it's unclear which phones deliver such messages (see
+ * [PhoneSbasStats]), so they come from the internet: EDAS is free, but needs a registration
+ * (https://egnos-user-support.essp-sas.eu/), and each user enters their own login.
  */
 @Singleton
 class EgnosRepository @Inject constructor(
@@ -80,6 +99,29 @@ class EgnosRepository @Inject constructor(
 
     private val _state = MutableStateFlow(EgnosUiState(connection = initialConnection()))
     val state: StateFlow<EgnosUiState> = _state
+
+    private val _phoneSbas = MutableStateFlow(PhoneSbasStats())
+
+    /** SBAS messages delivered by the phone itself (see [PhoneSbasStats]) */
+    val phoneSbas: StateFlow<PhoneSbasStats> = _phoneSbas
+
+    /**
+     * Called for every navigation message the phone delivers (from the service, on the main
+     * thread). Only counts; the messages aren't decoded yet.
+     */
+    fun onNavigationMessage(message: GnssNavigationMessage) {
+        val old = _phoneSbas.value
+        _phoneSbas.value = if (message.type == GnssNavigationMessage.TYPE_SBS) {
+            old.copy(
+                sbasMessages = old.sbasMessages + 1,
+                sbasPrns = old.sbasPrns + message.svid,
+                sbasDataSizes = old.sbasDataSizes + (message.data?.size ?: 0),
+                allMessages = old.allMessages + 1
+            )
+        } else {
+            old.copy(allMessages = old.allMessages + 1)
+        }
+    }
 
     // Only accessed from the executor thread
     private var accumulator = EgnosAccumulator()
