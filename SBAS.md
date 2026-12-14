@@ -75,6 +75,23 @@ EGNOS PRN 121 became operational and PRN 123 moved to test in 2025), so GPSTest 
 it. A GEO in test broadcasts Message Type 0 ("don't use"), which the card shows when the phone
 delivers its messages or EDAS is set up.
 
+## Worldwide status from galmon (fork only)
+
+With **Settings → SBAS → Worldwide status from galmon** turned on (off by default), the card adds,
+for each GEO listed, its status as heard by [galmon](https://galmon.eu/sbas.html): an open GNSS
+monitoring network run by volunteers, whose receivers around the world decode the SBAS messages.
+That shows which GEOs are operational (*worldwide OK*) and which are in test (*worldwide: don't
+use*, Message Type 0 in the last minute), also on phones that don't deliver SBAS messages, and
+without any login. A GEO no galmon receiver heard for 5 minutes shows *not heard worldwide*. A
+*Worldwide* line says when the status was last loaded, or why it couldn't be.
+
+GPSTest reads galmon's `https://galmon.eu/sbas.json` (made by `navparse.cc` in
+[galmon's code](https://github.com/berthubert/galmon)): per SBAS PRN, its health, when it was
+last heard and by how many receivers. It holds no corrections. It's fetched once a minute, and
+only while the SBAS card is open; galmon.eu sees the phone's IP address. galmon states no terms for
+this data and is run by volunteers, which is why the setting is off by default and the load kept
+low. This is only in the fork (`GalmonSbasStatus`), not proposed upstream.
+
 ## SBAS messages: from the phone, or for EGNOS from EDAS
 
 Android has a navigation message type for SBAS (`GnssNavigationMessage.TYPE_SBS`, Android 11
@@ -115,7 +132,7 @@ EDAS is free of charge, but you need your own account:
    fill in the EDAS registration form (Services → EDAS Service → Registration).
 2. From the EDAS user information you receive, take the SISNeT server, port, user name and
    password.
-3. In GPSTest, open **Settings → EGNOS**, turn on *Receive EGNOS messages from EDAS* and enter
+3. In GPSTest, open **Settings → SBAS**, turn on *Receive EGNOS messages from EDAS* and enter
    them.
 
 While tracking, GPSTest then polls the server once per second. The card shows:
