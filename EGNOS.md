@@ -32,9 +32,9 @@ Android has a navigation message type for SBAS (`GnssNavigationMessage.TYPE_SBS`
 and newer), but whether a phone's GNSS chip and its driver deliver SBAS messages to apps differs
 by phone, and it's unknown which do. The EGNOS card shows it in the row **From phone**: the number
 of SBAS messages the phone delivered since the app started, with the PRNs they came from and their
-data sizes (an SBAS message has 250 bits, so 32 bytes are expected). If there are none, it shows
-how many navigation messages of other types arrived, to tell "no SBAS messages" from "no
-navigation messages at all". Note that a phone using EGNOS in its fix doesn't necessarily deliver
+data sizes (an SBAS message has 250 bits, so 32 bytes are expected). Below that, it lists the other
+navigation message types the phone delivers, with counts (e.g. "Delivers: Galileo I/NAV 3,377 ·
+GPS L1 C/A 1,204"), so "no SBAS messages" can be told from "no navigation messages at all". Note that a phone using EGNOS in its fix doesn't necessarily deliver
 the messages, and the other way round. Messages from the phone are only counted, not decoded yet.
 
 GPSTest can instead receive the same messages over the internet from the **EGNOS Data Access
