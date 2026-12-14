@@ -61,8 +61,16 @@ private val greenText: Color
 private val amberText: Color
     @Composable get() = if (MaterialTheme.colors.isLight) Amber else Color(0xFFFFB74D)
 
+/** Gray for "not seen" and "not declared"; 70 % so it stays readable in both themes */
 private val grayText: Color
-    @Composable get() = MaterialTheme.colors.onSurface.copy(alpha = 0.6f)
+    @Composable get() = MaterialTheme.colors.onSurface.copy(alpha = 0.7f)
+
+/**
+ * Section titles and links. The app's primary color (a dark indigo) is the same in the dark
+ * theme, where it's hard to read on the dark background, so a light indigo there instead.
+ */
+private val accentText: Color
+    @Composable get() = if (MaterialTheme.colors.isLight) MaterialTheme.colors.primary else Color(0xFF9FA8DA)
 
 /** Declared by Android: yes, no, or no flag for it ("–") */
 private enum class Declared { YES, NO, NONE }
@@ -102,11 +110,12 @@ fun CapabilitiesScreen(onOpenKnownIssues: () -> Unit) {
         item { SignalsCard(caps, seen) }
         item { Section(R.string.capabilities_section_declared_only) }
         item { DeclaredOnlyCard(caps) }
+        item { LegendCard() }
         item {
             Text(
                 text = stringResource(R.string.capabilities_open_known_issues) + " ›",
                 fontSize = 14.sp,
-                color = MaterialTheme.colors.primary,
+                color = accentText,
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable { onOpenKnownIssues() }
@@ -117,7 +126,7 @@ fun CapabilitiesScreen(onOpenKnownIssues: () -> Unit) {
             Text(
                 text = stringResource(R.string.capabilities_clear),
                 fontSize = 14.sp,
-                color = MaterialTheme.colors.primary,
+                color = accentText,
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable { SeenCapabilitiesTracker.clear() }
@@ -142,7 +151,7 @@ private fun Section(@StringRes title: Int) {
         text = stringResource(title).uppercase(),
         fontSize = 12.sp,
         letterSpacing = 1.sp,
-        color = MaterialTheme.colors.primary,
+        color = accentText,
         modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 2.dp)
     )
 }
@@ -385,6 +394,37 @@ private fun SignalsCard(caps: GnssCapabilities, seen: SeenCapabilities) {
                 }
             )
         }
+    }
+}
+
+/** What the symbols and colors of the tables mean */
+@Composable
+private fun LegendCard() {
+    CardColumn {
+        Text(
+            stringResource(R.string.capabilities_legend),
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.padding(bottom = 2.dp)
+        )
+        LegendRow("✓", greenText, R.string.capabilities_legend_seen)
+        LegendRow("!", amberText, R.string.capabilities_legend_declared_not_seen)
+        LegendRow("✗", grayText, R.string.capabilities_legend_not_seen)
+        LegendRow("–", grayText, R.string.capabilities_legend_no_flag)
+    }
+}
+
+@Composable
+private fun LegendRow(symbol: String, color: Color, @StringRes text: Int) {
+    Row(modifier = Modifier.padding(vertical = 2.dp)) {
+        Text(
+            symbol,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Bold,
+            color = color,
+            modifier = Modifier.widthIn(min = 24.dp)
+        )
+        Text(stringResource(text), fontSize = 13.sp)
     }
 }
 

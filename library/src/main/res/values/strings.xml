@@ -1021,6 +1021,11 @@
     <string name="capabilities_power_multi_acquisition">Power statistics: multi-band acquisition</string>
     <string name="capabilities_power_other">Power statistics: other modes</string>
     <string name="capabilities_open_known_issues">See Known Android issues</string>
+    <string name="capabilities_legend">Legend</string>
+    <string name="capabilities_legend_seen">Green: seen, the phone delivered it</string>
+    <string name="capabilities_legend_declared_not_seen">Orange: declared by Android, but not seen yet</string>
+    <string name="capabilities_legend_not_seen">Gray: not declared and not seen (or declared as not supported)</string>
+    <string name="capabilities_legend_no_flag">Android has no flag for it, so only \"seen\" tells</string>
     <string name="capabilities_clear">Clear what was seen</string>
     <string name="capabilities_footer">\"Seen\" is kept per Android build and starts again after a system update. Some things only show up in certain situations, e.g. carrier phase outdoors with a clear sky, so \"not seen\" doesn\'t always mean the phone can\'t. GNSS keeps running while this screen is open.</string>
     <!-- Fork only: side menu entry below Known Android issues, see ForkUpdateChecker -->
