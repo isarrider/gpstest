@@ -15,6 +15,7 @@
  */
 package com.android.gpstest.ui.status
 
+import android.location.GnssNavigationMessage
 import android.os.SystemClock
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
@@ -40,6 +41,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -53,6 +55,7 @@ import com.android.gpstest.library.egnos.EgnosSatellites
 import com.android.gpstest.library.egnos.EgnosSnapshot
 import com.android.gpstest.library.model.SatelliteStatus
 import com.android.gpstest.library.model.SbasType
+import java.text.NumberFormat
 import kotlinx.coroutines.delay
 
 private val Green = Color(0xFF2E7D32)
@@ -150,20 +153,56 @@ fun EgnosCard(state: EgnosUiState, sbasStatuses: List<SatelliteStatus>, phoneSba
  */
 @Composable
 private fun PhoneSbas(stats: PhoneSbasStats) {
-    DetailRow(
-        R.string.egnos_label_phone_sbas,
-        when {
-            stats.sbasMessages > 0 -> stringResource(
+    // The other types, most messages first, e.g. "Galileo I/NAV 3,377 · GPS L1 C/A 1,204"
+    val others = stats.typeCounts
+        .filterKeys { it != GnssNavigationMessage.TYPE_SBS }
+        .entries
+        .sortedByDescending { it.value }
+        .joinToString(" · ") { (type, count) ->
+            "${navMessageTypeName(type)} ${NumberFormat.getIntegerInstance().format(count)}"
+        }
+    when {
+        stats.sbasMessages > 0 -> DetailRow(
+            R.string.egnos_label_phone_sbas,
+            stringResource(
                 R.string.egnos_phone_sbas_value,
-                stats.sbasMessages,
+                NumberFormat.getIntegerInstance().format(stats.sbasMessages),
                 stats.sbasPrns.sorted().joinToString(", "),
                 stats.sbasDataSizes.sorted().joinToString("/")
-            )
-            stats.allMessages > 0 ->
-                stringResource(R.string.egnos_phone_sbas_none_other, stats.allMessages)
-            else -> stringResource(R.string.egnos_phone_sbas_none)
-        }
-    )
+            ),
+            color = colorResource(R.color.update_dot),
+            secondLine = others.takeIf { it.isNotEmpty() }
+                ?.let { stringResource(R.string.egnos_phone_sbas_also, it) }
+        )
+        stats.allMessages > 0 -> DetailRow(
+            R.string.egnos_label_phone_sbas,
+            stringResource(R.string.egnos_phone_sbas_none_other),
+            secondLine = stringResource(R.string.egnos_phone_sbas_delivers, others)
+        )
+        else -> DetailRow(R.string.egnos_label_phone_sbas, stringResource(R.string.egnos_phone_sbas_none))
+    }
+}
+
+/**
+ * Short name of a GnssNavigationMessage type, as the signals are usually called (not translated,
+ * like the band names elsewhere in the app). Unknown types as their number in hex.
+ */
+private fun navMessageTypeName(type: Int): String = when (type) {
+    GnssNavigationMessage.TYPE_GPS_L1CA -> "GPS L1 C/A"
+    GnssNavigationMessage.TYPE_GPS_L2CNAV -> "GPS L2 CNAV"
+    GnssNavigationMessage.TYPE_GPS_L5CNAV -> "GPS L5 CNAV"
+    GnssNavigationMessage.TYPE_GPS_CNAV2 -> "GPS CNAV-2"
+    GnssNavigationMessage.TYPE_SBS -> "SBAS"
+    GnssNavigationMessage.TYPE_GLO_L1CA -> "GLONASS L1 C/A"
+    GnssNavigationMessage.TYPE_QZS_L1CA -> "QZSS L1 C/A"
+    GnssNavigationMessage.TYPE_BDS_D1 -> "BeiDou D1"
+    GnssNavigationMessage.TYPE_BDS_D2 -> "BeiDou D2"
+    GnssNavigationMessage.TYPE_BDS_CNAV1 -> "BeiDou CNAV1"
+    GnssNavigationMessage.TYPE_BDS_CNAV2 -> "BeiDou CNAV2"
+    GnssNavigationMessage.TYPE_GAL_I -> "Galileo I/NAV"
+    GnssNavigationMessage.TYPE_GAL_F -> "Galileo F/NAV"
+    GnssNavigationMessage.TYPE_IRN_L5CA -> "NavIC L5"
+    else -> "0x%04X".format(type)
 }
 
 /** Remembers whether the card is expanded while the app runs */
@@ -350,7 +389,13 @@ private fun Corrections(s: EgnosSnapshot) {
 }
 
 @Composable
-private fun DetailRow(@StringRes label: Int?, value: String, color: Color = Color.Unspecified) {
+private fun DetailRow(
+    @StringRes label: Int?,
+    value: String,
+    color: Color = Color.Unspecified,
+    /** Optional second line below the value, in a lighter color */
+    secondLine: String? = null
+) {
     Row(modifier = Modifier.padding(top = 2.dp)) {
         Text(
             text = label?.let { stringResource(it) } ?: "",
@@ -358,7 +403,16 @@ private fun DetailRow(@StringRes label: Int?, value: String, color: Color = Colo
             fontSize = 13.sp,
             modifier = Modifier.defaultMinSize(minWidth = 110.dp)
         )
-        Text(text = value, fontSize = 13.sp, color = color)
+        Column {
+            Text(text = value, fontSize = 13.sp, color = color)
+            if (secondLine != null) {
+                Text(
+                    text = secondLine,
+                    fontSize = 13.sp,
+                    color = MaterialTheme.colors.onSurface.copy(alpha = 0.6f)
+                )
+            }
+        }
     }
 }
 
