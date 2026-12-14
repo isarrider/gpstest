@@ -22,11 +22,12 @@ the comparison is the point of the screen.
    | Antenna info | `hasAntennaInfo()` | antenna info arrived (number of antennas, frequencies) |
    | NMEA | – | NMEA sentences arrive |
 
-   "–" means Android has no flag for it. Seen: ✓ in green. Declared but not seen yet: **!** in
-   amber. Some things only show up in certain situations (e.g. carrier phase outdoors with a clear
+   "–" means Android has no flag for it. Seen: ✓ in green. Seen although Android declares it as
+   not supported: ✓ in blue, with "not declared". Declared but not seen yet: **!** in orange. Some things only show up in certain situations (e.g. carrier phase outdoors with a clear
    sky), so "not seen" doesn't always mean the phone can't.
 3. **Signals**: per system, the bands the chip declares (`getGnssSignalTypes()`) next to the bands
-   it tracked. Declared bands not seen yet are marked with **!**.
+   it tracked: declared and seen in green, seen but not declared as **+** in blue, declared but not
+   seen yet as **!** in orange.
 4. **Declared only**: the capabilities apps can't check, one row each with ✓ or ✗: satellite
    positions from the chip and correlation vectors (both in the measurements, but only readable
    through system APIs), measurement corrections (and their kinds), low power mode, satellite
@@ -34,8 +35,8 @@ the comparison is the point of the screen.
    time injection, the power statistics, and on Android 17 whether the GNSS engine restarts after
    a power mode change.
 
-A legend below the tables explains the colors: green ✓ seen, orange **!** declared but not seen
-yet, gray ✗ not declared and not seen (or declared as not supported), and "–" for capabilities
+A legend below the tables explains the colors: green ✓ seen, blue **+** seen although not
+declared, orange **!** declared but not seen yet, gray ✗ not declared and not seen (or declared as not supported), and "–" for capabilities
 Android has no flag for. A link opens the Known Android issues; **Clear what was seen** starts
 "seen" again. In the dark theme, section titles and links use a light indigo, as the app's dark
 indigo is hard to read on the dark background.
