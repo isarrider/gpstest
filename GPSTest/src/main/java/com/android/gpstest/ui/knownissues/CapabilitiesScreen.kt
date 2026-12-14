@@ -40,7 +40,11 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.android.gpstest.Application.Companion.prefs
@@ -60,6 +64,13 @@ private val greenText: Color
 
 private val amberText: Color
     @Composable get() = if (MaterialTheme.colors.isLight) Amber else Color(0xFFFFB74D)
+
+/**
+ * Seen although Android declares it as not supported: the phone undersells itself. Blue, as it's
+ * neither a problem (orange) nor the expected case (green)
+ */
+private val blueText: Color
+    @Composable get() = if (MaterialTheme.colors.isLight) Color(0xFF1565C0) else Color(0xFF64B5F6)
 
 /** Gray for "not seen" and "not declared"; 70 % so it stays readable in both themes */
 private val grayText: Color
@@ -216,6 +227,17 @@ private fun TableRow(
     declaredColor: Color = Color.Unspecified,
     seenColor: Color = Color.Unspecified,
     bold: Boolean = false
+) = TableRow(label, declared, AnnotatedString(seen), declaredColor, seenColor, bold)
+
+/** As above, with a seen cell in several colors (the signals) */
+@Composable
+private fun TableRow(
+    label: String,
+    declared: String,
+    seen: AnnotatedString,
+    declaredColor: Color = Color.Unspecified,
+    seenColor: Color = Color.Unspecified,
+    bold: Boolean = false
 ) {
     val weight = if (bold) FontWeight.Bold else FontWeight.Normal
     Row(modifier = Modifier.padding(vertical = 3.dp)) {
@@ -242,6 +264,12 @@ private fun CapabilityRow(@StringRes label: Int, declared: Declared, seen: Boole
     val seenText: String
     val seenColor: Color
     when {
+        // Seen although declared as not supported: blue
+        seen && declared == Declared.NO -> {
+            seenText = (if (detail.isEmpty()) "✓" else "✓ $detail") + " · " +
+                    stringResource(R.string.capabilities_not_declared)
+            seenColor = blueText
+        }
         seen -> {
             seenText = if (detail.isEmpty()) "✓" else "✓ $detail"
             seenColor = greenText
@@ -375,23 +403,33 @@ private fun SignalsCard(caps: GnssCapabilities, seen: SeenCapabilities) {
         if (systems.isEmpty()) {
             Text(stringResource(R.string.capabilities_no_signals), fontSize = 13.sp, color = grayText)
         }
+        val green = greenText
+        val blue = blueText
+        val amber = amberText
+        val notDeclared = stringResource(R.string.capabilities_not_declared)
         systems.forEach { system ->
             val d = declared[system].orEmpty()
             val t = tracked[system].orEmpty()
-            val missing = d - t
-            val seenText = buildString {
-                append(t.sorted().joinToString(", ").ifEmpty { "–" })
-                if (missing.isNotEmpty()) append(" · ! ${missing.sorted().joinToString(", ")} $notSeen")
+            // Declared and seen (green), seen but not declared (blue), declared not seen (orange)
+            val both = (t intersect d).sorted()
+            val extra = (t - d).sorted()
+            val missing = (d - t).sorted()
+            val seenText = buildAnnotatedString {
+                val parts = mutableListOf<Pair<String, Color>>()
+                if (both.isNotEmpty()) parts.add(both.joinToString(", ") to green)
+                if (extra.isNotEmpty()) parts.add("+ ${extra.joinToString(", ")} $notDeclared" to blue)
+                if (missing.isNotEmpty()) parts.add("! ${missing.joinToString(", ")} $notSeen" to amber)
+                if (parts.isEmpty()) append("–")
+                parts.forEachIndexed { i, (text, color) ->
+                    if (i > 0) append(" · ")
+                    withStyle(SpanStyle(color = color)) { append(text) }
+                }
             }
             TableRow(
                 stringResource(systemName(system)),
                 d.sorted().joinToString(", ").ifEmpty { "–" },
                 seenText,
-                seenColor = when {
-                    missing.isNotEmpty() -> amberText
-                    t.isNotEmpty() -> greenText
-                    else -> grayText
-                }
+                seenColor = grayText
             )
         }
     }
@@ -408,6 +446,7 @@ private fun LegendCard() {
             modifier = Modifier.padding(bottom = 2.dp)
         )
         LegendRow("✓", greenText, R.string.capabilities_legend_seen)
+        LegendRow("+", blueText, R.string.capabilities_legend_seen_not_declared)
         LegendRow("!", amberText, R.string.capabilities_legend_declared_not_seen)
         LegendRow("✗", grayText, R.string.capabilities_legend_not_seen)
         LegendRow("–", grayText, R.string.capabilities_legend_no_flag)

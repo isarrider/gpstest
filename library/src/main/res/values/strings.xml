@@ -1023,6 +1023,8 @@
     <string name="capabilities_open_known_issues">See Known Android issues</string>
     <string name="capabilities_legend">Legend</string>
     <string name="capabilities_legend_seen">Green: seen, the phone delivered it</string>
+    <string name="capabilities_legend_seen_not_declared">Blue: seen, although Android declares it as not supported</string>
+    <string name="capabilities_not_declared">not declared</string>
     <string name="capabilities_legend_declared_not_seen">Orange: declared by Android, but not seen yet</string>
     <string name="capabilities_legend_not_seen">Gray: not declared and not seen (or declared as not supported)</string>
     <string name="capabilities_legend_no_flag">Android has no flag for it, so only \"seen\" tells</string>
