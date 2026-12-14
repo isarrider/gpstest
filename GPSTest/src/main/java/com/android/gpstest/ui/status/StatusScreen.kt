@@ -133,13 +133,18 @@ fun StatusScreen(
     }
     val osnmaMarks = osnma.status?.takeIf { osnma.enabled }?.marks() ?: emptyMap()
     val groupedListState = rememberGroupedListState()
-    // EGNOS corrections by PRN mask slot, shown in the satellite details
-    val egnosCorrections = remember(egnos.snapshot, egnos.connection) {
-        if (egnos.connection == EgnosConnection.OFF) {
-            emptyMap()
-        } else {
-            egnos.snapshot.satellites.associateBy { it.slot }
+    // EGNOS corrections by PRN mask slot, shown in the satellite details: from EDAS while it's
+    // live, else decoded from the phone's own SBAS messages, else from EDAS if it's turned on.
+    // (The EGNOS card picks its data the same way.)
+    val egnosCorrections = remember(egnos.snapshot, egnos.connection, phoneSbas.egnos) {
+        val phoneSnapshot = phoneSbas.egnos.snapshot
+        val snapshot = when {
+            egnos.connection == EgnosConnection.LIVE -> egnos.snapshot
+            phoneSnapshot != null -> phoneSnapshot
+            egnos.connection != EgnosConnection.OFF -> egnos.snapshot
+            else -> null
         }
+        snapshot?.satellites?.associateBy { it.slot } ?: emptyMap()
     }
 
     // A lazy column, so that the group headers of the grouped list can stay at the top while

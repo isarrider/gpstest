@@ -45,6 +45,12 @@ object EgnosSatellites {
     /** All PRNs that are (or were) EGNOS GEOs */
     val prns: Set<Int> = geos.keys
 
+    /**
+     * The GEOs that aren't retired, in operation or in test: always listed on the EGNOS card,
+     * also when the phone doesn't receive them
+     */
+    val currentPrns: Set<Int> = geos.values.filterNot { it.retired }.map { it.prn }.toSet()
+
     fun isEgnos(prn: Int): Boolean = prn in geos
 
     fun geo(prn: Int): Geo? = geos[prn]

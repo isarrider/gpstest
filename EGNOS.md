@@ -6,12 +6,19 @@ shows EGNOS in two ways.
 
 ## On the device
 
-Without any setup, the Status screen shows an **EGNOS** card whenever the phone tracks an EGNOS
-GEO:
+The Status screen always shows an **EGNOS** card, foldable like the OSNMA card (tap it). Folded,
+it sums up how many EGNOS GEOs the phone receives, whether the fix uses them and, if there is
+EGNOS data, how many satellites are corrected (e.g. "2 in view · used in fix · 8 sats
+corrected"). Expanded, without any setup, it shows:
 
-- each GEO by PRN, name and orbital position, with its C/N0 and whether the phone uses it in the
-  fix,
-- the same name and position in the satellite details of the SBAS group (tap the satellite).
+- every current EGNOS GEO by PRN, name and orbital position, with its C/N0 and whether the phone
+  uses it in the fix, or "not in view" if the phone doesn't receive it; "test (MT 0)" if its
+  messages from the phone say "don't use",
+- **From phone**: whether the phone delivers SBAS messages itself, and which navigation messages
+  it delivers (see below),
+- the EGNOS data decoded from the phone's own SBAS messages, if it delivers them.
+
+The satellite details of the SBAS group (tap the satellite) show the same name and position.
 
 | PRN | Satellite    | Position | Note    |
 |-----|--------------|----------|---------|
@@ -24,21 +31,36 @@ GEO:
 
 Which GEOs are operational changes over time (PRN 121 became operational and PRN 123 moved to test
 in 2025), so GPSTest doesn't hard-code it. A GEO in test broadcasts Message Type 0 ("don't use"),
-which the card shows when EDAS is set up.
+which the card shows when the phone delivers its messages or EDAS is set up. The retired GEOs are
+only listed if the phone receives them.
 
 ## EGNOS messages: from the phone or from EDAS
 
 Android has a navigation message type for SBAS (`GnssNavigationMessage.TYPE_SBS`, Android 11
-and newer), but whether a phone's GNSS chip and its driver deliver SBAS messages to apps differs
-by phone, and it's unknown which do. The EGNOS card shows it in the row **From phone**: the number
-of SBAS messages the phone delivered since the app started, with the PRNs they came from and their
-data sizes (an SBAS message has 250 bits, so 32 bytes are expected). Below that, it lists the other
-navigation message types the phone delivers, with counts (e.g. "Delivers: Galileo I/NAV 3,377 ·
-GPS L1 C/A 1,204"), so "no SBAS messages" can be told from "no navigation messages at all". Note that a phone using EGNOS in its fix doesn't necessarily deliver
-the messages, and the other way round. Messages from the phone are only counted, not decoded yet.
+and newer): each message as its 250 bits in 32 bytes, the same message EDAS delivers. But whether
+a phone's GNSS chip and its driver deliver SBAS messages to apps differs by phone, and it's
+unknown which do. A phone using EGNOS in its fix doesn't necessarily deliver the messages, and the
+other way round.
 
-GPSTest can instead receive the same messages over the internet from the **EGNOS Data Access
-Service (EDAS)**, using ESA's SISNeT protocol.
+The row **From phone** shows it: the number of SBAS messages the phone delivered since the app
+started, with the PRNs they came from and their data sizes (32 bytes expected). Below that, it
+lists the other navigation message types the phone delivers, with counts (e.g. "Delivers: Galileo
+I/NAV 3,377 · GPS L1 C/A 1,204"), so "no SBAS messages" can be told from "no navigation messages
+at all".
+
+If the phone delivers SBAS messages, GPSTest decodes them, **without any login**, and the card
+shows the same data as with EDAS (below), with the chip *Live from phone* and *Data from: PRN n
+(phone)*. Each GEO's messages are kept apart, and the data comes from an operational GEO that sent
+in the last 30 s: a GEO in test broadcasts Message Type 0 ("don't use"), which would otherwise
+mark all data unusable. Messages from other SBAS systems (e.g. WAAS) are counted, but never used
+as EGNOS data. The phone's messages carry no time, so the ages of the corrections use the phone's
+clock. Tapping a GPS or GLONASS satellite shows its EGNOS correction from the phone's data too.
+
+GPSTest can also receive the same messages over the internet from the **EGNOS Data Access
+Service (EDAS)**, using ESA's SISNeT protocol, also on phones that don't deliver them. While EDAS
+is live, its data is shown; otherwise the phone's, while it's fresh. If both have data, the
+*Data from* row says which is shown. All EDAS services (SISNeT, NTRIP, FTP, the raw data streams)
+need a registration; see [About EDAS](https://edas-maritime.gsc-europa.eu/edas/about-edas).
 
 EDAS is free of charge, but you need your own account:
 
@@ -94,4 +116,4 @@ Other types are counted but not decoded. Messages are checked with the SBAS CRC-
 of the SISNeT line checksum.
 
 The decoder can also read files of ESA's EGNOS Message Server (EMS), which is used by the unit
-tests.
+tests. The phone's messages are tested in Android's format (`PhoneSbasDecoderTest`).
