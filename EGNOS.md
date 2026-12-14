@@ -26,7 +26,7 @@ Which GEOs are operational changes over time (PRN 121 became operational and PRN
 in 2025), so GPSTest doesn't hard-code it. A GEO in test broadcasts Message Type 0 ("don't use"),
 which the card shows when EDAS is set up.
 
-## EGNOS messages from EDAS
+## EGNOS messages: from the phone or from EDAS
 
 Android has a navigation message type for SBAS (`GnssNavigationMessage.TYPE_SBS`, Android 11
 and newer), but whether a phone's GNSS chip and its driver deliver SBAS messages to apps differs
