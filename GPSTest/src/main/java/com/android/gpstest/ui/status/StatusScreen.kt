@@ -68,6 +68,7 @@ import com.android.gpstest.Application.Companion.prefs
 import com.android.gpstest.R
 import com.android.gpstest.library.data.EgnosConnection
 import com.android.gpstest.library.data.EgnosUiState
+import com.android.gpstest.library.data.PhoneSbasStats
 import com.android.gpstest.library.data.FixState
 import com.android.gpstest.library.data.OsnmaUiState
 import com.android.gpstest.library.model.DilutionOfPrecision
@@ -87,7 +88,8 @@ import kotlinx.coroutines.flow.StateFlow
 fun StatusScreen(
     viewModel: SignalInfoViewModel,
     osnmaState: StateFlow<OsnmaUiState>,
-    egnosState: StateFlow<EgnosUiState>
+    egnosState: StateFlow<EgnosUiState>,
+    phoneSbasState: StateFlow<PhoneSbasStats>
 ) {
     //
     // Observe LiveData from ViewModel
@@ -108,6 +110,7 @@ fun StatusScreen(
     val allStatuses: List<SatelliteStatus> by viewModel.allStatuses.observeAsState(emptyList())
     val osnma: OsnmaUiState by osnmaState.collectAsState()
     val egnos: EgnosUiState by egnosState.collectAsState()
+    val phoneSbas: PhoneSbasStats by phoneSbasState.collectAsState()
     // Layout chosen in the sort dialog: the classic table (one row per signal) or the grouped list
     val classicList: Boolean by preferenceState(R.string.pref_key_classic_status_list) { p, key ->
         p.getBoolean(key, app.resources.getBoolean(R.bool.classic_status_list_default))
@@ -157,7 +160,7 @@ fun StatusScreen(
         }
         item(key = "egnos") {
             // All SBAS signals, not just the filtered ones, so the card doesn't depend on the filter
-            EgnosCard(egnos, allStatuses.filter { it.gnssType == GnssType.SBAS })
+            EgnosCard(egnos, allStatuses.filter { it.gnssType == GnssType.SBAS }, phoneSbas)
         }
         if (gnssFilter(app, prefs).isNotEmpty()) {
             item(key = "filter") {

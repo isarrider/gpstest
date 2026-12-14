@@ -568,6 +568,8 @@ class ForegroundOnlyLocationService : LifecycleService() {
                 // Hand Galileo I/NAV pages to OSNMA right away: it uses the arrival time to work
                 // out the Galileo System Time of each page
                 osnmaRepository.onNavigationMessage(it)
+                // Fork only: counts SBAS messages from the phone for the EGNOS card
+                egnosRepository.onNavigationMessage(it)
                 GlobalScope.launch(Dispatchers.IO) {
                     if (writeNavMessageToLogcat(app, prefs)) {
                         writeNavMessageToAndroidStudio(it)
