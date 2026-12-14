@@ -44,7 +44,7 @@ jobs:
         run: ./gradlew check
 
       - name: Upload SARIF report
-        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v3.29.5
+        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v3.29.5
         # Code scanning upload needs write access the fork's build runs don't have
         if: (success() || failure()) && github.ref == 'refs/heads/master'
         with:
