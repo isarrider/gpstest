@@ -52,6 +52,7 @@ import com.android.gpstest.library.data.EgnosConnection
 import com.android.gpstest.library.data.EgnosUiState
 import com.android.gpstest.library.data.PhoneSbasStats
 import com.android.gpstest.library.egnos.EgnosSatellites
+import com.android.gpstest.library.egnos.SbasSatellites
 import com.android.gpstest.library.egnos.EgnosSnapshot
 import com.android.gpstest.library.model.SatelliteStatus
 import com.android.gpstest.library.model.SbasType
@@ -132,7 +133,7 @@ fun EgnosCard(state: EgnosUiState, sbasStatuses: List<SatelliteStatus>, phoneSba
     }
 
     // Every current EGNOS GEO, plus any other EGNOS PRN the phone receives or sent messages
-    val rows = (EgnosSatellites.currentPrns + geos.map { it.prn } +
+    val rows = (EgnosSatellites.prns + geos.map { it.prn } +
             phone.geos.keys.filter { EgnosSatellites.isEgnos(it) })
         .sorted()
         .map { prn ->
@@ -349,8 +350,8 @@ private fun Chip(color: Color, text: String) {
 private fun Geos(rows: List<GeoRow>) {
     val test = stringResource(R.string.egnos_geo_test)
     rows.forEachIndexed { i, row ->
-        val geo = EgnosSatellites.geo(row.prn)
-        val name = geo?.let { "${row.prn} ${it.name} (${it.position})" }
+        val geo = SbasSatellites.geo(row.prn)
+        val name = geo?.name?.let { "${row.prn} $it (${geo.position})" }
             ?: "${row.prn} " + stringResource(R.string.egnos_geo_unknown_name)
         val tracked = row.tracked
         val value = if (tracked == null) {

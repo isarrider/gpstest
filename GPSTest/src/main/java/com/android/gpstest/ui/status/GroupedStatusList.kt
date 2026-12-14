@@ -15,6 +15,7 @@
  */
 package com.android.gpstest.ui.status
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -64,7 +65,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.android.gpstest.R
 import com.android.gpstest.library.egnos.CorrectedSatellite
-import com.android.gpstest.library.egnos.EgnosSatellites
+import com.android.gpstest.library.egnos.SbasSatellites
 import com.android.gpstest.library.model.Cn0History
 import com.android.gpstest.library.model.GnssType
 import com.android.gpstest.library.model.SatelliteStatus
@@ -282,22 +283,29 @@ private fun GroupHeader(
     }
 }
 
+/** Short name of an SBAS system, e.g. "EGNOS" */
+@StringRes
+internal fun sbasSystemName(type: SbasType): Int = when (type) {
+    SbasType.WAAS -> R.string.waas_content_description
+    SbasType.EGNOS -> R.string.egnos_content_description
+    SbasType.GAGAN -> R.string.gagan_content_description
+    SbasType.MSAS -> R.string.msas_content_description
+    SbasType.SDCM -> R.string.sdcm_content_description
+    SbasType.SNAS -> R.string.snas_content_description
+    SbasType.SACCSA -> R.string.saccsa_content_description
+    SbasType.SOUTHPAN -> R.string.southpan_content_description
+    SbasType.KASS -> R.string.kass_content_description
+    SbasType.PAK_SBAS -> R.string.pak_sbas_content_description
+    SbasType.ANGA -> R.string.anga_content_description
+    SbasType.A_SBAS -> R.string.a_sbas_content_description
+    SbasType.UK_SBAS -> R.string.uk_sbas_content_description
+    SbasType.UNKNOWN -> R.string.status_group_sbas_unknown
+}
+
 @Composable
 internal fun groupName(group: SatelliteGroup): String {
     if (group.gnssType == GnssType.SBAS) {
-        return stringResource(
-            when (group.sbasType) {
-                SbasType.WAAS -> R.string.waas_content_description
-                SbasType.EGNOS -> R.string.egnos_content_description
-                SbasType.GAGAN -> R.string.gagan_content_description
-                SbasType.MSAS -> R.string.msas_content_description
-                SbasType.SDCM -> R.string.sdcm_content_description
-                SbasType.SNAS -> R.string.snas_content_description
-                SbasType.SACCSA -> R.string.saccsa_content_description
-                SbasType.SOUTHPAN -> R.string.southpan_content_description
-                SbasType.UNKNOWN -> R.string.status_group_sbas_unknown
-            }
-        )
+        return stringResource(sbasSystemName(group.sbasType))
     }
     return stringResource(
         when (group.gnssType) {
@@ -661,7 +669,7 @@ private fun satelliteDescription(
         stringResource(R.string.status_a11y_satellite, groupName, satellite.svid)
     )
     if (satellite.gnssType == GnssType.SBAS) {
-        EgnosSatellites.geo(satellite.svid)?.let { parts.add(it.name) }
+        SbasSatellites.geo(satellite.svid)?.name?.let { parts.add(it) }
     }
     if (osnmaMark != null) {
         parts.add(
@@ -836,14 +844,18 @@ fun egnosSlot(gnssType: GnssType, svid: Int): Int? = when (gnssType) {
     else -> null
 }
 
-/** Name and orbital position of an EGNOS GEO, e.g. "EGNOS GEO Eutelsat 5WB, 5° W" */
+/**
+ * Name and orbital position of an SBAS GEO, e.g. "EGNOS GEO Eutelsat 5WB, 5° W" (see
+ * SbasSatellites; for a GEO whose satellite isn't named yet, "satellite not named yet")
+ */
 @Composable
 private fun egnosGeoText(satellite: GroupedSatellite): String? {
     if (satellite.gnssType != GnssType.SBAS) return null
-    val geo = EgnosSatellites.geo(satellite.svid) ?: return null
+    val geo = SbasSatellites.geo(satellite.svid) ?: return null
     return stringResource(
-        if (geo.retired) R.string.status_details_egnos_geo_retired else R.string.status_details_egnos_geo,
-        geo.name,
+        R.string.status_details_sbas_geo,
+        stringResource(sbasSystemName(geo.system)),
+        geo.name ?: stringResource(R.string.status_details_sbas_geo_unnamed),
         geo.position
     )
 }

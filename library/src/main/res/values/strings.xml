@@ -159,6 +159,11 @@
     <string name="snas_content_description">SNAS</string>
     <string name="saccsa_content_description">SACCSA</string>
     <string name="southpan_content_description">SouthPAN</string>
+    <string name="kass_content_description">KASS</string>
+    <string name="pak_sbas_content_description">Pak-SBAS</string>
+    <string name="anga_content_description">ANGA (ASECNA)</string>
+    <string name="a_sbas_content_description">A-SBAS (Algeria)</string>
+    <string name="uk_sbas_content_description">UK SBAS</string>
 
     <!-- Map view -->
     <string name="ground_truth_latitude">Your latitude</string>
@@ -909,8 +914,8 @@
     <string name="status_details_history_caption">C/N0 over the last %1$d minutes, from 10 to 50 dB-Hz</string>
     <string name="status_details_used">, used in fix</string>
     <string name="status_details_not_used">, not used in fix</string>
-    <string name="status_details_egnos_geo">EGNOS GEO %1$s, %2$s</string>
-    <string name="status_details_egnos_geo_retired">EGNOS GEO %1$s, %2$s (retired)</string>
+    <string name="status_details_sbas_geo">%1$s GEO %2$s, %3$s</string>
+    <string name="status_details_sbas_geo_unnamed">satellite not named yet</string>
     <string name="status_details_egnos_correction">EGNOS: correction %1$+.3f m, UDRE %2$.2f m, %3$d s old</string>
     <string name="status_details_egnos_correction_old">EGNOS: correction %1$+.3f m, UDRE %2$.2f m, outdated (%3$d s old)</string>
     <string name="status_details_egnos_not_monitored">EGNOS: not monitored</string>
