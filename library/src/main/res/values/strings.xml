@@ -879,7 +879,17 @@
     <string name="pref_osnma_clear_title">Forget OSNMA keys</string>
     <string name="pref_osnma_clear_summary">Delete the stored public and TESLA keys and any imported Merkle tree. The built-in key stays.</string>
     <!-- EGNOS -->
-    <string name="pref_egnos_category_title">EGNOS</string>
+    <string name="pref_egnos_category_title">SBAS</string>
+    <!-- Fork only: worldwide SBAS status from galmon.eu -->
+    <string name="pref_sbas_galmon_title">Worldwide status from galmon</string>
+    <string name="pref_sbas_galmon_summary">Shows on the SBAS card which SBAS satellites are operational or in test, as heard by the receivers of galmon.eu worldwide. Contacts galmon.eu once a minute while the card is open.</string>
+    <string name="sbas_label_galmon">Worldwide</string>
+    <string name="sbas_galmon_updated">galmon.eu, updated %1$d s ago</string>
+    <string name="sbas_galmon_loading">galmon.eu, loading…</string>
+    <string name="sbas_galmon_error">galmon.eu: couldn\'t load (%1$s)</string>
+    <string name="sbas_galmon_ok">worldwide OK</string>
+    <string name="sbas_galmon_dont_use">worldwide: don\'t use</string>
+    <string name="sbas_galmon_not_heard">not heard worldwide</string>
     <string name="pref_egnos_enabled_title">Receive EGNOS messages from EDAS</string>
     <string name="pref_egnos_enabled_summary">Phones don\'t give apps the SBAS messages, so they are fetched over the internet from a SISNeT server of the EGNOS Data Access Service (EDAS) while tracking. EDAS is free but needs a registration at egnos-user-support.essp-sas.eu.</string>
     <string name="pref_egnos_host_title">SISNeT server</string>

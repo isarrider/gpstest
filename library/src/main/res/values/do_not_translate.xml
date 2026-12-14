@@ -334,6 +334,8 @@
 
     <!-- EGNOS -->
     <string name="pref_key_egnos_category">egnos_category</string>
+    <!-- Fork only: worldwide SBAS status from galmon.eu (GalmonSbasStatus) -->
+    <string name="pref_key_sbas_galmon">sbas_galmon</string>
     <string name="pref_key_egnos_enabled">egnos_enabled</string>
     <string name="pref_key_egnos_host">egnos_host</string>
     <string name="pref_key_egnos_port">egnos_port</string>

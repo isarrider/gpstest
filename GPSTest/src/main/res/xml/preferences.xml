@@ -109,6 +109,12 @@
     <PreferenceCategory
         android:title="@string/pref_egnos_category_title"
         android:key="@string/pref_key_egnos_category">
+        <!-- Fork only: worldwide SBAS status from galmon.eu, see GalmonSbasStatus -->
+        <CheckBoxPreference
+            android:key="@string/pref_key_sbas_galmon"
+            android:title="@string/pref_sbas_galmon_title"
+            android:summary="@string/pref_sbas_galmon_summary"
+            android:defaultValue="false" />
         <CheckBoxPreference
             android:key="@string/pref_key_egnos_enabled"
             android:title="@string/pref_egnos_enabled_title"

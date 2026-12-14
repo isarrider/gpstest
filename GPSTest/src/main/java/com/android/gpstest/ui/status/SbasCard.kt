@@ -33,6 +33,7 @@ import androidx.compose.material.MaterialTheme
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -47,10 +48,12 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.android.gpstest.Application
 import com.android.gpstest.R
 import com.android.gpstest.library.data.EgnosConnection
 import com.android.gpstest.library.data.EgnosUiState
 import com.android.gpstest.library.data.PhoneSbasStats
+import com.android.gpstest.library.egnos.GalmonSbasStatus
 import com.android.gpstest.library.egnos.PhoneSbasDecoder
 import com.android.gpstest.library.egnos.SbasSatellites
 import com.android.gpstest.library.egnos.EgnosSnapshot
@@ -119,6 +122,18 @@ fun SbasCard(state: EgnosUiState, sbasStatuses: List<SatelliteStatus>, phoneSbas
         }
     }
     val ageMillis = state.lastMessageElapsedMillis?.let { now - it }
+
+    // Fork only: worldwide status from galmon.eu, fetched once a minute while the card is open
+    // and the setting is on (read on every recomposition, i.e. every second, so turning it on in
+    // Settings takes effect when coming back)
+    val galmonOn = Application.prefs.getBoolean(
+        stringResource(R.string.pref_key_sbas_galmon), false
+    )
+    LaunchedEffect(expanded, galmonOn) {
+        if (expanded && galmonOn) GalmonSbasStatus.refreshLoop()
+    }
+    val galmonState by GalmonSbasStatus.state.collectAsState()
+    val galmon = if (galmonOn) galmonState.geos else emptyMap()
 
     // The phone's own SBAS data, see PhoneSbasDecoder
     val phone = phoneSbas.decoded
@@ -197,7 +212,8 @@ fun SbasCard(state: EgnosUiState, sbasStatuses: List<SatelliteStatus>, phoneSbas
                 if (groups.isEmpty()) {
                     DetailRow(null, stringResource(R.string.sbas_none_in_view))
                 }
-                groups.forEach { (system, rows) -> Geos(system, rows) }
+                groups.forEach { (system, rows) -> Geos(system, rows, galmon) }
+                if (galmonOn) GalmonRow(galmonState, now)
                 PhoneSbas(phoneSbas)
                 when (state.connection) {
                     // No EDAS: a hint, unless the phone delivers the messages itself
@@ -381,8 +397,11 @@ private fun Chip(color: Color, text: String) {
  * use". The system's name labels the first line.
  */
 @Composable
-private fun Geos(system: SbasType, rows: List<GeoRow>) {
+private fun Geos(system: SbasType, rows: List<GeoRow>, galmon: Map<Int, GalmonSbasStatus.Geo>) {
     val test = stringResource(R.string.egnos_geo_test)
+    val worldOk = stringResource(R.string.sbas_galmon_ok)
+    val worldDontUse = stringResource(R.string.sbas_galmon_dont_use)
+    val worldNotHeard = stringResource(R.string.sbas_galmon_not_heard)
     val systemName = sbasSystemName(system)
     rows.forEachIndexed { i, row ->
         val geo = SbasSatellites.geo(row.prn)
@@ -399,18 +418,49 @@ private fun Geos(system: SbasType, rows: List<GeoRow>) {
                 if (tracked.usedInFix) R.string.egnos_geo_used else R.string.egnos_geo_not_used
             )
             stringResource(R.string.egnos_geo_value, name, cn0, used)
-        } + if (row.testMode) ", $test" else ""
+        } + (if (row.testMode) ", $test" else "") +
+            // Fork only: worldwide status from galmon.eu, if turned on (nothing if galmon
+            // doesn't list the GEO)
+            when (val world = galmon[row.prn]) {
+                null -> ""
+                else -> ", " + when {
+                    !world.heard -> worldNotHeard
+                    world.ok -> worldOk
+                    else -> worldDontUse
+                }
+            }
+        val worldDontUseNow = galmon[row.prn]?.let { it.heard && !it.ok } == true
         DetailRow(
             label = if (i == 0) systemName else null,
             value = value,
             color = when {
-                row.testMode -> amberText
+                row.testMode || worldDontUseNow -> amberText
                 tracked?.usedInFix == true -> greenText
                 tracked == null -> MaterialTheme.colors.onSurface.copy(alpha = 0.6f)
                 else -> Color.Unspecified
             }
         )
     }
+}
+
+/**
+ * Fork only: where the worldwide status comes from (galmon.eu) and how old it is, or why it
+ * couldn't be loaded
+ */
+@Composable
+private fun GalmonRow(state: GalmonSbasStatus.State, now: Long) {
+    // Local copies: properties of another module can't be smart-cast
+    val fetched = state.fetchedElapsedMillis
+    val error = state.error
+    DetailRow(
+        R.string.sbas_label_galmon,
+        when {
+            error != null -> stringResource(R.string.sbas_galmon_error, error)
+            fetched == null -> stringResource(R.string.sbas_galmon_loading)
+            else -> stringResource(R.string.sbas_galmon_updated, (now - fetched) / 1000)
+        },
+        color = if (error != null) MaterialTheme.colors.error else Color.Unspecified
+    )
 }
 
 /** The EDAS connection: server and state */
