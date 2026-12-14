@@ -48,10 +48,6 @@ data class SeenCapabilities(
     val adr: Boolean = false,
     /** Automatic gain control levels */
     val agc: Boolean = false,
-    /** Satellite positions computed by the chip (satellite PVT) */
-    val satellitePvt: Boolean = false,
-    /** Correlation vectors */
-    val correlationVectors: Boolean = false,
     /** NMEA sentences */
     val nmea: Boolean = false,
     /** Signals seen in the satellite status, as [signalKey] ("NAVSTAR:L1") */
@@ -105,8 +101,6 @@ object SeenCapabilitiesTracker {
     private const val KEY_NAV_TYPES = "capabilities_seen_nav_types"
     private const val KEY_ADR = "capabilities_seen_adr"
     private const val KEY_AGC = "capabilities_seen_agc"
-    private const val KEY_PVT = "capabilities_seen_satellite_pvt"
-    private const val KEY_CORRELATION = "capabilities_seen_correlation_vectors"
     private const val KEY_NMEA = "capabilities_seen_nmea"
     private const val KEY_SIGNALS = "capabilities_seen_signals"
 
@@ -131,8 +125,6 @@ object SeenCapabilitiesTracker {
                 ?.mapNotNull { it.toIntOrNull() }?.toSet() ?: emptySet(),
             adr = prefs.getBoolean(KEY_ADR, false),
             agc = prefs.getBoolean(KEY_AGC, false),
-            satellitePvt = prefs.getBoolean(KEY_PVT, false),
-            correlationVectors = prefs.getBoolean(KEY_CORRELATION, false),
             nmea = prefs.getBoolean(KEY_NMEA, false),
             signals = prefs.getStringSet(KEY_SIGNALS, emptySet())?.toSet() ?: emptySet()
         )
@@ -157,10 +149,9 @@ object SeenCapabilitiesTracker {
                 // Since Android 13 in the event (GnssAutomaticGainControl); before, per
                 // measurement, which some drivers still fill
                 agc = old.agc || event.gnssAutomaticGainControls.isNotEmpty() ||
-                        @Suppress("DEPRECATION") measurements.any { it.hasAutomaticGainControlLevelDb() },
-                satellitePvt = old.satellitePvt || measurements.any { it.hasSatellitePvt() },
-                correlationVectors = old.correlationVectors ||
-                        measurements.any { it.hasCorrelationVectors() }
+                        @Suppress("DEPRECATION") measurements.any { it.hasAutomaticGainControlLevelDb() }
+                // Satellite PVT and correlation vectors in a measurement are system APIs apps
+                // can't read, so those two are only on the screen as declared
             )
         )
     }
@@ -203,8 +194,6 @@ object SeenCapabilitiesTracker {
             putStringSet(KEY_NAV_TYPES, new.navTypes.map { it.toString() }.toSet())
             putBoolean(KEY_ADR, new.adr)
             putBoolean(KEY_AGC, new.agc)
-            putBoolean(KEY_PVT, new.satellitePvt)
-            putBoolean(KEY_CORRELATION, new.correlationVectors)
             putBoolean(KEY_NMEA, new.nmea)
             putStringSet(KEY_SIGNALS, new.signals)
         }

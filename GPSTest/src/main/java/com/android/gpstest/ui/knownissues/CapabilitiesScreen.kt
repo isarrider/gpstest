@@ -316,16 +316,6 @@ private fun CompareCard(caps: GnssCapabilities, seen: SeenCapabilities) {
                 antennaCfs
             ).filter { it.isNotEmpty() }.joinToString(", ")
         )
-        CapabilityRow(
-            R.string.capabilities_satellite_pvt,
-            declared(caps.hasSatellitePvt()),
-            seen.satellitePvt
-        )
-        CapabilityRow(
-            R.string.capabilities_correlation_vectors,
-            declared(caps.hasMeasurementCorrelationVectors()),
-            seen.correlationVectors
-        )
         CapabilityRow(R.string.capabilities_nmea, Declared.NONE, seen.nmea)
     }
 }
@@ -402,6 +392,9 @@ private fun SignalsCard(caps: GnssCapabilities, seen: SeenCapabilities) {
 @Composable
 private fun DeclaredOnlyCard(caps: GnssCapabilities) {
     val rows = listOf(
+        // In the measurements, but only readable through system APIs, so apps can't check them
+        R.string.capabilities_satellite_pvt to caps.hasSatellitePvt(),
+        R.string.capabilities_correlation_vectors to caps.hasMeasurementCorrelationVectors(),
         R.string.capabilities_meas_corrections to caps.hasMeasurementCorrections(),
         R.string.capabilities_meas_corrections_los to caps.hasMeasurementCorrectionsLosSats(),
         R.string.capabilities_meas_corrections_epl to caps.hasMeasurementCorrectionsExcessPathLength(),
