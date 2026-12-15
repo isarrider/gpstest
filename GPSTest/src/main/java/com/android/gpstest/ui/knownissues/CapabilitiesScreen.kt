@@ -15,6 +15,8 @@
  */
 package com.android.gpstest.ui.knownissues
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.location.GnssCapabilities
 import android.location.GnssNavigationMessage
@@ -112,6 +114,27 @@ fun CapabilitiesScreen(onOpenKnownIssues: () -> Unit) {
                 modifier = Modifier
                     .alpha(0.8f)
                     .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp)
+            )
+        }
+        item {
+            Text(
+                text = stringResource(R.string.capabilities_copy),
+                fontSize = 14.sp,
+                color = accentText,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable {
+                        // Android 13 and newer show their own "copied" confirmation
+                        val clipboard =
+                            context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                        clipboard.setPrimaryClip(
+                            ClipData.newPlainText(
+                                context.getString(R.string.navdrawer_item_capabilities),
+                                capabilitiesText(context, locationManager, caps, seen)
+                            )
+                        )
+                    }
+                    .padding(horizontal = 16.dp, vertical = 6.dp)
             )
         }
         item { DeviceCard(locationManager, seen) }
@@ -304,15 +327,7 @@ private fun declared(flag: Boolean) = if (flag) Declared.YES else Declared.NO
 /** Declared vs. seen, for the capabilities an app can check */
 @Composable
 private fun CompareCard(caps: GnssCapabilities, seen: SeenCapabilities) {
-    val navNames = seen.navTypes
-        .filter { it != GnssNavigationMessage.TYPE_SBS }
-        .map { navMessageTypeName(it) }
-        .sorted()
-        .joinToString(" · ")
-    // Antenna info: upstream GPSTest stores what GnssAntennaInfo delivered (for the device
-    // database), as the number of antennas and their carrier frequencies
-    val antennas = prefs.getInt(stringResource(R.string.capability_key_num_antenna), -1)
-    val antennaCfs = prefs.getString(stringResource(R.string.capability_key_antenna_cf), "") ?: ""
+    val items = compareItems(LocalContext.current, caps, seen)
     CardColumn {
         TableRow(
             stringResource(R.string.capabilities_col_capability),
@@ -320,25 +335,50 @@ private fun CompareCard(caps: GnssCapabilities, seen: SeenCapabilities) {
             stringResource(R.string.capabilities_col_seen),
             bold = true
         )
-        CapabilityRow(R.string.capabilities_measurements, declared(caps.hasMeasurements()), seen.measurements)
-        CapabilityRow(
+        items.forEach { CapabilityRow(it.label, it.declared, it.seen, it.detail) }
+    }
+}
+
+/** One row of "declared vs. seen" */
+private data class CompareItem(
+    @StringRes val label: Int,
+    val declared: Declared,
+    val seen: Boolean,
+    /** Shown after the ✓ when seen, e.g. the navigation message types */
+    val detail: String = ""
+)
+
+/** The rows of "declared vs. seen", for the screen and for "copy as text" alike */
+private fun compareItems(context: Context, caps: GnssCapabilities, seen: SeenCapabilities): List<CompareItem> {
+    val navNames = seen.navTypes
+        .filter { it != GnssNavigationMessage.TYPE_SBS }
+        .map { navMessageTypeName(it) }
+        .sorted()
+        .joinToString(" · ")
+    // Antenna info: upstream GPSTest stores what GnssAntennaInfo delivered (for the device
+    // database), as the number of antennas and their carrier frequencies
+    val antennas = prefs.getInt(context.getString(R.string.capability_key_num_antenna), -1)
+    val antennaCfs = prefs.getString(context.getString(R.string.capability_key_antenna_cf), "") ?: ""
+    return listOf(
+        CompareItem(R.string.capabilities_measurements, declared(caps.hasMeasurements()), seen.measurements),
+        CompareItem(
             R.string.capabilities_nav_messages,
             declared(caps.hasNavigationMessages()),
             seen.navTypes.isNotEmpty(),
             navNames
-        )
-        CapabilityRow(
+        ),
+        CompareItem(
             R.string.capabilities_osnma,
             Declared.NONE,
             GnssNavigationMessage.TYPE_GAL_I in seen.navTypes,
-            stringResource(R.string.capabilities_osnma_detail)
-        )
-        CapabilityRow(
+            context.getString(R.string.capabilities_osnma_detail)
+        ),
+        CompareItem(
             R.string.capabilities_sbas_messages,
             Declared.NONE,
             GnssNavigationMessage.TYPE_SBS in seen.navTypes
-        )
-        CapabilityRow(
+        ),
+        CompareItem(
             R.string.capabilities_adr,
             when (caps.hasAccumulatedDeltaRange()) {
                 GnssCapabilities.CAPABILITY_SUPPORTED -> Declared.YES
@@ -346,19 +386,19 @@ private fun CompareCard(caps: GnssCapabilities, seen: SeenCapabilities) {
                 else -> Declared.NONE
             },
             seen.adr
-        )
-        CapabilityRow(R.string.capabilities_agc, Declared.NONE, seen.agc)
-        CapabilityRow(
+        ),
+        CompareItem(R.string.capabilities_agc, Declared.NONE, seen.agc),
+        CompareItem(
             R.string.capabilities_antenna_info,
             declared(caps.hasAntennaInfo()),
             antennas > 0,
             listOf(
-                stringResource(R.string.capabilities_antennas, antennas),
+                context.getString(R.string.capabilities_antennas, antennas),
                 antennaCfs
             ).filter { it.isNotEmpty() }.joinToString(", ")
-        )
-        CapabilityRow(R.string.capabilities_nmea, Declared.NONE, seen.nmea)
-    }
+        ),
+        CompareItem(R.string.capabilities_nmea, Declared.NONE, seen.nmea)
+    )
 }
 
 /** The systems in the order the signals table lists them */
@@ -413,17 +453,16 @@ private fun SignalsCard(caps: GnssCapabilities, seen: SeenCapabilities) {
             val d = declared[system].orEmpty()
             val t = tracked[system].orEmpty()
             // Declared and seen (green), seen but not declared (blue), declared not seen (orange)
-            val both = (t intersect d).sorted()
-            val extra = (t - d).sorted()
-            val missing = (d - t).sorted()
+            val parts = signalParts(d, t, notDeclared, notSeen)
             val seenText = buildAnnotatedString {
-                val parts = mutableListOf<Pair<String, Color>>()
-                if (both.isNotEmpty()) parts.add(both.joinToString(", ") to green)
-                if (extra.isNotEmpty()) parts.add("+ ${extra.joinToString(", ")} $notDeclared" to blue)
-                if (missing.isNotEmpty()) parts.add("! ${missing.joinToString(", ")} $notSeen" to amber)
                 if (parts.isEmpty()) append("–")
-                parts.forEachIndexed { i, (text, color) ->
+                parts.forEachIndexed { i, (text, kind) ->
                     if (i > 0) append(" · ")
+                    val color = when (kind) {
+                        SignalPart.SEEN -> green
+                        SignalPart.NOT_DECLARED -> blue
+                        SignalPart.NOT_SEEN -> amber
+                    }
                     withStyle(SpanStyle(color = color)) { append(text) }
                 }
             }
@@ -553,6 +592,29 @@ private fun LegendRow(symbol: String, color: Color, @StringRes text: Int) {
 /** The capabilities apps can't check: one row each, with what Android declares */
 @Composable
 private fun DeclaredOnlyCard(caps: GnssCapabilities) {
+    val allRows = declaredOnlyItems(caps)
+    CardColumn {
+        DeclaredOnlyRow(
+            stringResource(R.string.capabilities_col_capability),
+            stringResource(R.string.capabilities_col_declared),
+            Color.Unspecified,
+            bold = true
+        )
+        allRows.forEach { (label, flag) ->
+            DeclaredOnlyRow(
+                stringResource(label),
+                if (flag) "✓" else "✗",
+                if (flag) greenText else grayText
+            )
+        }
+    }
+}
+
+/**
+ * The capabilities apps can't check, with what Android declares, for the screen and for "copy as
+ * text" alike
+ */
+private fun declaredOnlyItems(caps: GnssCapabilities): List<Pair<Int, Boolean>> {
     val rows = listOf(
         // In the measurements, but only readable through system APIs, so apps can't check them
         R.string.capabilities_satellite_pvt to caps.hasSatellitePvt(),
@@ -578,25 +640,10 @@ private fun DeclaredOnlyCard(caps: GnssCapabilities) {
         R.string.capabilities_power_other to caps.hasPowerOtherModes()
     )
     // Only declared from Android 17 (API 37) on: left out before
-    val allRows = if (Build.VERSION.SDK_INT >= 37) {
+    return if (Build.VERSION.SDK_INT >= 37) {
         rows + (R.string.capabilities_restart_power to caps.hasGnssEngineRestartAfterPowerModeChange())
     } else {
         rows
-    }
-    CardColumn {
-        DeclaredOnlyRow(
-            stringResource(R.string.capabilities_col_capability),
-            stringResource(R.string.capabilities_col_declared),
-            Color.Unspecified,
-            bold = true
-        )
-        allRows.forEach { (label, flag) ->
-            DeclaredOnlyRow(
-                stringResource(label),
-                if (flag) "✓" else "✗",
-                if (flag) greenText else grayText
-            )
-        }
     }
 }
 
@@ -611,3 +658,126 @@ private fun DeclaredOnlyRow(label: String, declared: String, color: Color, bold:
             modifier = Modifier.weight(0.22f))
     }
 }
+
+/** The text in the seen column of a system's signals: green, blue and orange parts */
+private enum class SignalPart { SEEN, NOT_DECLARED, NOT_SEEN }
+
+/**
+ * The parts of a system's "seen" signals: declared and seen, seen but not declared ("+"),
+ * declared but not seen ("!"), for the screen and for "copy as text" alike
+ */
+private fun signalParts(
+    declared: Set<String>,
+    tracked: Set<String>,
+    notDeclared: String,
+    notSeen: String
+): List<Pair<String, SignalPart>> {
+    val both = (tracked intersect declared).sorted()
+    val extra = (tracked - declared).sorted()
+    val missing = (declared - tracked).sorted()
+    val parts = mutableListOf<Pair<String, SignalPart>>()
+    if (both.isNotEmpty()) parts.add(both.joinToString(", ") to SignalPart.SEEN)
+    if (extra.isNotEmpty()) parts.add("+ ${extra.joinToString(", ")} $notDeclared" to SignalPart.NOT_DECLARED)
+    if (missing.isNotEmpty()) parts.add("! ${missing.joinToString(", ")} $notSeen" to SignalPart.NOT_SEEN)
+    return parts
+}
+
+/**
+ * The whole screen as plain text, for "copy as text": to paste into an issue report or a forum
+ * post instead of several screenshots. The same rows as on the screen, with the symbols of the
+ * legend (which ends the text) instead of colors.
+ */
+private fun capabilitiesText(
+    context: Context,
+    locationManager: LocationManager,
+    caps: GnssCapabilities,
+    seen: SeenCapabilities
+): String = buildString {
+    fun s(id: Int) = context.getString(id)
+    val notSeen = s(R.string.capabilities_not_seen)
+    val notDeclared = s(R.string.capabilities_not_declared)
+
+    appendLine("${s(R.string.navdrawer_item_capabilities)} (GPSTest)")
+    appendLine("${s(R.string.known_issues_phone)}: ${Build.MANUFACTURER} ${Build.MODEL}")
+    appendLine(
+        "${s(R.string.known_issues_android)}: " +
+                context.getString(R.string.known_issues_android_value, Build.VERSION.RELEASE, Build.ID)
+    )
+    val hardware = listOfNotNull(
+        locationManager.gnssHardwareModelName,
+        locationManager.gnssYearOfHardware.takeIf { it > 0 }?.toString()
+    ).joinToString(" · ").ifEmpty { s(R.string.capabilities_unknown) }
+    appendLine("${s(R.string.capabilities_hardware)}: $hardware")
+    if (seen.sinceMillis > 0) {
+        appendLine(
+            "${s(R.string.capabilities_seen_since)}: " +
+                    DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT)
+                        .format(Date(seen.sinceMillis))
+        )
+    }
+
+    appendLine()
+    appendLine("${s(R.string.capabilities_section_compare)} (${s(R.string.capabilities_col_declared)} / ${s(R.string.capabilities_col_seen)})")
+    compareItems(context, caps, seen).forEach { item ->
+        val declared = when (item.declared) {
+            Declared.YES -> "✓"
+            Declared.NO -> "✗"
+            Declared.NONE -> "–"
+        }
+        val seenText = when {
+            item.seen && item.declared == Declared.NO ->
+                "+ " + listOf(item.detail, notDeclared).filter { it.isNotEmpty() }.joinToString(" · ")
+            item.seen -> listOf("✓", item.detail).filter { it.isNotEmpty() }.joinToString(" ")
+            item.declared == Declared.YES -> "! $notSeen"
+            else -> "✗ $notSeen"
+        }
+        appendLine("${s(item.label)}: $declared / $seenText")
+    }
+
+    val declaredBands = declaredBands(caps)
+    val trackedBands = trackedBands(seen)
+    val inFix = seen.signalsInFix
+        .mapNotNull { SeenCapabilities.parseSignalKey(it) }
+        .groupBy({ it.first }, { it.second })
+        .mapValues { it.value.toSet() }
+    appendLine()
+    appendLine(
+        "${s(R.string.capabilities_section_signals)} (${s(R.string.capabilities_col_declared)} / " +
+                "${s(R.string.capabilities_col_seen)} / ${s(R.string.capabilities_col_in_fix)})"
+    )
+    SYSTEM_ORDER.filter { it in declaredBands || it in trackedBands }.forEach { system ->
+        val d = declaredBands[system].orEmpty()
+        val t = trackedBands[system].orEmpty()
+        val seenText = signalParts(d, t, notDeclared, notSeen)
+            .joinToString(" · ") { it.first }.ifEmpty { "–" }
+        appendLine(
+            "${s(systemName(system))}: ${d.sorted().joinToString(", ").ifEmpty { "–" }} / $seenText / " +
+                    inFix[system].orEmpty().sorted().joinToString(" + ").ifEmpty { "–" }
+        )
+    }
+
+    appendLine()
+    appendLine(s(R.string.capabilities_section_nav_by_band))
+    SYSTEM_ORDER.forEach { system ->
+        (declaredBands[system].orEmpty() + trackedBands[system].orEmpty()).sorted().forEach { band ->
+            val types = SeenCapabilities.navTypesForBand(system, band)
+            if (types.isNotEmpty()) {
+                appendLine(
+                    "${s(systemName(system))} $band: " + types.joinToString(", ") {
+                        navMessageTypeName(it) + if (it in seen.navTypes) " ✓" else " ✗"
+                    }
+                )
+            }
+        }
+    }
+
+    appendLine()
+    appendLine(s(R.string.capabilities_section_declared_only))
+    declaredOnlyItems(caps).forEach { (label, flag) ->
+        appendLine("${s(label)}: ${if (flag) "✓" else "✗"}")
+    }
+
+    appendLine()
+    append(s(R.string.capabilities_copy_legend))
+}
+

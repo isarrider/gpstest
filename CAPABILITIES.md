@@ -7,6 +7,10 @@ the comparison is the point of the screen.
 
 ## What it shows
 
+**Copy as text** (at the top) copies the whole screen as plain text, for an issue report or a
+forum post instead of several screenshots: the same rows, with the symbols of the legend (✓, +, !,
+✗, –) instead of colors, and the legend at the end.
+
 1. **The phone**: model, Android version and build, GNSS hardware name and year
    (`getGnssHardwareModelName()`, `getGnssYearOfHardware()`), and since when "seen" is collected.
 2. **Declared vs. seen**, one row per capability an app can check:

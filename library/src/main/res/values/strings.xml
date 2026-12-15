@@ -1025,6 +1025,8 @@
     <string name="capabilities_power_multi_acquisition">Power statistics: multi-band acquisition</string>
     <string name="capabilities_power_other">Power statistics: other modes</string>
     <string name="capabilities_open_known_issues">See Known Android issues</string>
+    <string name="capabilities_copy">Copy as text</string>
+    <string name="capabilities_copy_legend">✓ seen / declared · + seen, although not declared · ! declared, not seen yet · ✗ not seen / not declared · – Android has no flag for it</string>
     <string name="capabilities_legend">Legend</string>
     <string name="capabilities_legend_seen">Green: seen, the phone delivered it</string>
     <string name="capabilities_legend_seen_not_declared">Blue: seen, although Android declares it as not supported</string>
