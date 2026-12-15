@@ -30,7 +30,13 @@ the comparison is the point of the screen.
    seen yet as **!** in orange. The column **In fix** shows the bands the phone used in its fix at
    least once (e.g. "L1 + L5"): tracked isn't the same as used, so this shows whether dual
    frequency is actually used for the position.
-4. **Declared only**: the capabilities apps can't check, one row each with ✓ or ✗: satellite
+4. **Navigation messages by band**: for every band declared or tracked, the navigation message
+   types sent on it (e.g. GPS L5 → L5 CNAV, Galileo E5a → F/NAV, BeiDou B1I → D1 and D2) and
+   whether the phone delivered them. Android doesn't declare navigation messages per type, so
+   there's no "declared" column. Galileo I/NAV is sent on E1 and E5b, and Android doesn't say on
+   which band a page came, so it's listed for both. Bands without an Android message type (e.g.
+   Galileo E6, BeiDou B2b and B3I) aren't listed.
+5. **Declared only**: the capabilities apps can't check, one row each with ✓ or ✗: satellite
    positions from the chip and correlation vectors (both in the measurements, but only readable
    through system APIs), measurement corrections (and their kinds), low power mode, satellite
    blocklist, MS-based and MS-assisted assistance, scheduling, single fix, geofencing, periodic
