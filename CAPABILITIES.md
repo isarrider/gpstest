@@ -56,9 +56,15 @@ indigo is hard to read on the dark background.
 ## How it works
 
 `SeenCapabilitiesTracker` (library) collects what the service receives: measurements, navigation
-messages, NMEA and the satellite status. It keeps it in the app's preferences per Android build
+messages, NMEA, the satellite status and antenna info. It keeps it per Android build
 (`Build.FINGERPRINT`), like the Known Android issues, so the screen has results right away and a
-system update starts again. The screen is shown by `KnownIssuesActivity` (extra
+system update starts again. Like those, it's stored in its own preferences file
+(`device_observations.xml`), which Android leaves out of backups and of the transfer to a new phone:
+what one phone delivered says nothing about another. SBAS signals are sorted into L1 and L5 by
+frequency, the same way as the declared ones. If Android reports new capabilities while the screen
+is open (`ACTION_GNSS_CAPABILITIES_CHANGED`), the screen reads them again.
+
+The screen is shown by `KnownIssuesActivity` (extra
 `EXTRA_SCREEN = capabilities`), so GNSS keeps running while it's open and the screen comes back the
 same way after Android ended the app. Code: `library/…/capabilities/SeenCapabilities.kt`,
 `GPSTest/…/ui/knownissues/CapabilitiesScreen.kt`.

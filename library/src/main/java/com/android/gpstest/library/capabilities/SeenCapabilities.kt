@@ -56,7 +56,15 @@ data class SeenCapabilities(
      * Of [signals], those the phone used in its fix at least once (as [signalKey]): tracked isn't
      * the same as used, e.g. a phone may track L5 but never use it
      */
-    val signalsInFix: Set<String> = emptySet()
+    val signalsInFix: Set<String> = emptySet(),
+    /**
+     * Antennas GnssAntennaInfo described (0: none yet). Tracked here, per build and cleared with
+     * the rest: the preferences upstream GPSTest keeps for the device database
+     * (capability_key_num_antenna) are never reset
+     */
+    val antennas: Int = 0,
+    /** The bands of those antennas (CarrierFreqUtils labels, e.g. "L1", "L5") */
+    val antennaBands: Set<String> = emptySet()
 ) {
     companion object {
         /** A signal as stored: system and band, e.g. "GALILEO:E5a" */
@@ -99,32 +107,59 @@ data class SeenCapabilities(
         }
 
         /**
-         * The band of a signal Android declares (GnssSignalType): its constellation
-         * (GnssStatus.CONSTELLATION_*) and carrier frequency, with the same labels the rest of
-         * GPSTest uses (CarrierFreqUtils). Null if the band isn't known.
+         * The band name of [mhz] in [system], with the labels the rest of GPSTest uses
+         * (CarrierFreqUtils). One mapping for tracked ([seenBand]) and declared ([declaredSignal])
+         * signals, so they compare: SBAS by frequency (L1 or L5 at the GPS frequencies, whatever
+         * the system), as CarrierFreqUtils.getSbasCf() names SBAS bands per satellite instead
+         * (e.g. B1C for the BeiDou SBAS GEO at 1575.42 MHz, nothing for GEOs it doesn't list).
+         * Null if the band isn't known.
          */
-        fun declaredSignal(constellation: Int, carrierFrequencyHz: Double): Pair<GnssType, String>? {
-            val mhz = carrierFrequencyHz / 1e6
-            val (system, band) = when (constellation) {
-                GnssStatus.CONSTELLATION_GPS -> GnssType.NAVSTAR to CarrierFreqUtils.getNavstarCF(mhz)
-                GnssStatus.CONSTELLATION_GLONASS -> GnssType.GLONASS to CarrierFreqUtils.getGlonassCf(mhz)
-                GnssStatus.CONSTELLATION_BEIDOU -> GnssType.BEIDOU to CarrierFreqUtils.getBeidoucCf(mhz)
-                GnssStatus.CONSTELLATION_QZSS -> GnssType.QZSS to CarrierFreqUtils.getQzssCf(mhz)
-                GnssStatus.CONSTELLATION_GALILEO -> GnssType.GALILEO to CarrierFreqUtils.getGalileoCf(mhz)
-                GnssStatus.CONSTELLATION_IRNSS -> GnssType.IRNSS to CarrierFreqUtils.getIrnssCf(mhz)
-                // SBAS: L1 and L5 at the GPS frequencies, whatever the system
-                GnssStatus.CONSTELLATION_SBAS -> GnssType.SBAS to CarrierFreqUtils.getNavstarCF(mhz)
+        private fun bandOf(system: GnssType, mhz: Double): String? {
+            val band = when (system) {
+                GnssType.NAVSTAR, GnssType.SBAS -> CarrierFreqUtils.getNavstarCF(mhz)
+                GnssType.GLONASS -> CarrierFreqUtils.getGlonassCf(mhz)
+                GnssType.BEIDOU -> CarrierFreqUtils.getBeidoucCf(mhz)
+                GnssType.QZSS -> CarrierFreqUtils.getQzssCf(mhz)
+                GnssType.GALILEO -> CarrierFreqUtils.getGalileoCf(mhz)
+                GnssType.IRNSS -> CarrierFreqUtils.getIrnssCf(mhz)
                 else -> return null
             }
-            if (band == CarrierFreqUtils.CF_UNKNOWN || band == CarrierFreqUtils.CF_UNSUPPORTED) return null
+            return band.takeUnless {
+                it == CarrierFreqUtils.CF_UNKNOWN || it == CarrierFreqUtils.CF_UNSUPPORTED
+            }
+        }
+
+        /** The band of a tracked signal (see [bandOf]); null without a carrier frequency */
+        fun seenBand(s: SatelliteStatus): String? =
+            if (s.hasCarrierFrequency) bandOf(s.gnssType, s.carrierFrequencyHz / 1e6) else null
+
+        /**
+         * The band of a signal Android declares (GnssSignalType): its constellation
+         * (GnssStatus.CONSTELLATION_*) and carrier frequency (see [bandOf]). Null if the band
+         * isn't known.
+         */
+        fun declaredSignal(constellation: Int, carrierFrequencyHz: Double): Pair<GnssType, String>? {
+            val system = when (constellation) {
+                GnssStatus.CONSTELLATION_GPS -> GnssType.NAVSTAR
+                GnssStatus.CONSTELLATION_GLONASS -> GnssType.GLONASS
+                GnssStatus.CONSTELLATION_BEIDOU -> GnssType.BEIDOU
+                GnssStatus.CONSTELLATION_QZSS -> GnssType.QZSS
+                GnssStatus.CONSTELLATION_GALILEO -> GnssType.GALILEO
+                GnssStatus.CONSTELLATION_IRNSS -> GnssType.IRNSS
+                GnssStatus.CONSTELLATION_SBAS -> GnssType.SBAS
+                else -> return null
+            }
+            val band = bandOf(system, carrierFrequencyHz / 1e6) ?: return null
             return system to band
         }
     }
 }
 
 /**
- * Collects [SeenCapabilities] from what the service receives, and keeps them in the app's
- * preferences. Called on the main thread (the service's flows); [init] first.
+ * Collects [SeenCapabilities] from what the service receives, and keeps them in the preferences
+ * [init] gets: KnownIssuesStore.preferences(), the file for what was observed on this phone, which
+ * isn't backed up or moved to another phone. Called on the main thread (the service's flows);
+ * [init] first.
  */
 object SeenCapabilitiesTracker {
 
@@ -137,6 +172,8 @@ object SeenCapabilitiesTracker {
     private const val KEY_NMEA = "capabilities_seen_nmea"
     private const val KEY_SIGNALS = "capabilities_seen_signals"
     private const val KEY_SIGNALS_IN_FIX = "capabilities_seen_signals_in_fix"
+    private const val KEY_ANTENNAS = "capabilities_seen_antennas"
+    private const val KEY_ANTENNA_BANDS = "capabilities_seen_antenna_bands"
 
     private var prefs: SharedPreferences? = null
 
@@ -161,7 +198,9 @@ object SeenCapabilitiesTracker {
             agc = prefs.getBoolean(KEY_AGC, false),
             nmea = prefs.getBoolean(KEY_NMEA, false),
             signals = prefs.getStringSet(KEY_SIGNALS, emptySet())?.toSet() ?: emptySet(),
-            signalsInFix = prefs.getStringSet(KEY_SIGNALS_IN_FIX, emptySet())?.toSet() ?: emptySet()
+            signalsInFix = prefs.getStringSet(KEY_SIGNALS_IN_FIX, emptySet())?.toSet() ?: emptySet(),
+            antennas = prefs.getInt(KEY_ANTENNAS, 0),
+            antennaBands = prefs.getStringSet(KEY_ANTENNA_BANDS, emptySet())?.toSet() ?: emptySet()
         )
         if (stored.build == build) {
             _state.value = stored
@@ -209,18 +248,23 @@ object SeenCapabilitiesTracker {
     fun onSatellites(satellites: List<SatelliteStatus>) {
         val old = _state.value
         val keyed = satellites.mapNotNull { s ->
-            if (!s.hasCarrierFrequency) return@mapNotNull null
-            val band = CarrierFreqUtils.getCarrierFrequencyLabel(s)
-            if (band == CarrierFreqUtils.CF_UNKNOWN || band == CarrierFreqUtils.CF_UNSUPPORTED) {
-                null
-            } else {
-                SeenCapabilities.signalKey(s.gnssType, band) to s.usedInFix
-            }
+            val band = SeenCapabilities.seenBand(s) ?: return@mapNotNull null
+            SeenCapabilities.signalKey(s.gnssType, band) to s.usedInFix
         }
         val signals = keyed.map { it.first }
         val inFix = keyed.filter { it.second }.map { it.first }
         if (old.signals.containsAll(signals) && old.signalsInFix.containsAll(inFix)) return
         update(old.copy(signals = old.signals + signals, signalsInFix = old.signalsInFix + inFix))
+    }
+
+    /**
+     * GnssAntennaInfo arrived: the number of antennas and their bands (the service converts them
+     * with CarrierFreqUtils, so this needs no Android 11 API)
+     */
+    fun onAntennas(count: Int, bands: Collection<String>) {
+        val old = _state.value
+        val new = old.copy(antennas = maxOf(old.antennas, count), antennaBands = old.antennaBands + bands)
+        if (new != old) update(new)
     }
 
     /** Publishes and saves [new] if it differs (most calls change nothing) */
@@ -237,6 +281,8 @@ object SeenCapabilitiesTracker {
             putBoolean(KEY_NMEA, new.nmea)
             putStringSet(KEY_SIGNALS, new.signals)
             putStringSet(KEY_SIGNALS_IN_FIX, new.signalsInFix)
+            putInt(KEY_ANTENNAS, new.antennas)
+            putStringSet(KEY_ANTENNA_BANDS, new.antennaBands)
         }
     }
 

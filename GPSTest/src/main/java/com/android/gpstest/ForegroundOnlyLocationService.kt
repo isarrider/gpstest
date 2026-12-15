@@ -55,6 +55,8 @@ import com.android.gpstest.io.CsvFileLogger
 import com.android.gpstest.io.GpxFixContextCollector
 import com.android.gpstest.io.GpxTrackRecorder
 import com.android.gpstest.io.JsonFileLogger
+import com.android.gpstest.library.data.KnownIssuesStore
+import com.android.gpstest.library.util.CarrierFreqUtils
 import com.android.gpstest.library.capabilities.SeenCapabilitiesTracker
 import com.android.gpstest.library.data.LocationRepository
 import com.android.gpstest.library.data.EgnosRepository
@@ -198,7 +200,8 @@ class ForegroundOnlyLocationService : LifecycleService() {
         // An independent time source for the Galileo OSNMA time check, if the build flavor has one
         OsnmaTimeSources.install(applicationContext, osnmaRepository)
         // Fork only: what the phone delivers, for the GNSS capabilities screen
-        SeenCapabilitiesTracker.init(prefs)
+        // Own preferences file, not backed up (see KnownIssuesStore.PREFS_FILE)
+        SeenCapabilitiesTracker.init(KnownIssuesStore.preferences(this))
 
         csvFileLogger = CsvFileLogger(applicationContext)
         jsonFileLogger = JsonFileLogger(applicationContext)
@@ -701,6 +704,12 @@ class ForegroundOnlyLocationService : LifecycleService() {
             .flowWithLifecycle(lifecycle, Lifecycle.State.STARTED)
             .onEach {
                 //Log.d(TAG, "Service antennas: $it")
+                // For the GNSS capabilities screen (on the main thread, like the other flows)
+                SeenCapabilitiesTracker.onAntennas(
+                    it.size,
+                    it.map { info -> CarrierFreqUtils.getCarrierFrequencyLabel(info) }
+                        .filter { band -> band != CarrierFreqUtils.CF_UNKNOWN && band != CarrierFreqUtils.CF_UNSUPPORTED }
+                )
                 GlobalScope.launch(Dispatchers.IO) {
                     if (writeAntennaInfoToFileCsv(app, prefs) || writeAntennaInfoToFileJson(app, prefs)) {
                         initLogging()
@@ -979,5 +988,23 @@ class ForegroundOnlyLocationService : LifecycleService() {
         private const val OSNMA_NOTIFICATION_CHANNEL = "gpstest_osnma_warnings"
 
         private const val UNBIND_DELAY_MILLIS = 3_000L
+
+        /**
+         * Stops tracking without a bound activity, the same way as the notification's stop
+         * button. Used by the Known issues screen when the user leaves the app from it and
+         * MainActivity, which normally stops GNSS, is gone.
+         */
+        fun stopTracking(context: Context) {
+            try {
+                context.startService(
+                    Intent(context, ForegroundOnlyLocationService::class.java)
+                        .putExtra(EXTRA_CANCEL_LOCATION_TRACKING_FROM_NOTIFICATION, true)
+                )
+            } catch (e: IllegalStateException) {
+                // Android doesn't allow starting a service from the background. With a running
+                // foreground service the app isn't in the background, so this is unlikely
+                Log.e(TAG, "Couldn't stop tracking", e)
+            }
+        }
     }
 }
