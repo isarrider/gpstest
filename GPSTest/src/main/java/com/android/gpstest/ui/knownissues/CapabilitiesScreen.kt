@@ -119,6 +119,8 @@ fun CapabilitiesScreen(onOpenKnownIssues: () -> Unit) {
         item { CompareCard(caps, seen) }
         item { Section(R.string.capabilities_section_signals) }
         item { SignalsCard(caps, seen) }
+        item { Section(R.string.capabilities_section_nav_by_band) }
+        item { NavByBandCard(caps, seen) }
         item { Section(R.string.capabilities_section_declared_only) }
         item { DeclaredOnlyCard(caps) }
         item { LegendCard() }
@@ -383,16 +385,8 @@ private fun systemName(type: GnssType): Int = when (type) {
  */
 @Composable
 private fun SignalsCard(caps: GnssCapabilities, seen: SeenCapabilities) {
-    val declared: Map<GnssType, Set<String>> = remember(caps) {
-        caps.gnssSignalTypes
-            .mapNotNull { SeenCapabilities.declaredSignal(it.constellationType, it.carrierFrequencyHz) }
-            .groupBy({ it.first }, { it.second })
-            .mapValues { it.value.toSet() }
-    }
-    val tracked: Map<GnssType, Set<String>> = seen.signals
-        .mapNotNull { SeenCapabilities.parseSignalKey(it) }
-        .groupBy({ it.first }, { it.second })
-        .mapValues { it.value.toSet() }
+    val declared: Map<GnssType, Set<String>> = remember(caps) { declaredBands(caps) }
+    val tracked: Map<GnssType, Set<String>> = trackedBands(seen)
     // The bands used in the fix at least once, e.g. GPS "L1 + L5"
     val inFix: Map<GnssType, Set<String>> = seen.signalsInFix
         .mapNotNull { SeenCapabilities.parseSignalKey(it) }
@@ -439,6 +433,61 @@ private fun SignalsCard(caps: GnssCapabilities, seen: SeenCapabilities) {
                 seenText,
                 inFix[system].orEmpty().sorted().joinToString(" + ").ifEmpty { "–" }
             )
+        }
+    }
+}
+
+/** The bands Android declares, by system (GnssCapabilities.getGnssSignalTypes()) */
+private fun declaredBands(caps: GnssCapabilities): Map<GnssType, Set<String>> =
+    caps.gnssSignalTypes
+        .mapNotNull { SeenCapabilities.declaredSignal(it.constellationType, it.carrierFrequencyHz) }
+        .groupBy({ it.first }, { it.second })
+        .mapValues { it.value.toSet() }
+
+/** The bands tracked, by system */
+private fun trackedBands(seen: SeenCapabilities): Map<GnssType, Set<String>> =
+    seen.signals
+        .mapNotNull { SeenCapabilities.parseSignalKey(it) }
+        .groupBy({ it.first }, { it.second })
+        .mapValues { it.value.toSet() }
+
+/**
+ * Navigation messages by band: for every band declared or tracked, the navigation message types
+ * sent on it (SeenCapabilities.navTypesForBand) and whether the phone delivered them. Android
+ * doesn't declare navigation messages per type, so there's no "declared" column. Bands without an
+ * Android message type (e.g. Galileo E6) aren't listed.
+ */
+@Composable
+private fun NavByBandCard(caps: GnssCapabilities, seen: SeenCapabilities) {
+    val declared = remember(caps) { declaredBands(caps) }
+    val tracked = trackedBands(seen)
+    val notSeen = stringResource(R.string.capabilities_not_seen)
+    CardColumn {
+        TableRow(
+            stringResource(R.string.capabilities_col_band),
+            stringResource(R.string.capabilities_col_message),
+            stringResource(R.string.capabilities_col_seen),
+            bold = true
+        )
+        var any = false
+        SYSTEM_ORDER.forEach { system ->
+            val bands = (declared[system].orEmpty() + tracked[system].orEmpty()).sorted()
+            bands.forEach { band ->
+                SeenCapabilities.navTypesForBand(system, band).forEachIndexed { i, type ->
+                    any = true
+                    val arrived = type in seen.navTypes
+                    TableRow(
+                        // The band only on its first message
+                        if (i == 0) stringResource(systemName(system)) + " " + band else "",
+                        navMessageTypeName(type),
+                        if (arrived) "✓" else "✗ $notSeen",
+                        seenColor = if (arrived) greenText else grayText
+                    )
+                }
+            }
+        }
+        if (!any) {
+            Text(stringResource(R.string.capabilities_no_signals), fontSize = 13.sp, color = grayText)
         }
     }
 }

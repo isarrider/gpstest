@@ -15,6 +15,7 @@
  */
 package com.android.gpstest.library.capabilities
 
+import android.location.GnssNavigationMessage
 import android.location.GnssStatus
 import com.android.gpstest.library.model.GnssType
 import org.junit.Assert.assertEquals
@@ -51,5 +52,23 @@ class SeenCapabilitiesTest {
         assertNull(SeenCapabilities.declaredSignal(GnssStatus.CONSTELLATION_GPS, 1000e6))
         // Unknown constellation
         assertNull(SeenCapabilities.declaredSignal(GnssStatus.CONSTELLATION_UNKNOWN, 1575.42e6))
+    }
+
+    @Test
+    fun navigationMessagesByBand() {
+        assertEquals(
+            listOf(GnssNavigationMessage.TYPE_GPS_L1CA, GnssNavigationMessage.TYPE_GPS_CNAV2),
+            SeenCapabilities.navTypesForBand(GnssType.NAVSTAR, "L1")
+        )
+        assertEquals(
+            listOf(GnssNavigationMessage.TYPE_GAL_F),
+            SeenCapabilities.navTypesForBand(GnssType.GALILEO, "E5a")
+        )
+        assertEquals(
+            listOf(GnssNavigationMessage.TYPE_BDS_D1, GnssNavigationMessage.TYPE_BDS_D2),
+            SeenCapabilities.navTypesForBand(GnssType.BEIDOU, "B1I")
+        )
+        // No Android type for it
+        assertEquals(emptyList<Int>(), SeenCapabilities.navTypesForBand(GnssType.GALILEO, "E6"))
     }
 }
