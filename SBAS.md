@@ -140,8 +140,11 @@ the EDAS helpdesk (December 2026, asked for this app):
   Provider authorises more. A server for an app anyone can install worldwide can't check that,
   so GPSTest has none; that would need that authorisation first.
 
-Without an account, the SBAS card still shows the phone's own SBAS messages (if it delivers them)
-and the worldwide status from galmon (above).
+Many users don't need an account at all: on a phone that delivers SBAS messages (the *From phone*
+row shows it), GPSTest decodes the same EGNOS messages from the phone, without a login. That
+depends on the phone delivering them to apps, not on whether it uses EGNOS in its fix (see above).
+EDAS only adds them on phones that don't deliver them, or where the phone can't receive the GEOs
+(e.g. indoors). The worldwide status from galmon (above) needs no account either.
 
 To set up your account:
 
