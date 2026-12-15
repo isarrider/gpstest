@@ -24,9 +24,9 @@ on:
         required: false
         default: ""
       log_lines:
-        description: "Lines from the end of each failed job's log"
+        description: "At most this many error lines per failed job's log"
         required: false
-        default: "60"
+        default: "80"
 
 permissions:
   contents: read
