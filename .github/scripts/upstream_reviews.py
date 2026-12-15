@@ -118,9 +118,30 @@ def print_checks(sha):
     for c in [c for c in failed if c.get("conclusion") != "cancelled"]:
         log = gh(f"repos/{UPSTREAM}/actions/jobs/{c['id']}/logs", raw=True)
         if log:
-            lines = log.splitlines()[-LOG_LINES:]
-            print(f"  --- last {len(lines)} log lines of {c['name']} ---")
-            print(block("\n".join(lines), "    | "))
+            print(f"  --- errors in the log of {c['name']} ---")
+            print(block("\n".join(error_lines(log.splitlines())), "    | "))
+
+
+# Lines that show why a job failed: GitHub's error annotations, Gradle's failure report and
+# failing tests. The end of a log is the runner's cleanup, so it doesn't say why.
+ERROR_PATTERN = re.compile(
+    r"##\[error\]|What went wrong|FAILURE:|FAILED|Exception|error:|Could not |HTTP 4\d\d|"
+    r"Tests on .* failed|timed out", re.IGNORECASE)
+
+
+def error_lines(lines):
+    """Each matching line with the 3 before and 8 after it, at most LOG_LINES lines in all"""
+    keep = set()
+    for i, line in enumerate(lines):
+        if ERROR_PATTERN.search(line):
+            keep.update(range(max(0, i - 3), min(len(lines), i + 9)))
+    picked, previous = [], None
+    for i in sorted(keep)[:LOG_LINES]:
+        if previous is not None and i != previous + 1:
+            picked.append("...")
+        picked.append(lines[i])
+        previous = i
+    return picked or ["(no error lines found; last lines:)"] + lines[-20:]
 
 
 def print_pr(number):
