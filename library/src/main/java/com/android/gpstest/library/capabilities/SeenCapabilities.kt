@@ -62,6 +62,34 @@ data class SeenCapabilities(
         /** A signal as stored: system and band, e.g. "GALILEO:E5a" */
         fun signalKey(system: GnssType, band: String) = "${system.name}:$band"
 
+        /**
+         * The GnssNavigationMessage types sent on a band, for the "navigation messages by band"
+         * section: what a phone tracking that band could deliver. Empty if Android has no type
+         * for the band's messages (e.g. Galileo E6, BeiDou B2b and B3I).
+         */
+        fun navTypesForBand(system: GnssType, band: String): List<Int> = when (system to band) {
+            GnssType.NAVSTAR to "L1" -> listOf(
+                GnssNavigationMessage.TYPE_GPS_L1CA, GnssNavigationMessage.TYPE_GPS_CNAV2
+            )
+            GnssType.NAVSTAR to "L2" -> listOf(GnssNavigationMessage.TYPE_GPS_L2CNAV)
+            GnssType.NAVSTAR to "L5" -> listOf(GnssNavigationMessage.TYPE_GPS_L5CNAV)
+            GnssType.GLONASS to "L1" -> listOf(GnssNavigationMessage.TYPE_GLO_L1CA)
+            // D1 from MEO/IGSO satellites, D2 from GEOs, both on B1I
+            GnssType.BEIDOU to "B1I" -> listOf(
+                GnssNavigationMessage.TYPE_BDS_D1, GnssNavigationMessage.TYPE_BDS_D2
+            )
+            GnssType.BEIDOU to "B1C" -> listOf(GnssNavigationMessage.TYPE_BDS_CNAV1)
+            GnssType.BEIDOU to "B2a" -> listOf(GnssNavigationMessage.TYPE_BDS_CNAV2)
+            // I/NAV is sent on E1 and E5b; Android doesn't say which band a page came from
+            GnssType.GALILEO to "E1" -> listOf(GnssNavigationMessage.TYPE_GAL_I)
+            GnssType.GALILEO to "E5b" -> listOf(GnssNavigationMessage.TYPE_GAL_I)
+            GnssType.GALILEO to "E5a" -> listOf(GnssNavigationMessage.TYPE_GAL_F)
+            GnssType.QZSS to "L1" -> listOf(GnssNavigationMessage.TYPE_QZS_L1CA)
+            GnssType.IRNSS to "L5" -> listOf(GnssNavigationMessage.TYPE_IRN_L5CA)
+            GnssType.SBAS to "L1" -> listOf(GnssNavigationMessage.TYPE_SBS)
+            else -> emptyList()
+        }
+
         /** The system and band of a [signalKey], or null if it can't be read */
         fun parseSignalKey(key: String): Pair<GnssType, String>? {
             val parts = key.split(':', limit = 2)
