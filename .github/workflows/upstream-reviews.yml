@@ -4,7 +4,7 @@
 # upstream or to this repository: the token only reads (contents: read, and upstream is public).
 #
 # What it prints per pull request: state and head commit, the checks of that commit (with the
-# end of the log of each failed job), reviews, review threads (resolved / outdated, every comment)
+# error lines of each failed job's log), reviews, review threads (resolved / outdated, every comment)
 # and the conversation comments. See .github/scripts/upstream_reviews.py.
 name: Upstream reviews
 
