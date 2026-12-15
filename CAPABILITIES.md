@@ -7,9 +7,9 @@ the comparison is the point of the screen.
 
 ## What it shows
 
-**Copy as text** (at the top) copies the whole screen as plain text, for an issue report or a
-forum post instead of several screenshots: the same rows, with the symbols of the legend (✓, +, !,
-✗, –) instead of colors, and the legend at the end.
+The **share button** in the title bar shares the whole screen as plain text, for an issue report
+or a forum post instead of several screenshots (Android's share sheet also offers Copy): the same
+rows, with the symbols of the legend (✓, +, !, ✗, –) instead of colors, and the legend at the end.
 
 1. **The phone**: model, Android version and build, GNSS hardware name and year
    (`getGnssHardwareModelName()`, `getGnssYearOfHardware()`), and since when "seen" is collected.
@@ -49,8 +49,8 @@ forum post instead of several screenshots: the same rows, with the symbols of th
 
 A legend below the tables explains the colors: green ✓ seen, blue **+** seen although not
 declared, orange **!** declared but not seen yet, gray ✗ not declared and not seen (or declared as not supported), and "–" for capabilities
-Android has no flag for. A link opens the Known Android issues; **Clear what was seen** starts
-"seen" again. In the dark theme, section titles and links use a light indigo, as the app's dark
+Android has no flag for. At the bottom, a link opens the Known Android issues, and **Clear what was seen** (on the right)
+starts "seen" again. In the dark theme, section titles and links use a light indigo, as the app's dark
 indigo is hard to read on the dark background.
 
 ## How it works

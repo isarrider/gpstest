@@ -18,6 +18,8 @@ package com.android.gpstest.ui.knownissues
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.view.Menu
+import android.view.MenuItem
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.Toolbar
 import androidx.compose.ui.platform.ComposeView
@@ -67,7 +69,7 @@ class KnownIssuesActivity : AppCompatActivity() {
         setContentView(R.layout.activity_known_issues)
         // Fork only: this activity also shows the GNSS capabilities (EXTRA_SCREEN), so that
         // screen keeps GNSS running and comes back after the app was ended in the same way
-        val capabilities = intent.getStringExtra(EXTRA_SCREEN) == SCREEN_CAPABILITIES
+        capabilities = intent.getStringExtra(EXTRA_SCREEN) == SCREEN_CAPABILITIES
         if (capabilities) title = getString(R.string.navdrawer_item_capabilities)
 
         val toolbar: Toolbar = findViewById(R.id.toolbar)
@@ -142,6 +144,29 @@ class KnownIssuesActivity : AppCompatActivity() {
         // while the app was in the background, Android creates a new instance of this screen,
         // which gets no onRestart. MainActivity only acts if it stopped GNSS before
         gnssHost?.get()?.onKnownIssuesReturned()
+    }
+
+    // Fork only: whether this shows the GNSS capabilities (EXTRA_SCREEN), set in onCreate
+    private var capabilities = false
+
+    /** The GNSS capabilities screen has a share button in the toolbar */
+    override fun onCreateOptionsMenu(menu: Menu): Boolean {
+        if (capabilities) menuInflater.inflate(R.menu.capabilities_menu, menu)
+        return super.onCreateOptionsMenu(menu)
+    }
+
+    override fun onOptionsItemSelected(item: MenuItem): Boolean {
+        if (item.itemId == R.id.capabilities_share) {
+            // The whole screen as plain text, to share or copy (Android's share sheet has Copy)
+            val send = Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_SUBJECT, getString(R.string.navdrawer_item_capabilities))
+                putExtra(Intent.EXTRA_TEXT, capabilitiesShareText(this@KnownIssuesActivity))
+            }
+            startActivity(Intent.createChooser(send, getString(R.string.capabilities_share)))
+            return true
+        }
+        return super.onOptionsItemSelected(item)
     }
 
     override fun onSupportNavigateUp(): Boolean {

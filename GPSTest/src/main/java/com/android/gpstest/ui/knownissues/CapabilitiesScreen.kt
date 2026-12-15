@@ -15,8 +15,6 @@
  */
 package com.android.gpstest.ui.knownissues
 
-import android.content.ClipData
-import android.content.ClipboardManager
 import android.content.Context
 import android.location.GnssCapabilities
 import android.location.GnssNavigationMessage
@@ -26,6 +24,7 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
@@ -37,6 +36,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
@@ -111,30 +111,12 @@ fun CapabilitiesScreen(onOpenKnownIssues: () -> Unit) {
             Text(
                 text = stringResource(R.string.capabilities_intro),
                 fontSize = 14.sp,
+                // Outside a card there's no content color from the theme: without this, the text
+                // is black, unreadable in the dark theme
+                color = MaterialTheme.colors.onSurface,
                 modifier = Modifier
                     .alpha(0.8f)
                     .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp)
-            )
-        }
-        item {
-            Text(
-                text = stringResource(R.string.capabilities_copy),
-                fontSize = 14.sp,
-                color = accentText,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable {
-                        // Android 13 and newer show their own "copied" confirmation
-                        val clipboard =
-                            context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                        clipboard.setPrimaryClip(
-                            ClipData.newPlainText(
-                                context.getString(R.string.navdrawer_item_capabilities),
-                                capabilitiesText(context, locationManager, caps, seen)
-                            )
-                        )
-                    }
-                    .padding(horizontal = 16.dp, vertical = 6.dp)
             )
         }
         item { DeviceCard(locationManager, seen) }
@@ -147,32 +129,38 @@ fun CapabilitiesScreen(onOpenKnownIssues: () -> Unit) {
         item { Section(R.string.capabilities_section_declared_only) }
         item { DeclaredOnlyCard(caps) }
         item { LegendCard() }
+        // The Known issues link on the left, "clear what was seen" on the right
         item {
-            Text(
-                text = stringResource(R.string.capabilities_open_known_issues) + " ›",
-                fontSize = 14.sp,
-                color = accentText,
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable { onOpenKnownIssues() }
-                    .padding(horizontal = 16.dp, vertical = 10.dp)
-            )
-        }
-        item {
-            Text(
-                text = stringResource(R.string.capabilities_clear),
-                fontSize = 14.sp,
-                color = accentText,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { SeenCapabilitiesTracker.clear() }
-                    .padding(horizontal = 16.dp, vertical = 10.dp)
-            )
+                    .padding(horizontal = 4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = stringResource(R.string.capabilities_open_known_issues) + " ›",
+                    fontSize = 14.sp,
+                    color = accentText,
+                    modifier = Modifier
+                        .clickable { onOpenKnownIssues() }
+                        .padding(horizontal = 12.dp, vertical = 10.dp)
+                )
+                Spacer(modifier = Modifier.weight(1f))
+                Text(
+                    text = stringResource(R.string.capabilities_clear),
+                    fontSize = 14.sp,
+                    color = accentText,
+                    modifier = Modifier
+                        .clickable { SeenCapabilitiesTracker.clear() }
+                        .padding(horizontal = 12.dp, vertical = 10.dp)
+                )
+            }
         }
         item {
             Text(
                 text = stringResource(R.string.capabilities_footer),
                 fontSize = 13.sp,
+                color = MaterialTheme.colors.onSurface,
                 modifier = Modifier
                     .alpha(0.7f)
                     .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp)
@@ -251,8 +239,15 @@ private fun TableRow(
     seen: String,
     declaredColor: Color = Color.Unspecified,
     seenColor: Color = Color.Unspecified,
-    bold: Boolean = false
-) = TableRow(label, declared, AnnotatedString(seen), declaredColor, seenColor, bold)
+    bold: Boolean = false,
+    weights: List<Float> = DEFAULT_WEIGHTS
+) = TableRow(label, declared, AnnotatedString(seen), declaredColor, seenColor, bold, weights)
+
+/** Column widths of a table row: label, declared, seen */
+private val DEFAULT_WEIGHTS = listOf(0.42f, 0.18f, 0.40f)
+
+/** Navigation messages by band: the message names need the room more than the band */
+private val NAV_BY_BAND_WEIGHTS = listOf(0.30f, 0.42f, 0.28f)
 
 /** As above, with a seen cell in several colors (the signals) */
 @Composable
@@ -262,17 +257,18 @@ private fun TableRow(
     seen: AnnotatedString,
     declaredColor: Color = Color.Unspecified,
     seenColor: Color = Color.Unspecified,
-    bold: Boolean = false
+    bold: Boolean = false,
+    weights: List<Float> = DEFAULT_WEIGHTS
 ) {
     val weight = if (bold) FontWeight.Bold else FontWeight.Normal
     Row(modifier = Modifier.padding(vertical = 3.dp)) {
         // A gap after each column, so long labels don't run into the next one
         Text(label, fontSize = 13.sp, fontWeight = weight,
-            modifier = Modifier.weight(0.42f).padding(end = 8.dp))
+            modifier = Modifier.weight(weights[0]).padding(end = 8.dp))
         Text(declared, fontSize = 13.sp, fontWeight = weight, color = declaredColor,
-            modifier = Modifier.weight(0.18f).padding(end = 8.dp))
+            modifier = Modifier.weight(weights[1]).padding(end = 8.dp))
         Text(seen, fontSize = 13.sp, fontWeight = weight, color = seenColor,
-            modifier = Modifier.weight(0.40f))
+            modifier = Modifier.weight(weights[2]))
     }
 }
 
@@ -348,7 +344,7 @@ private data class CompareItem(
     val detail: String = ""
 )
 
-/** The rows of "declared vs. seen", for the screen and for "copy as text" alike */
+/** The rows of "declared vs. seen", for the screen and for sharing as text alike */
 private fun compareItems(context: Context, caps: GnssCapabilities, seen: SeenCapabilities): List<CompareItem> {
     val navNames = seen.navTypes
         .filter { it != GnssNavigationMessage.TYPE_SBS }
@@ -506,7 +502,8 @@ private fun NavByBandCard(caps: GnssCapabilities, seen: SeenCapabilities) {
             stringResource(R.string.capabilities_col_band),
             stringResource(R.string.capabilities_col_message),
             stringResource(R.string.capabilities_col_seen),
-            bold = true
+            bold = true,
+            weights = NAV_BY_BAND_WEIGHTS
         )
         var any = false
         SYSTEM_ORDER.forEach { system ->
@@ -520,7 +517,8 @@ private fun NavByBandCard(caps: GnssCapabilities, seen: SeenCapabilities) {
                         if (i == 0) stringResource(systemName(system)) + " " + band else "",
                         navMessageTypeName(type),
                         if (arrived) "✓" else "✗ $notSeen",
-                        seenColor = if (arrived) greenText else grayText
+                        seenColor = if (arrived) greenText else grayText,
+                        weights = NAV_BY_BAND_WEIGHTS
                     )
                 }
             }
@@ -664,7 +662,7 @@ private enum class SignalPart { SEEN, NOT_DECLARED, NOT_SEEN }
 
 /**
  * The parts of a system's "seen" signals: declared and seen, seen but not declared ("+"),
- * declared but not seen ("!"), for the screen and for "copy as text" alike
+ * declared but not seen ("!"), for the screen and for sharing as text alike
  */
 private fun signalParts(
     declared: Set<String>,
@@ -683,7 +681,19 @@ private fun signalParts(
 }
 
 /**
- * The whole screen as plain text, for "copy as text": to paste into an issue report or a forum
+ * The screen as text for the toolbar's share button (KnownIssuesActivity): reads the capabilities
+ * and what was seen itself, so it works without the composable
+ */
+fun capabilitiesShareText(context: Context): String {
+    SeenCapabilitiesTracker.init(prefs)
+    val locationManager = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
+    return capabilitiesText(
+        context, locationManager, locationManager.gnssCapabilities, SeenCapabilitiesTracker.state.value
+    )
+}
+
+/**
+ * The whole screen as plain text, for the share button: to paste into an issue report or a forum
  * post instead of several screenshots. The same rows as on the screen, with the symbols of the
  * legend (which ends the text) instead of colors.
  */
