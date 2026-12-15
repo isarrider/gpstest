@@ -20,6 +20,7 @@ Inputs come from environment variables (set by the workflow):
 """
 import json
 import os
+import re
 import secrets
 import subprocess
 import sys
@@ -33,12 +34,20 @@ LOG_LINES = int(os.environ.get("LOG_LINES", "60") or 60)
 
 
 def gh(*args, raw=False):
-    """Runs gh api and returns the parsed JSON (or the raw text). None if the call fails."""
-    result = subprocess.run(["gh", "api", *args], capture_output=True, text=True)
+    """
+    Runs gh api and returns the parsed JSON (or the raw text). None if the call fails. Raw text
+    (job logs) contains terminal colour codes, which gh refuses to print unless allowed; they
+    are removed here instead.
+    """
+    extra = ["--allow-escape-sequences"] if raw else []
+    result = subprocess.run(["gh", "api", *extra, *args], capture_output=True, text=True)
     if result.returncode != 0:
         print(f"  (gh api {' '.join(args)} failed: {result.stderr.strip()[:200]})")
         return None
-    return result.stdout if raw else json.loads(result.stdout or "null")
+    if raw:
+        # ESC [ ... letter: colour and cursor codes
+        return re.sub(r"\x1b\[[0-9;?]*[A-Za-z]", "", result.stdout)
+    return json.loads(result.stdout or "null")
 
 
 def paged(path):
