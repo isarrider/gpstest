@@ -27,7 +27,9 @@ the comparison is the point of the screen.
    sky), so "not seen" doesn't always mean the phone can't.
 3. **Signals**: per system, the bands the chip declares (`getGnssSignalTypes()`) next to the bands
    it tracked: declared and seen in green, seen but not declared as **+** in blue, declared but not
-   seen yet as **!** in orange.
+   seen yet as **!** in orange. The column **In fix** shows the bands the phone used in its fix at
+   least once (e.g. "L1 + L5"): tracked isn't the same as used, so this shows whether dual
+   frequency is actually used for the position.
 4. **Declared only**: the capabilities apps can't check, one row each with ✓ or ✗: satellite
    positions from the chip and correlation vectors (both in the measurements, but only readable
    through system APIs), measurement corrections (and their kinds), low power mode, satellite
