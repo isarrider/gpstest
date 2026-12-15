@@ -45,6 +45,7 @@ import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import androidx.core.content.edit
 import androidx.core.graphics.drawable.DrawableCompat
 import androidx.core.view.GravityCompat
 import androidx.core.view.MenuItemCompat
@@ -585,7 +586,9 @@ class MainActivity : AppCompatActivity(), NavigationDrawerCallbacks,
     @OptIn(ExperimentalCoroutinesApi::class)
     private fun setupStartState(savedInstanceState: Bundle?) {
         // GNSS always runs while the app is open; the toolbar switch only decides whether it keeps
-        // running after leaving the app
+        // running after leaving the app. So the Known issues screen's note that it stopped GNSS
+        // (KnownIssuesActivity.PREF_GNSS_STOPPED_ON_LEAVE) needs no action here, only clearing
+        prefs.edit { remove(KnownIssuesActivity.PREF_GNSS_STOPPED_ON_LEAVE) }
         gpsStart()
     }
 
