@@ -1,0 +1,53 @@
+# Fork only: reads the review state of pull requests to barbeau/gpstest and prints it into this
+# run's log. Claude's sessions can't use upstream's GitHub API, but they can start this workflow
+# in the fork (gh workflow run upstream-reviews.yml) and read its job log. Nothing is written to
+# upstream or to this repository: the token only reads (contents: read, and upstream is public).
+#
+# What it prints per pull request: state and head commit, the checks of that commit (with the
+# end of the log of each failed job), reviews, review threads (resolved / outdated, every comment)
+# and the conversation comments. See .github/scripts/upstream_reviews.py.
+name: Upstream reviews
+
+on:
+  workflow_dispatch:
+    inputs:
+      prs:
+        description: "PR numbers, space-separated (empty: all open PRs by the author below)"
+        required: false
+        default: ""
+      author:
+        description: "Author whose open PRs to read when no numbers are given"
+        required: false
+        default: "isarrider"
+      since:
+        description: "Only comments and reviews from this time on (ISO 8601, e.g. 2026-12-15T12:00:00Z; empty: all)"
+        required: false
+        default: ""
+      log_lines:
+        description: "Lines from the end of each failed job's log"
+        required: false
+        default: "60"
+
+permissions:
+  contents: read
+
+jobs:
+  read:
+    name: Read upstream reviews
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout the script
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: .github/scripts
+
+      - name: Read and print
+        env:
+          GH_TOKEN: ${{ github.token }}
+          UPSTREAM: barbeau/gpstest
+          PRS: ${{ inputs.prs }}
+          AUTHOR: ${{ inputs.author }}
+          SINCE: ${{ inputs.since }}
+          LOG_LINES: ${{ inputs.log_lines }}
+        run: python3 .github/scripts/upstream_reviews.py
