@@ -126,7 +126,24 @@ is live, its data is shown; otherwise the phone's, while it's fresh. If both hav
 *Data from* row says which is shown. All EDAS services (SISNeT, NTRIP, FTP, the raw data streams)
 need a registration; see [About EDAS](https://edas-maritime.gsc-europa.eu/edas/about-edas).
 
-EDAS is free of charge, but you need your own account:
+EDAS is free of charge, but you need your own account. Why there's no easier way, according to
+the EDAS helpdesk (December 2026, asked for this app):
+
+- **No shared account:** EDAS access is given per registered user, so an account's login may not
+  be published (e.g. in an open-source app).
+- **No public access:** SISNeT messages are only available to registered EDAS users; there's no
+  open endpoint or special access for apps.
+- **A relay server is possible, with limits:** an EDAS user may offer services based on EDAS data
+  (EDAS Service Definition Document, section 3.2.4). But by its terms of use (*Users'
+  responsibilities*), EDAS data may only be passed on to nationals of EU member states or
+  participating third countries, or to organisations registered there, unless the EDAS Service
+  Provider authorises more. A server for an app anyone can install worldwide can't check that,
+  so GPSTest has none; that would need that authorisation first.
+
+Without an account, the SBAS card still shows the phone's own SBAS messages (if it delivers them)
+and the worldwide status from galmon (above).
+
+To set up your account:
 
 1. Register at the [EGNOS User Support website](https://egnos-user-support.essp-sas.eu/), then
    fill in the EDAS registration form (Services → EDAS Service → Registration).
