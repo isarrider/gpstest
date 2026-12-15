@@ -373,6 +373,7 @@ heeft voor deze satelliet, (G) als de satelliet werd gebruikt in de berekening v
 <b>*** Erkenningen ***</b>\n\n
 &#8226;\u0020 <b>Mike Lockwood</b> - oorspronkelijke ontwikkelaar voor v1.x\n
 &#8226;\u0020 <b>Sean Barbeau</b> - ontwikkelaar voor v2.x en hoger\n
+&#8226;\u0020 <b>isarrider</b> - this fork (github.com/isarrider/gpstest): Galileo OSNMA, Known Android issues, GNSS capabilities, SBAS card, Signals and Track screens, GPX recording and more, developed with Claude Code by Anthropic\n
 &#8226;\u0020 Het GPSTest pictogram is afgeleid uit de Android Material Design \"satelliet-pictogram\", licentie van Google onder Apache v2.0. Andere \'Google material design\'-pictogrammen door Austin Andrews van https://materialdesignicons.com/icon/qrcode worden gebruikt onder Apache v2.0 licentie.\n
 &#8226;\u0020 Chinese vertaling aangeboden door wangkf, liuyunli, SakuraSa233 &amp; Skimige\n
 &#8226;\u0020 Duitse vertaling aangeboden door SIRSteiner\n
