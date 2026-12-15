@@ -53,6 +53,7 @@ import com.android.gpstest.Application.Companion.prefs
 import com.android.gpstest.R
 import com.android.gpstest.library.capabilities.SeenCapabilities
 import com.android.gpstest.library.capabilities.SeenCapabilitiesTracker
+import com.android.gpstest.library.data.KnownIssuesStore
 import com.android.gpstest.library.model.GnssType
 import com.android.gpstest.ui.status.navMessageTypeName
 import java.text.DateFormat
@@ -99,7 +100,8 @@ private enum class Declared { YES, NO, NONE }
 fun CapabilitiesScreen(onOpenKnownIssues: () -> Unit) {
     val context = LocalContext.current
     // Also when the service hasn't started yet (the tracker loads what was seen earlier)
-    remember { SeenCapabilitiesTracker.init(prefs) }
+    // In its own preferences file, which isn't backed up (KnownIssuesStore.PREFS_FILE)
+    remember { SeenCapabilitiesTracker.init(KnownIssuesStore.preferences(context)) }
     val seen: SeenCapabilities by SeenCapabilitiesTracker.state.collectAsState()
     val locationManager = remember {
         context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
@@ -686,7 +688,7 @@ private fun signalParts(
  * and what was seen itself, so it works without the composable
  */
 fun capabilitiesShareText(context: Context): String {
-    SeenCapabilitiesTracker.init(prefs)
+    SeenCapabilitiesTracker.init(KnownIssuesStore.preferences(context))
     val locationManager = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
     return capabilitiesText(
         context, locationManager, locationManager.gnssCapabilities, SeenCapabilitiesTracker.state.value
