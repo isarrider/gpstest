@@ -393,12 +393,18 @@ private fun SignalsCard(caps: GnssCapabilities, seen: SeenCapabilities) {
         .mapNotNull { SeenCapabilities.parseSignalKey(it) }
         .groupBy({ it.first }, { it.second })
         .mapValues { it.value.toSet() }
+    // The bands used in the fix at least once, e.g. GPS "L1 + L5"
+    val inFix: Map<GnssType, Set<String>> = seen.signalsInFix
+        .mapNotNull { SeenCapabilities.parseSignalKey(it) }
+        .groupBy({ it.first }, { it.second })
+        .mapValues { it.value.toSet() }
     val notSeen = stringResource(R.string.capabilities_not_seen)
     CardColumn {
-        TableRow(
+        SignalRow(
             stringResource(R.string.capabilities_col_system),
             stringResource(R.string.capabilities_col_declared),
-            stringResource(R.string.capabilities_col_seen),
+            AnnotatedString(stringResource(R.string.capabilities_col_seen)),
+            stringResource(R.string.capabilities_col_in_fix),
             bold = true
         )
         val systems = SYSTEM_ORDER.filter { it in declared || it in tracked }
@@ -427,13 +433,39 @@ private fun SignalsCard(caps: GnssCapabilities, seen: SeenCapabilities) {
                     withStyle(SpanStyle(color = color)) { append(text) }
                 }
             }
-            TableRow(
+            SignalRow(
                 stringResource(systemName(system)),
                 d.sorted().joinToString(", ").ifEmpty { "–" },
                 seenText,
-                seenColor = grayText
+                inFix[system].orEmpty().sorted().joinToString(" + ").ifEmpty { "–" }
             )
         }
+    }
+}
+
+/**
+ * A row of the signals table: system (22 %), declared (24 %), seen (32 %, several colors) and the
+ * bands used in the fix (rest)
+ */
+@Composable
+private fun SignalRow(
+    system: String,
+    declared: String,
+    seen: AnnotatedString,
+    inFix: String,
+    bold: Boolean = false
+) {
+    val weight = if (bold) FontWeight.Bold else FontWeight.Normal
+    Row(modifier = Modifier.padding(vertical = 3.dp)) {
+        Text(system, fontSize = 13.sp, fontWeight = weight,
+            modifier = Modifier.weight(0.22f).padding(end = 8.dp))
+        Text(declared, fontSize = 13.sp, fontWeight = weight,
+            modifier = Modifier.weight(0.24f).padding(end = 8.dp))
+        Text(seen, fontSize = 13.sp, fontWeight = weight, color = grayText,
+            modifier = Modifier.weight(0.32f).padding(end = 8.dp))
+        Text(inFix, fontSize = 13.sp, fontWeight = weight,
+            color = if (bold || inFix == "–") Color.Unspecified else greenText,
+            modifier = Modifier.weight(0.22f))
     }
 }
 

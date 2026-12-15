@@ -51,7 +51,12 @@ data class SeenCapabilities(
     /** NMEA sentences */
     val nmea: Boolean = false,
     /** Signals seen in the satellite status, as [signalKey] ("NAVSTAR:L1") */
-    val signals: Set<String> = emptySet()
+    val signals: Set<String> = emptySet(),
+    /**
+     * Of [signals], those the phone used in its fix at least once (as [signalKey]): tracked isn't
+     * the same as used, e.g. a phone may track L5 but never use it
+     */
+    val signalsInFix: Set<String> = emptySet()
 ) {
     companion object {
         /** A signal as stored: system and band, e.g. "GALILEO:E5a" */
@@ -103,6 +108,7 @@ object SeenCapabilitiesTracker {
     private const val KEY_AGC = "capabilities_seen_agc"
     private const val KEY_NMEA = "capabilities_seen_nmea"
     private const val KEY_SIGNALS = "capabilities_seen_signals"
+    private const val KEY_SIGNALS_IN_FIX = "capabilities_seen_signals_in_fix"
 
     private var prefs: SharedPreferences? = null
 
@@ -126,7 +132,8 @@ object SeenCapabilitiesTracker {
             adr = prefs.getBoolean(KEY_ADR, false),
             agc = prefs.getBoolean(KEY_AGC, false),
             nmea = prefs.getBoolean(KEY_NMEA, false),
-            signals = prefs.getStringSet(KEY_SIGNALS, emptySet())?.toSet() ?: emptySet()
+            signals = prefs.getStringSet(KEY_SIGNALS, emptySet())?.toSet() ?: emptySet(),
+            signalsInFix = prefs.getStringSet(KEY_SIGNALS_IN_FIX, emptySet())?.toSet() ?: emptySet()
         )
         if (stored.build == build) {
             _state.value = stored
@@ -167,20 +174,25 @@ object SeenCapabilitiesTracker {
         update(_state.value.copy(nmea = true))
     }
 
-    /** The satellite status: which signals (system and band) the phone tracks */
+    /**
+     * The satellite status: which signals (system and band) the phone tracks, and which of them it
+     * uses in its fix (GnssStatus.usedInFix per signal)
+     */
     fun onSatellites(satellites: List<SatelliteStatus>) {
         val old = _state.value
-        val signals = satellites.mapNotNull { s ->
+        val keyed = satellites.mapNotNull { s ->
             if (!s.hasCarrierFrequency) return@mapNotNull null
             val band = CarrierFreqUtils.getCarrierFrequencyLabel(s)
             if (band == CarrierFreqUtils.CF_UNKNOWN || band == CarrierFreqUtils.CF_UNSUPPORTED) {
                 null
             } else {
-                SeenCapabilities.signalKey(s.gnssType, band)
+                SeenCapabilities.signalKey(s.gnssType, band) to s.usedInFix
             }
         }
-        if (old.signals.containsAll(signals)) return
-        update(old.copy(signals = old.signals + signals))
+        val signals = keyed.map { it.first }
+        val inFix = keyed.filter { it.second }.map { it.first }
+        if (old.signals.containsAll(signals) && old.signalsInFix.containsAll(inFix)) return
+        update(old.copy(signals = old.signals + signals, signalsInFix = old.signalsInFix + inFix))
     }
 
     /** Publishes and saves [new] if it differs (most calls change nothing) */
@@ -196,6 +208,7 @@ object SeenCapabilitiesTracker {
             putBoolean(KEY_AGC, new.agc)
             putBoolean(KEY_NMEA, new.nmea)
             putStringSet(KEY_SIGNALS, new.signals)
+            putStringSet(KEY_SIGNALS_IN_FIX, new.signalsInFix)
         }
     }
 

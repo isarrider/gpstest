@@ -985,6 +985,7 @@
     <string name="capabilities_col_system">System</string>
     <string name="capabilities_col_declared">Declared</string>
     <string name="capabilities_col_seen">Seen</string>
+    <string name="capabilities_col_in_fix">In fix</string>
     <string name="capabilities_not_seen">not seen</string>
     <string name="capabilities_no_signals">No signals declared or seen yet</string>
     <string name="capabilities_sbas">SBAS</string>
