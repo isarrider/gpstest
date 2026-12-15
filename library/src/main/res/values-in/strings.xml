@@ -408,6 +408,7 @@
         <b>*** Terima Kasih ***</b>\n\n
         &#8226;\u0020 <b>Mike Lockwood</b> - pengembang awal untuk v1.x\n
         &#8226;\u0020 <b>Sean Barbeau</b> - pengembang untuk v2.x dan lebih tinggi\n
+        &#8226;\u0020 <b>isarrider</b> - this fork (github.com/isarrider/gpstest): Galileo OSNMA, Known Android issues, GNSS capabilities, SBAS card, Signals and Track screens, GPX recording and more, developed with Claude Code by Anthropic\n
         &#8226;\u0020 Ikon peluncur GPSTest berasal dari ikon \"satellite\" Material Design Android, di-lisensi oleh Google di bawah Apache v2.0.  Ikon material design Google lainnya juga di-lisensi di bawah Apache v2.0. Ikon kode QR oleh Austin Andrews dari https://materialdesignicons.com/icon/qrcode.\n
         &#8226;\u0020 Bahasa China diterjemahkan oleh wangkf, liuyunli, SakuraSa233 &amp; Skimige\n
         &#8226;\u0020 Bahasa Jerman diterjemahkan oleh SIRSteiner\n

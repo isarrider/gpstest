@@ -404,6 +404,7 @@ satelliitille (U), jos satelliittia käytettiin viimeisimmän sijainnin korjauks
 <b>*** Kiitokset ***</b>\n\n
 &#8226;\u0020 <b>Mike Lockwood</b>- alkuperäinen kehittäjä versiolle v1.x\n
 &#8226;\u0020 <b>Sean Barbeau</b> - kehittäjä versiolle v2.x ja uudemmille\n
+&#8226;\u0020 <b>isarrider</b> - this fork (github.com/isarrider/gpstest): Galileo OSNMA, Known Android issues, GNSS capabilities, SBAS card, Signals and Track screens, GPX recording and more, developed with Claude Code by Anthropic\n
 &#8226;\u0020 GPSTest-käynnistyskuvake on johdettu Android Material Design -satelliittikuvakkeesta, jonka Google on lisensoinut Apache v2.0: lla. Apache v2.0: ssa käytetään myös muita Google-materiaalisuunnittelukuvakkeita. QR-kuvake, kirjoittanut Austin Andrews osoitteesta https://materialdesignicons.com/icon/qrcode.\n
 &#8226;\u0020 Kiinankielisen käännös wangkf, liuyunli, SakuraSa233 &amp; Skimige\n
 &#8226;\u0020 Saksankielinen käännös SIRSteiner\n

@@ -364,6 +364,7 @@ Le GPSStatus.Listener par défaut sera utilisé</string>
         <b>*** Remerciements ***</b>\n\n
         &#8226;\u0020 <b>Mike Lockwood</b> - développeur initial pour la  v1.x\n
         &#8226;\u0020 <b>Sean Barbeau</b> - développeur pour la v2.x rt sup.\n
+        &#8226;\u0020 <b>isarrider</b> - this fork (github.com/isarrider/gpstest): Galileo OSNMA, Known Android issues, GNSS capabilities, SBAS card, Signals and Track screens, GPX recording and more, developed with Claude Code by Anthropic\n
         &#8226;\u0020 L’icône de GPSTest est dérivé de l’icône Android Material Design \"satellite\", sous licence Apache v2.0. Les autres icônes Google sont utilisés sous licence Apache v2.0. L’icône du QR code est de  Austin Andrews depuis https://materialdesignicons.com/icon/qrcode.\n
         &#8226;\u0020 Traduction Chinoise faite par  wangkf, liuyunli, SakuraSa233 &amp; Skimige\n
         &#8226;\u0020 Traduction Allemande faite par SIRSteiner\n

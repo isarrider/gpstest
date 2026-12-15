@@ -369,6 +369,7 @@ El rango esperado de C/N0 es de 10 dB-Hz (rojo) a 45 dB-Hz (verde) en Android 7.
 <b>*** Reconocimientos... ***</b>\n\n
 <b>Mike Lockwood</b>, desarrollador original de la versión 1.x.
 <b>Sean Barbeau</b>, desarrollador de la versión 2.x y superior.
+<b>isarrider</b> - this fork (github.com/isarrider/gpstest): Galileo OSNMA, Known Android issues, GNSS capabilities, SBAS card, Signals and Track screens, GPX recording and more, developed with Claude Code by Anthropic.
 &#8226;\u0020 El icono del lanzador GPSTest se deriva del icono del \"satélite\" Android Material Design, licenciado por Google bajo la versión Apache v2.0. Otros iconos de diseño de material de Google también se utilizan bajo Apache v2.0. Icono del código QR de Austin Andrews de https://materialdesignicons.com/icon/qrcode.\n
 Traducción al chino proporcionada por wangkf, liuyunli, SakuraSa233 yamp; Skimige.
 Traducción al alemán proporcionada por SIRSteiner.

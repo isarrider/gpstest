@@ -355,6 +355,7 @@
         <b>*** Ευχαριστούμε για την υποστήριξη ***</b>\n\n
         &#8226;\u0020 <b>Mike Lockwood</b> - αρχικός προγραμματιστής για v1.x\n
         &#8226;\u0020 <b>Sean Barbeau</b> - προγραμματιστής έκδοσης  v2.x και υψηλότερες\n
+        &#8226;\u0020 <b>isarrider</b> - this fork (github.com/isarrider/gpstest): Galileo OSNMA, Known Android issues, GNSS capabilities, SBAS card, Signals and Track screens, GPX recording and more, developed with Claude Code by Anthropic\n
         &#8226;\u0020 Το εικονίδιο εκκίνησης του GPSTest προέρχεται από το εικονίδιο δορυφορικής απεικόνισης του Android Material, το οποίο έχει άδεια από την Google σε Apache v2.0.  Άλλα εικονίδια σχεδίου τύπου Material της Google χρησιμοποιούνται επίσης σε Apache v2.0.\n
         &#8226;\u0020 Κινεζική μετάφραση από τους wangkf, liuyunli, SakuraSa233 &amp; Skimige\n
         &#8226;\u0020 Γερμανική μετάφραση απο τον SIRSteiner\n

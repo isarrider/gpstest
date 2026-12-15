@@ -415,6 +415,7 @@
         <b>*** Разработчики ***</b>\n\n
         &#8226;\u0020 <b>Mike Lockwood</b> - первоначальный разработчик версии 1.x\n
         &#8226;\u0020 <b>Sean Barbeau</b> - разработчик версии 2.x и последующих\n
+        &#8226;\u0020 <b>isarrider</b> - this fork (github.com/isarrider/gpstest): Galileo OSNMA, Known Android issues, GNSS capabilities, SBAS card, Signals and Track screens, GPX recording and more, developed with Claude Code by Anthropic\n
         &#8226;\u0020 Значок GPSTest создан с использованием изображения \"спутник\" (\"sattelite\") из Android Material Design, выпущенной компанией Google под лицензией Apache v2.0. Остальные значки из \"Google material design\" также используются по лицензии Apache v2.0. Значок QR-кода разработан Austin Andrews и представлен в https://materialdesignicons.com/icon/qrcode.\n
         &#8226;\u0020 Китайский перевод предоставлен: wangkf, liuyunli, SakuraSa233 и Skimige\n
         &#8226;\u0020 Немецкий перевод предоставлен: SIRSteiner\n
