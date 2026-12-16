@@ -533,9 +533,14 @@ private fun Corrections(s: EgnosSnapshot) {
     if (!s.hasMask) {
         DetailRow(R.string.egnos_label_mask, waiting)
     } else {
+        val mask = stringResource(R.string.egnos_mask_value, s.iodp ?: 0, s.satellites.size)
         DetailRow(
             R.string.egnos_label_mask,
-            stringResource(R.string.egnos_mask_value, s.iodp ?: 0, s.satellites.size)
+            // From the cache of an earlier app start until the GEO sends it again (fork only,
+            // see PhoneSbasDecoder): corrections can be decoded right away
+            s.maskCacheAgeSeconds?.let {
+                stringResource(R.string.egnos_mask_cached, mask, it / 60)
+            } ?: mask
         )
         val usable = s.usableSatellites
         DetailRow(

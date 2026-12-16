@@ -859,6 +859,8 @@
     <string name="egnos_phone_sbas_delivers">Delivers: %1$s</string>
     <string name="egnos_phone_sbas_none">No navigation messages yet</string>
     <string name="egnos_mask_value">IODP %1$d, %2$d satellites</string>
+    <!-- Fork only: the PRN mask comes from the cache of an earlier app start; %1$s is egnos_mask_value, %2$d its age in minutes -->
+    <string name="egnos_mask_cached">%1$s (from cache, %2$d min old)</string>
     <string name="egnos_value_none">none</string>
     <string name="egnos_value_waiting">waiting for data</string>
     <string name="egnos_long_term_value">%1$d satellites</string>
