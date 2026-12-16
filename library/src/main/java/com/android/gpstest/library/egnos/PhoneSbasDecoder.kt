@@ -30,6 +30,13 @@ package com.android.gpstest.library.egnos
  * So each GEO gets its own accumulator, and the data shown comes from one GEO, chosen by
  * [chooseSource].
  *
+ * Mask cache: a GEO sends its PRN mask and ionospheric grid masks only every minute or two, and
+ * no correction can be decoded before them, so after an app start the SBAS card stays empty for
+ * that long. The newest of these messages per GEO are offered for storing ([cacheEntries],
+ * [cacheVersion]) and given back on the next start ([setCache]); when a GEO sends its first
+ * message, its cached masks of the last [CACHE_MAX_AGE_SECONDS] are applied
+ * (EgnosAccumulator.restore). The corrections themselves aren't cached: they expire in seconds.
+ *
  * Not thread safe: called from one thread (the main thread, where Android delivers the messages).
  * Pure Kotlin apart from the times passed in, so it's covered by unit tests (PhoneSbasDecoderTest).
  */
@@ -46,6 +53,36 @@ class PhoneSbasDecoder {
 
     private val geos = HashMap<Int, Geo>()
 
+    // Cached mask messages of an earlier app start, by PRN, until the GEO sends its first message
+    private val pendingCache = HashMap<Int, List<CachedSbasMessage>>()
+
+    /**
+     * Goes up whenever a GEO sent a message worth caching, so the caller knows when to store
+     * [cacheEntries] again
+     */
+    var cacheVersion = 0L
+        private set
+
+    /** The cached mask messages of an earlier app start (see the class comment) */
+    fun setCache(entries: List<CachedSbasMessage>) {
+        pendingCache.clear()
+        pendingCache.putAll(entries.groupBy { it.prn })
+    }
+
+    /**
+     * The mask messages worth caching: the newest per kind and GEO, from this session or still
+     * from the cache of an earlier one
+     */
+    fun cacheEntries(): List<CachedSbasMessage> {
+        val live = geos.flatMap { (prn, geo) ->
+            geo.accumulator.cacheable().map { (message, time) ->
+                CachedSbasMessage(prn, time, message.toHex())
+            }
+        }
+        // Cache entries of GEOs that didn't send yet this session are kept
+        return live + pendingCache.filterKeys { it !in geos }.values.flatten()
+    }
+
     /**
      * Adds one message from the phone: [data] as GnssNavigationMessage.getData() gives it, from
      * the GEO with [prn] (GnssNavigationMessage.getSvid()), received at [gpsSeconds] (GPS time,
@@ -53,7 +90,16 @@ class PhoneSbasDecoder {
      * the age shown).
      */
     fun add(prn: Int, data: ByteArray?, gpsSeconds: Long, elapsedMillis: Long) {
-        val geo = geos.getOrPut(prn) { Geo() }
+        val geo = geos.getOrPut(prn) {
+            Geo().also { new ->
+                // First message of this GEO: apply its cached masks, if they're recent enough
+                pendingCache.remove(prn)?.forEach { cached ->
+                    if (gpsSeconds - cached.gpsSeconds in 0..CACHE_MAX_AGE_SECONDS) {
+                        cached.message()?.let { new.accumulator.restore(it, cached.gpsSeconds) }
+                    }
+                }
+            }
+        }
         geo.lastElapsedMillis = elapsedMillis
         val message = fromAndroid(data)
         if (message == null) {
@@ -62,10 +108,16 @@ class PhoneSbasDecoder {
             geo.accumulator.addCorrupted()
             return
         }
-        if (geo.accumulator.add(message, gpsSeconds) == null) {
+        val payload = geo.accumulator.add(message, gpsSeconds)
+        if (payload == null) {
             geo.crcErrors++
         } else {
             geo.messages++
+            if (payload is SbasPayload.PrnMask || payload is SbasPayload.IgpMask ||
+                payload is SbasPayload.GeoAlmanac
+            ) {
+                cacheVersion++
+            }
         }
     }
 
@@ -92,6 +144,27 @@ class PhoneSbasDecoder {
     companion object {
         /** No message from a GEO for this long: it no longer counts as a source */
         const val STALE_MILLIS = 30_000L
+
+        /**
+         * Cached masks older than this aren't used. They rarely change, and a changed one is
+         * ignored by the corrections anyway (IODP/IODI), so this only keeps an outdated satellite
+         * list from being shown for long after a longer break
+         */
+        const val CACHE_MAX_AGE_SECONDS = 30 * 60L
+
+        /** [entries] as text for storing, one line each: "prn,gpsSeconds,hex" */
+        fun encodeCache(entries: List<CachedSbasMessage>): String =
+            entries.joinToString("\n") { "${it.prn},${it.gpsSeconds},${it.hex}" }
+
+        /** The entries of [encodeCache]'s text; lines that don't parse are skipped */
+        fun decodeCache(text: String?): List<CachedSbasMessage> =
+            text.orEmpty().lines().mapNotNull { line ->
+                val parts = line.split(",")
+                if (parts.size != 3) return@mapNotNull null
+                val prn = parts[0].toIntOrNull() ?: return@mapNotNull null
+                val time = parts[1].toLongOrNull() ?: return@mapNotNull null
+                CachedSbasMessage(prn, time, parts[2]).takeIf { it.message() != null }
+            }
 
         /**
          * Whether a GEO's data can be shown: an SBAS PRN (120-158) with valid messages in the last
@@ -130,6 +203,16 @@ class PhoneSbasDecoder {
             return SbasMessage.fromBits(bits)
         }
     }
+}
+
+/**
+ * A mask message kept for the next app start (see PhoneSbasDecoder): from the GEO with [prn],
+ * received at [gpsSeconds] (GPS time), as [hex] (SbasMessage.toHex)
+ */
+data class CachedSbasMessage(val prn: Int, val gpsSeconds: Long, val hex: String) {
+    /** The message, or null if [hex] isn't a valid SBAS message */
+    fun message(): SbasMessage? =
+        runCatching { SbasMessage.fromHex(hex) }.getOrNull()?.takeIf { it.valid }
 }
 
 /** One SBAS GEO the phone delivered messages from */

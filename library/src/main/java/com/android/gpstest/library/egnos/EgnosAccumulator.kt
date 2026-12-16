@@ -55,6 +55,14 @@ class EgnosAccumulator {
     private val geoAlmanac = HashMap<Int, SbasPayload.GeoAlmanac.Entry>()
     private var geoNavTime: Long? = null
 
+    // Mask cache (see [cacheable] and [restore]): the newest message of each kind that is only
+    // sent every minute or two, by kind (1: PRN mask, 1000 + band: IGP mask, 17000 + first PRN:
+    // GEO almanac), with its time
+    private val cacheable = HashMap<Int, Timed<SbasMessage>>()
+
+    // GPS time of the cached PRN mask in use, while no PRN mask has been received live
+    private var maskCacheTime: Long? = null
+
     private data class Timed<T>(val value: T, val time: Long)
 
     /**
@@ -71,11 +79,14 @@ class EgnosAccumulator {
         lastTime = maxOf(lastTime ?: gpsSeconds, gpsSeconds)
         lastType = message.type
         val payload = SbasDecoder.decode(message)
+        cacheKey(payload)?.let { cacheable[it] = Timed(message, gpsSeconds) }
         when (payload) {
             is SbasPayload.DoNotUse -> dontUseTime = gpsSeconds
             is SbasPayload.PrnMask -> {
                 masks[payload.iodp] = payload.slots
                 currentIodp = payload.iodp
+                // A live mask replaces the cached one
+                maskCacheTime = null
             }
             is SbasPayload.FastCorrections -> applyFast(
                 payload.iodp, payload.iodf, payload.firstMaskIndex,
@@ -110,6 +121,43 @@ class EgnosAccumulator {
     /** Counts a message that couldn't be parsed at all (e.g. wrong length) as a CRC error */
     fun addCorrupted() {
         crcErrors++
+    }
+
+    /**
+     * Applies a cached mask message (from [cacheable] of an earlier app start), received at
+     * [gpsSeconds]: only PRN masks, IGP masks and GEO almanacs, which the GEOs send only every
+     * minute or two but which are needed before any correction can be decoded. Not counted as a
+     * received message. Safe if the mask changed meanwhile: corrections name the mask they belong
+     * to (IODP, IODI), so they don't apply to an outdated one, and a live mask replaces it.
+     * Ignored if live data of the same kind is already there.
+     */
+    fun restore(message: SbasMessage, gpsSeconds: Long) {
+        if (!message.valid) return
+        val payload = SbasDecoder.decode(message)
+        val key = cacheKey(payload) ?: return
+        if (key in cacheable) return
+        cacheable[key] = Timed(message, gpsSeconds)
+        when (payload) {
+            is SbasPayload.PrnMask -> if (currentIodp == null) {
+                masks[payload.iodp] = payload.slots
+                currentIodp = payload.iodp
+                maskCacheTime = gpsSeconds
+            }
+            is SbasPayload.IgpMask -> igpMasks[payload.band] = payload
+            is SbasPayload.GeoAlmanac -> payload.entries.forEach { geoAlmanac[it.prn] = it }
+            else -> Unit
+        }
+    }
+
+    /** The messages worth caching (see [restore]), with the GPS time they were received */
+    fun cacheable(): List<Pair<SbasMessage, Long>> = cacheable.values.map { it.value to it.time }
+
+    /** Which kind of cached message [payload] is, or null if it isn't cached */
+    private fun cacheKey(payload: SbasPayload?): Int? = when (payload) {
+        is SbasPayload.PrnMask -> 1
+        is SbasPayload.IgpMask -> 1000 + payload.band
+        is SbasPayload.GeoAlmanac -> 17000 + (payload.entries.firstOrNull()?.prn ?: 0)
+        else -> null
     }
 
     private fun applyFast(
@@ -201,7 +249,8 @@ class EgnosAccumulator {
             igpsInMask = igpsInMask,
             igpsMonitored = igpsMonitored,
             geoAlmanac = geoAlmanac.values.sortedBy { it.prn },
-            geoNavigationAgeSeconds = geoNavTime?.let { age(now, it) }
+            geoNavigationAgeSeconds = geoNavTime?.let { age(now, it) },
+            maskCacheAgeSeconds = maskCacheTime?.let { age(now, it) }
         )
     }
 
@@ -292,7 +341,12 @@ data class EgnosSnapshot(
     /** IGPs with a current, monitored vertical delay */
     val igpsMonitored: Int = 0,
     val geoAlmanac: List<SbasPayload.GeoAlmanac.Entry> = emptyList(),
-    val geoNavigationAgeSeconds: Long? = null
+    val geoNavigationAgeSeconds: Long? = null,
+    /**
+     * Age of the PRN mask if it comes from the cache of an earlier app start (see
+     * EgnosAccumulator.restore), null once the GEO sent it live
+     */
+    val maskCacheAgeSeconds: Long? = null
 ) {
     val hasMask: Boolean get() = iodp != null
 
