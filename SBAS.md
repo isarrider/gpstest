@@ -120,6 +120,19 @@ order:
 The phone's messages carry no time, so the ages of the corrections use the phone's clock. Tapping
 a GPS or GLONASS satellite shows its correction from the same data.
 
+**Mask cache.** No correction can be decoded before its GEO's PRN mask (Message Type 1), and the
+ionosphere needs the grid masks (Message Type 18); the GEOs send these only every minute or two,
+so after an app start the data would stay empty for that long. GPSTest therefore keeps the newest
+of these messages per GEO (and the GEO almanac, Message Type 17) as their raw 250 bits, in their
+own preferences file (`sbas_cache.xml`, stored at most once a minute and left out of backups).
+When a GEO sends its first message after the next start, its cached masks of the last 30 minutes
+are applied, so corrections show from the first fast correction on. The *PRN mask* row then says
+*(from cache, N min old)* until the GEO sends the mask live. A mask that changed meanwhile does no
+harm: every correction names the mask it belongs to (IODP, for the ionosphere IODI), so it isn't
+applied to an outdated one, and the live mask replaces the cached one. The corrections themselves
+aren't cached, as they expire within seconds to minutes. Only the phone's messages are cached;
+EDAS data isn't.
+
 For EGNOS, GPSTest can also receive the same messages over the internet from the **EGNOS Data Access
 Service (EDAS)**, using ESA's SISNeT protocol, also on phones that don't deliver them. While EDAS
 is live, its data is shown; otherwise the phone's, while it's fresh. If both have data, the
