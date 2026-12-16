@@ -36,6 +36,13 @@ import javax.inject.Singleton
 
 private const val TAG = "EgnosRepository"
 
+/** Preferences file of the phone's SBAS mask cache (see EgnosRepository.saveSbasCache) */
+const val SBAS_CACHE_FILE = "sbas_cache"
+private const val KEY_SBAS_CACHE = "phone_sbas_masks"
+
+/** Store the mask cache at most this often */
+private const val SBAS_CACHE_SAVE_MILLIS = 60_000L
+
 /** Connection to the EGNOS message source (SISNeT server of EDAS) */
 enum class EgnosConnection {
     /** EGNOS messages are turned off in Settings */
@@ -118,6 +125,36 @@ class EgnosRepository @Inject constructor(
     // Decodes the phone's SBAS messages; only used on the main thread (onNavigationMessage)
     private val phoneDecoder = PhoneSbasDecoder()
 
+    // The phone's SBAS mask messages for the next app start (see PhoneSbasDecoder), in their own
+    // preferences file: excluded from backups (res/xml/backup_rules.xml), as they're only a few
+    // minutes' head start for this phone
+    private val sbasCachePrefs = context.getSharedPreferences(SBAS_CACHE_FILE, Context.MODE_PRIVATE)
+    private var savedCacheVersion = 0L
+    private var cacheSavedElapsedMillis = 0L
+
+    init {
+        phoneDecoder.setCache(
+            PhoneSbasDecoder.decodeCache(sbasCachePrefs.getString(KEY_SBAS_CACHE, null))
+        )
+    }
+
+    /**
+     * Stores the phone's SBAS mask messages if new ones arrived, at most every
+     * [SBAS_CACHE_SAVE_MILLIS]: the GEOs repeat them every minute or two, and the cache only needs
+     * to be roughly current
+     */
+    private fun saveSbasCache(nowElapsedMillis: Long) {
+        if (phoneDecoder.cacheVersion == savedCacheVersion) return
+        if (cacheSavedElapsedMillis != 0L &&
+            nowElapsedMillis - cacheSavedElapsedMillis < SBAS_CACHE_SAVE_MILLIS
+        ) return
+        savedCacheVersion = phoneDecoder.cacheVersion
+        cacheSavedElapsedMillis = nowElapsedMillis
+        sbasCachePrefs.edit()
+            .putString(KEY_SBAS_CACHE, PhoneSbasDecoder.encodeCache(phoneDecoder.cacheEntries()))
+            .apply()
+    }
+
     /**
      * Called for every navigation message the phone delivers (from the service, on the main
      * thread). Counts them by type, and decodes SBAS messages, so EGNOS can be shown without EDAS
@@ -131,6 +168,7 @@ class EgnosRepository @Inject constructor(
             // Navigation messages carry no time of their own: the phone's clock is used for the
             // timeouts of the corrections, as for SISNeT lines without a time
             phoneDecoder.add(message.svid, message.data, gpsSecondsNow(), now)
+            saveSbasCache(now)
             old.copy(
                 sbasMessages = old.sbasMessages + 1,
                 sbasPrns = old.sbasPrns + message.svid,

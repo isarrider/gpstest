@@ -65,6 +65,57 @@ class PhoneSbasDecoderTest {
         assertEquals(0L, state.geos[121]!!.crcErrors)
     }
 
+    /** Mask cache: an app start after one where GEO 121 sent its PRN mask */
+    private fun cacheFromEarlierStart(maskTime: Long): List<CachedSbasMessage> {
+        val earlier = PhoneSbasDecoder()
+        val version = earlier.cacheVersion
+        earlier.add(121, android(SbasTestMessage.prnMask(1, mask)), maskTime, 1_000)
+        // A mask is worth caching, a fast correction isn't
+        assertTrue(earlier.cacheVersion > version)
+        val afterMask = earlier.cacheVersion
+        earlier.add(121, android(SbasTestMessage.fast(2, 0, 1, fc13(1.0), List(13) { 3 })), maskTime + 1, 2_000)
+        assertEquals(afterMask, earlier.cacheVersion)
+        // Stored as text and read back
+        return PhoneSbasDecoder.decodeCache(PhoneSbasDecoder.encodeCache(earlier.cacheEntries()))
+    }
+
+    @Test
+    fun cachedMaskDecodesCorrectionsRightAway() {
+        val cache = cacheFromEarlierStart(t0)
+        assertEquals(1, cache.size)
+        val d = PhoneSbasDecoder()
+        d.setCache(cache)
+        // 5 minutes later the first message is a fast correction: decoded without waiting for MT1
+        d.add(121, android(SbasTestMessage.fast(2, 0, 1, fc13(1.0), List(13) { 3 })), t0 + 300, 10_000)
+        val s = d.state(10_000).snapshots.getValue(121)
+        assertEquals(1, s.iodp)
+        assertEquals(13, s.usableSatellites.size)
+        assertEquals(300L, s.maskCacheAgeSeconds)
+        // Not counted as received
+        assertEquals(1L, s.messages)
+        // The live mask replaces the cached one
+        d.add(121, android(SbasTestMessage.prnMask(1, mask)), t0 + 301, 11_000)
+        assertNull(d.state(11_000).snapshots.getValue(121).maskCacheAgeSeconds)
+    }
+
+    @Test
+    fun oldOrOutdatedCacheIsNotUsed() {
+        // Older than CACHE_MAX_AGE_SECONDS: not applied
+        val old = PhoneSbasDecoder().apply { setCache(cacheFromEarlierStart(t0)) }
+        old.add(121, android(SbasTestMessage.fast(2, 0, 1, fc13(1.0), List(13) { 3 })),
+            t0 + PhoneSbasDecoder.CACHE_MAX_AGE_SECONDS + 1, 10_000)
+        assertFalse(old.state(10_000).snapshots.getValue(121).hasMask)
+        // The mask changed meanwhile (corrections name IODP 2): the cached IODP 1 doesn't apply
+        val changed = PhoneSbasDecoder().apply { setCache(cacheFromEarlierStart(t0)) }
+        changed.add(121, android(SbasTestMessage.fast(2, 0, 2, fc13(1.0), List(13) { 3 })), t0 + 60, 10_000)
+        assertTrue(changed.state(10_000).snapshots.getValue(121).usableSatellites.isEmpty())
+        // Another GEO's cache stays for later, and garbage lines are skipped
+        val other = PhoneSbasDecoder().apply { setCache(cacheFromEarlierStart(t0)) }
+        other.add(123, android(SbasTestMessage.prnMask(1, mask)), t0 + 60, 10_000)
+        assertEquals(setOf(121, 123), other.cacheEntries().map { it.prn }.toSet())
+        assertTrue(PhoneSbasDecoder.decodeCache("121,abc,00\nnot a line").isEmpty())
+    }
+
     @Test
     fun aGeoInTestIsNotTheSource() {
         val d = PhoneSbasDecoder()
