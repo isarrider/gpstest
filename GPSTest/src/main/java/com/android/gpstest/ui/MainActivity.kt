@@ -321,6 +321,7 @@ class MainActivity : AppCompatActivity(), NavigationDrawerCallbacks,
         // again as usual. GNSS itself is (re)started below as on every resume
         knownIssuesOpen = false
         KnownIssuesActivity.gnssHost = null
+        KnownIssuesActivity.mainActivityResumed = true
         shareDialogOpen = false
         if (!userDeniedPermission) {
             requestPermissionAndInit(this)
@@ -503,6 +504,7 @@ class MainActivity : AppCompatActivity(), NavigationDrawerCallbacks,
     }
 
     override fun onPause() {
+        KnownIssuesActivity.mainActivityResumed = false
         // The Known issues screen on top of this one still counts as the app being visible
         if (!knownIssuesOpen) service?.setUiVisible(false)
         // Stop GNSS when leaving the app, unless the toolbar switch keeps it running in the
