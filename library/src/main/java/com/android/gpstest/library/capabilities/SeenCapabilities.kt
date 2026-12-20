@@ -99,6 +99,16 @@ data class SeenCapabilities(
             else -> emptyList()
         }
 
+        /**
+         * The GNSS hardware name as LocationManager.getGnssHardwareModelName() gives it, readable:
+         * some chips separate its parts with semicolons and end with one (Qualcomm, e.g.
+         * "qcom;MPSS.DE.7.0-02170.5-PAKALA_GEN_PACK-1;"), so the parts are joined with ", ".
+         * Null if there's no name.
+         */
+        fun hardwareName(raw: String?): String? =
+            raw?.split(';')?.map { it.trim() }?.filter { it.isNotEmpty() }
+                ?.joinToString(", ")?.ifEmpty { null }
+
         /** The system and band of a [signalKey], or null if it can't be read */
         fun parseSignalKey(key: String): Pair<GnssType, String>? {
             val parts = key.split(':', limit = 2)

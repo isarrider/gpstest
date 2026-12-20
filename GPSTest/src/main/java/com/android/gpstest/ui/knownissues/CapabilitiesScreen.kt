@@ -226,7 +226,7 @@ private fun DeviceCard(locationManager: LocationManager, seen: SeenCapabilities)
             R.string.known_issues_android,
             stringResource(R.string.known_issues_android_value, Build.VERSION.RELEASE, Build.ID)
         )
-        val name = locationManager.gnssHardwareModelName
+        val name = SeenCapabilities.hardwareName(locationManager.gnssHardwareModelName)
         val year = locationManager.gnssYearOfHardware
         DeviceRow(
             R.string.capabilities_hardware,
@@ -469,6 +469,7 @@ private fun SignalsCard(caps: GnssCapabilities, seen: SeenCapabilities) {
         val blue = blueText
         val amber = amberText
         val notDeclared = stringResource(R.string.capabilities_not_declared)
+        val noneDeclared = declaredNone(declared)
         systems.forEach { system ->
             val d = declared[system].orEmpty()
             val t = tracked[system].orEmpty()
@@ -488,7 +489,7 @@ private fun SignalsCard(caps: GnssCapabilities, seen: SeenCapabilities) {
             }
             SignalRow(
                 stringResource(systemName(system)),
-                d.sorted().joinToString(", ").ifEmpty { "–" },
+                d.sorted().joinToString(", ").ifEmpty { noneDeclared },
                 seenText,
                 // A comma, not "+": "+" means "seen, although not declared" in the legend
                 inFix[system].orEmpty().sorted().joinToString(", ").ifEmpty { "–" }
@@ -496,6 +497,14 @@ private fun SignalsCard(caps: GnssCapabilities, seen: SeenCapabilities) {
         }
     }
 }
+
+/**
+ * What the Declared column shows for a system without declared bands: "✗" if the phone declares
+ * signals at all (so it leaves this system out, e.g. SBAS on a Samsung S25 Ultra), "–" if it
+ * declares none (getGnssSignalTypes() empty: then Android says nothing about any system)
+ */
+private fun declaredNone(declared: Map<GnssType, Set<String>>): String =
+    if (declared.isEmpty()) "–" else "✗"
 
 /** The bands Android declares, by system (GnssCapabilities.getGnssSignalTypes()) */
 private fun declaredBands(caps: GnssCapabilities): Map<GnssType, Set<String>> =
@@ -530,6 +539,12 @@ private fun NavByBandCard(caps: GnssCapabilities, seen: SeenCapabilities) {
             bold = true,
             weights = NAV_BY_BAND_WEIGHTS
         )
+        // No navigation message at all yet (e.g. a phone that doesn't deliver them): one line
+        // instead of a row of "not seen" per message type
+        if (seen.navTypes.isEmpty()) {
+            Text(stringResource(R.string.capabilities_no_nav_messages), fontSize = 13.sp, color = grayText)
+            return@CardColumn
+        }
         var any = false
         SYSTEM_ORDER.forEach { system ->
             val bands = (declared[system].orEmpty() + tracked[system].orEmpty()).sorted()
@@ -739,7 +754,7 @@ private fun capabilitiesText(
                 context.getString(R.string.known_issues_android_value, Build.VERSION.RELEASE, Build.ID)
     )
     val hardware = listOfNotNull(
-        locationManager.gnssHardwareModelName,
+        SeenCapabilities.hardwareName(locationManager.gnssHardwareModelName),
         locationManager.gnssYearOfHardware.takeIf { it > 0 }?.toString()
     ).joinToString(" · ").ifEmpty { s(R.string.capabilities_unknown) }
     appendLine("${s(R.string.capabilities_hardware)}: $hardware")
@@ -786,14 +801,15 @@ private fun capabilitiesText(
         val seenText = signalParts(d, t, notDeclared, notSeen)
             .joinToString(" · ") { it.first }.ifEmpty { "–" }
         appendLine(
-            "${s(systemName(system))}: ${d.sorted().joinToString(", ").ifEmpty { "–" }} / $seenText / " +
+            "${s(systemName(system))}: ${d.sorted().joinToString(", ").ifEmpty { declaredNone(declaredBands) }} / $seenText / " +
                     inFix[system].orEmpty().sorted().joinToString(", ").ifEmpty { "–" }
         )
     }
 
     appendLine()
     appendLine(s(R.string.capabilities_section_nav_by_band))
-    SYSTEM_ORDER.forEach { system ->
+    if (seen.navTypes.isEmpty()) appendLine(s(R.string.capabilities_no_nav_messages))
+    else SYSTEM_ORDER.forEach { system ->
         (declaredBands[system].orEmpty() + trackedBands[system].orEmpty()).sorted().forEach { band ->
             val types = SeenCapabilities.navTypesForBand(system, band)
             if (types.isNotEmpty()) {
