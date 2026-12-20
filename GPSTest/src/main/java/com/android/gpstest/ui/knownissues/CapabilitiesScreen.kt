@@ -505,7 +505,6 @@ private fun SignalsCard(caps: GnssCapabilities, seen: SeenCapabilities) {
  * on the raw list, not on the bands GPSTest could name: a phone that only declares signals GPSTest
  * can't map to a band still declares signals.
  */
-@RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
 private fun declaredNone(caps: GnssCapabilities): String =
     if (caps.gnssSignalTypes.isEmpty()) "–" else "✗"
 
