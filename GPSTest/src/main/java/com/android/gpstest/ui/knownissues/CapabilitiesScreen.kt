@@ -502,7 +502,6 @@ private fun SignalsCard(caps: GnssCapabilities, seen: SeenCapabilities) {
  * The text for an empty signals table: the phone declares signals, but none that GPSTest can name
  * (system and band), or it declares none and none were seen yet
  */
-@RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
 private fun noSignalsText(caps: GnssCapabilities): Int =
     if (caps.gnssSignalTypes.isEmpty()) R.string.capabilities_no_signals
     else R.string.capabilities_signals_not_named
