@@ -8,15 +8,17 @@
 
 This is [isarrider/gpstest](https://github.com/isarrider/gpstest), a fork of [barbeau/gpstest](https://github.com/barbeau/gpstest). The app with all of the fork's changes is built from the branch [`all-features`](https://github.com/isarrider/gpstest/tree/all-features); this `master` follows upstream, plus this note. What the fork adds:
 
-* **Status screen redesign**: satellites grouped by constellation, one row per satellite, details and C/N0 history on tap, "8 of 12 possible in view of 31 total" per constellation, constellations in your own order.
-* **EGNOS**: EGNOS satellites, an EGNOS card and corrections from an internet source.
+* **Signal check**: OSNMA, the position compared with one from verified satellites, SBAS, emergency warnings and rescue replies of Galileo, in one answer with the details on a tap.
+* **Repair of missing Galileo pages** by [Harvester57](https://github.com/Harvester57), before it's in upstream, with a view of what it repairs.
+* **SBAS card**: the satellites of every SBAS system and their corrections, for EGNOS also from the internet.
+* **GNSS capabilities**: what Android declares about the GNSS chip next to what the phone delivers.
 * **Signals screen**: the C/N0 of every received signal, as a chart or a table, and their history in one chart.
 * **GPX track recording** with GNSS details, battery, OSNMA state and air pressure per point, and a **Track screen** with speed, elevation (from the barometer where there is one), gradient, splits, speed distribution and more, in cards you can arrange.
-* **Smaller things**: time since first fix, GNSS that keeps running in the background only if you want, a black top bar in the dark theme, units for track distance separate from elevation.
+* **Smaller things**: constellations in your own order, GNSS that keeps running in the background only if you want, a black top bar in the dark theme, units for track distance separate from elevation, an update check.
 
-Already merged upstream: [#864](https://github.com/barbeau/gpstest/pull/864) (Galileo OSNMA, in GPSTest 3.11.0) and [#871](https://github.com/barbeau/gpstest/pull/871) (GPS times far in the future are invalid).
+Already merged upstream: the "By satellite" layout, Known Android issues, time since first fix, Galileo OSNMA and more, see the [table of pull requests](https://github.com/isarrider/gpstest/blob/all-features/README.md#pull-requests-to-upstream).
 
-**[Full list of changes, branches and upstream status](https://github.com/isarrider/gpstest/blob/all-features/README.md#about-this-fork)** · **Download:** the APKs of every `all-features` build are in the artifacts of the [Android CI Build](https://github.com/isarrider/gpstest/actions/workflows/android.yml?query=branch%3Aall-features) runs (Android 15 or newer; uninstall the Play Store or F-Droid version first, as the signing key differs).
+**[Full list of changes, branches and upstream status](https://github.com/isarrider/gpstest/blob/all-features/README.md#about-this-fork)** · **Download:** the APKs of every `all-features` build are on the [Releases page](https://github.com/isarrider/gpstest/releases) (Android 15 or newer; uninstall the Play Store or F-Droid version first, as the signing key differs).
 
 The #1 open-source global navigation satellite system (GNSS) testing app.
 
