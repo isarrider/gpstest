@@ -1240,6 +1240,16 @@
     <string name="reception_chart_now">Now</string>
 
     <!-- Signal check: short card on the Status screen, and a screen of its own -->
+    <string name="pref_signal_notifications_title">Notify me about serious problems</string>
+    <string name="pref_signal_notifications_summary">When navigation data fails authentication, when the position differs from the one of the authenticated satellites, or when Galileo sends an emergency warning for your area. In the background only while GPSTest runs there</string>
+    <string name="signal_notification_channel_name">Position differs, emergency warnings</string>
+    <string name="signal_notification_channel_description">Warns when the position doesn\'t match the authenticated satellites and when Galileo sends an emergency warning</string>
+    <string name="signal_notification_position_title">Your position may be wrong</string>
+    <string name="signal_notification_position_text">For at least 30 seconds, it has been %1$s away from the position calculated only from authenticated Galileo satellites. Spoofing or strong interference can cause this. Don\'t rely on this position.</string>
+    <string name="signal_notification_meters">%1$.0f m</string>
+    <string name="signal_notification_kilometers">%1$.0f km</string>
+    <string name="signal_notification_emergency_title">Emergency warning: %1$s</string>
+    <string name="signal_notification_emergency_text">Received from Galileo (%1$s), not verified. Area and instructions are in the Signal check. Follow the official sources of your area.</string>
     <string name="signal_check_title">Signal check</string>
     <string name="signal_check_details">Details ›</string>
     <string name="signal_check_technical">Technical details</string>
