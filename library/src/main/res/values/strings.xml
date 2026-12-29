@@ -517,8 +517,8 @@
     <string name="pref_file_gnss_status_output_summary">Logs GnssStatus data per signal to the CSV file</string>
     <string name="pref_file_orientation_output_title">Orientation</string>
     <string name="pref_file_orientation_output_summary">Logs orientation sensor data to the CSV file</string>
-    <string name="pref_file_osnma_output_title">Galileo OSNMA</string>
-    <string name="pref_file_osnma_output_summary">Logs Galileo OSNMA authentication results to the CSV file, every 30 seconds</string>
+    <string name="pref_file_osnma_output_title">Galileo OSNMA and Signal check</string>
+    <string name="pref_file_osnma_output_summary">Logs the results of Galileo OSNMA, the Signal check and the known issues to the CSV file, every 30 seconds</string>
     <string name="logging_to_new_file">Logging to new file: %1$s</string>
     <string name="unable_to_close_all_file_streams">Unable to close all file streams.</string>
     <string name="could_not_initialize_file">Count not initialize file: %1$s</string>
@@ -1065,7 +1065,7 @@
     <!-- Since when the results for this build are collected (the day it was first seen), e.g. "5 Nov 2026" -->
     <string name="known_issues_checked_since">Results since</string>
     <string name="known_issues_section_galileo">Galileo navigation messages</string>
-    <string name="known_issues_footer">\"Not checked yet\" until the phone has delivered enough Galileo pages. GNSS keeps running while this screen is open, so the checks continue and the results update here. Results are kept for each Android build: after a system update, issues found before show as \"Seen before update\" until they show up again, so you can see whether an update fixed them.</string>
+    <string name="known_issues_footer">\"Not checked yet\" until the phone has delivered enough messages. GNSS keeps running while this screen is open, so the checks continue and the results update here. Results are kept for each Android build: after a system update, issues found before show as \"Seen before update\" until they show up again, so you can see whether an update fixed them.</string>
     <!-- Link to the issue in Google's issue tracker, e.g. "Google issue 580675649" -->
     <string name="known_issues_no_browser">No app found to open the link</string>
     <string name="known_issues_google_issue">Google issue %1$d ↗</string>
@@ -1117,4 +1117,160 @@
     <string name="fork_update_newest">You have the newest build (build %1$d)</string>
     <string name="fork_update_failed">Couldn\'t check for new builds. Check your connection and try again.</string>
     <string name="fork_update_no_browser">No browser found to download the build</string>
+
+    <!-- Galileo services card: emergency warnings (EWSS), rescue replies (SAR), reception -->
+    <string name="galserv_title">Galileo services</string>
+    <string name="galserv_chip_warning">Warning</string>
+    <string name="galserv_chip_no_warning">No warning</string>
+    <string name="galserv_chip_no_data">No data yet</string>
+    <string name="galserv_summary_pages">%1$d%% of pages</string>
+    <string name="galserv_section_warnings">Emergency warnings (EWSS)</string>
+    <string name="galserv_section_rescue">Rescue replies (SAR)</string>
+    <string name="galserv_section_reception">Reception</string>
+    <string name="galserv_label_now">Now</string>
+    <string name="galserv_no_warning">No warning received</string>
+    <string name="galserv_no_pages">No Galileo pages received yet</string>
+    <string name="galserv_severity_unknown">severity not given</string>
+    <string name="galserv_severity_moderate">moderate</string>
+    <string name="galserv_severity_severe">severe</string>
+    <string name="galserv_severity_extreme">extreme</string>
+    <string name="galserv_type_test">Test</string>
+    <string name="galserv_type_alert">Alert</string>
+    <string name="galserv_type_update">Update</string>
+    <string name="galserv_type_all_clear">All clear</string>
+    <string name="galserv_not_verified">not verified</string>
+    <string name="galserv_label_type">Type</string>
+    <string name="galserv_label_from">From</string>
+    <string name="galserv_from_value">%1$s, authority %2$d</string>
+    <string name="galserv_country_code">Code %1$d</string>
+    <string name="galserv_label_starts">Starts</string>
+    <string name="galserv_label_lasts">Lasts</string>
+    <string name="galserv_duration_unknown">Not given</string>
+    <string name="galserv_duration_6">Less than 6 hours</string>
+    <string name="galserv_duration_12">6 to 12 hours</string>
+    <string name="galserv_duration_24">12 to 24 hours</string>
+    <string name="galserv_label_area">Area</string>
+    <string name="galserv_area_size">%1$s × %2$s km</string>
+    <string name="galserv_area_inside">You are inside the area</string>
+    <string name="galserv_area_maybe">You may be inside the area</string>
+    <string name="galserv_area_outside">You are outside, %1$s km from its center</string>
+    <string name="galserv_label_what_to_do">What to do</string>
+    <string name="galserv_follow_official">Follow the official sources of your area.</string>
+    <string name="galserv_instruction_codes">Instructions A%1$d and B%2$d of a list this app doesn\'t know.</string>
+    <string name="galserv_hazard_unknown">Hazard type %1$d</string>
+    <string name="galserv_label_received">Received</string>
+    <string name="galserv_received_from">%1$s, from %2$s</string>
+    <string name="galserv_rescue_none">None yet</string>
+    <string name="galserv_rescue_value">%1$d (%2$d tests of the service)</string>
+    <string name="galserv_label_answered">Beacons answered</string>
+    <string name="galserv_label_last">Last one</string>
+    <string name="galserv_label_pages">Pages received</string>
+    <string name="galserv_pages_value">%1$d%% in the last 5 minutes</string>
+    <string name="galserv_pages_early">Counting…</string>
+    <string name="galserv_label_per_satellite">Per satellite</string>
+    <string name="galserv_pages_missing_hint">The phone misses many Galileo pages. A warning needs 8 pages in a row and a rescue reply 4, so some can be missed. More may arrive with \"Force full GNSS measurements\" on in Settings, the screen on and a clear view of the sky.</string>
+    <string name="galserv_explanation">Galileo also sends public emergency warnings and tells emergency beacons that their distress call was received. The warning service hasn\'t officially started, so there may be none for a long time. Don\'t rely on this app for warnings. Beacon IDs are never shown or saved.</string>
+
+    <!-- Orbit data check in the OSNMA card -->
+    <string name="orbit_check_section">Orbit data check</string>
+    <string name="orbit_check_label_satellites">Satellites</string>
+    <string name="orbit_check_galileo">Galileo %1$d</string>
+    <string name="orbit_check_gps">GPS %1$d</string>
+    <string name="orbit_check_beidou">BeiDou %1$d</string>
+    <string name="orbit_check_label_jumps">Jumps</string>
+    <string name="orbit_check_none">None in %1$d updates (at most %2$.1f m)</string>
+    <string name="orbit_check_jump">%1$d, last one %2$s by %3$d m</string>
+    <string name="orbit_check_waiting">Waiting for new data to compare</string>
+
+    <!-- Position check card -->
+    <string name="poscheck_title">Position check</string>
+    <string name="poscheck_chip_matches">Matches</string>
+    <string name="poscheck_chip_differs">Differs</string>
+    <string name="poscheck_chip_inconclusive">Not clear</string>
+    <string name="poscheck_chip_waiting">Waiting</string>
+    <string name="poscheck_summary_distance">%1$.0f m apart</string>
+    <string name="poscheck_summary_satellites">%1$d of %2$d satellites</string>
+    <string name="poscheck_label_verified">Verified</string>
+    <string name="poscheck_label_used">Measured now</string>
+    <string name="poscheck_label_distance">Distance</string>
+    <string name="poscheck_label_height">Height difference</string>
+    <string name="poscheck_label_accuracy">Expected error</string>
+    <string name="poscheck_label_note">Note</string>
+    <string name="poscheck_none">None</string>
+    <string name="poscheck_meters">%1$.0f m</string>
+    <string name="poscheck_meters_signed">%1$+.0f m</string>
+    <string name="poscheck_accuracy_value">about %1$.0f m</string>
+    <string name="poscheck_hint_satellites">At least four Galileo satellites must be verified by OSNMA and measured at the same time.</string>
+    <string name="poscheck_hint_no_fix">The phone has no position to compare with yet.</string>
+    <string name="poscheck_hint_inconclusive">The satellites stand too close together in the sky, or their distances don\'t fit together.</string>
+    <string name="poscheck_hint_differs">The phone\'s position doesn\'t fit the verified satellites. Forged signals are one possible reason, reflected signals between buildings another.</string>
+    <string name="poscheck_explanation">Calculates a position only from Galileo satellites whose orbit data is verified by OSNMA, and compares it with the phone\'s. OSNMA verifies the data, not the measured distances, so this is a strong hint but no proof.</string>
+
+    <!-- Verified time in the OSNMA card -->
+    <string name="verified_time_section">Verified time</string>
+    <string name="verified_time_label_utc">UTC from Galileo</string>
+    <string name="verified_time_label_phone">Phone clock</string>
+    <string name="verified_time_phone_value">%1$+.1f s (incl. the delay of the signal)</string>
+
+    <!-- Repaired reception in the OSNMA card -->
+    <string name="osnma_repairs_section">Repaired reception</string>
+    <string name="osnma_repairs_label_words">Data words</string>
+    <string name="osnma_repairs_label_blocks">Root key parts</string>
+    <string name="osnma_repairs_label_keys">TESLA keys</string>
+    <string name="osnma_repairs_label_verified">Thanks to this</string>
+    <string name="osnma_repairs_explanation">Missing pages made up for: orbit data words calculated from the error correction data, root key parts whose number was missing, and keys completed by trying all possible values. All of it is still verified as usual.</string>
+
+    <!-- Known Android issues: messages of GPS, BeiDou and GLONASS -->
+    <string name="known_issues_section_other">GPS, BeiDou and GLONASS messages</string>
+    <string name="known_issues_not_reported">Not reported to Google yet</string>
+    <string name="known_issues_evidence_messages">This session: %1$d of %2$d messages</string>
+    <string name="known_issue_filler_title">Missing data marked as correct</string>
+    <string name="known_issue_filler_description">Some GPS or BeiDou messages contain the placeholder 0x0BADC0DE (\"bad code\") in place of words the phone didn\'t receive, but are marked as free of errors. GPSTest ignores them.</string>
+    <string name="known_issue_gps_words_title">GPS words with bits turned over</string>
+    <string name="known_issue_gps_words_description">The phone delivers GPS words not as the satellite sent them, but with some bits turned over. Android\'s documentation doesn\'t say which form is right, and phones differ. GPSTest reads all forms.</string>
+    <string name="known_issue_gps_ids_title">GPS message IDs out of range</string>
+    <string name="known_issue_gps_ids_description">The message ID of GPS subframes 4 and 5 should be the page number, 1 to 25. The phone also delivers higher ones. GPSTest doesn\'t use them.</string>
+    <string name="known_issue_repeated_other_title">Messages delivered twice</string>
+    <string name="known_issue_repeated_other_description">Some GPS, BeiDou or GLONASS messages arrive twice in a row, like the Galileo pages.</string>
+
+    <!-- Chart of the Galileo pages received per minute -->
+    <string name="reception_chart_description">Pages received in each of the last %1$d minutes: between %2$d%% and %3$d%%</string>
+    <string name="reception_chart_start">30 min ago</string>
+    <string name="reception_chart_screen_off">▂ screen off</string>
+    <string name="reception_chart_now">Now</string>
+
+    <!-- Signal check: short card on the Status screen, and a screen of its own -->
+    <string name="signal_check_title">Signal check</string>
+    <string name="signal_check_details">Details ›</string>
+    <string name="signal_check_technical">Technical details</string>
+    <string name="signal_check_section_genuine">Is the signal genuine?</string>
+    <string name="signal_check_section_corrected">Is it corrected?</string>
+    <string name="signal_check_section_services">What else does Galileo send?</string>
+    <string name="signal_check_section_reception">How good is the reception?</string>
+    <string name="signal_check_osnma_off">Galileo OSNMA is turned off in Settings. It reads the Galileo pages, so most checks need it. Tap to open Settings.</string>
+    <string name="signal_check_line_osnma">Genuine (OSNMA)</string>
+    <string name="signal_check_line_position">Position</string>
+    <string name="signal_check_line_sbas">Correction (%1$s)</string>
+    <string name="signal_check_line_warnings">Emergency warnings</string>
+    <string name="signal_check_line_pages">Galileo pages received</string>
+    <string name="signal_check_satellites">%1$d verified</string>
+    <string name="signal_check_osnma_failed">%1$d failed</string>
+    <string name="signal_check_position_matches">Matches, %1$.0f m</string>
+    <string name="signal_check_position_differs">Differs by %1$.0f m</string>
+    <string name="signal_check_time">%1$+.1f s</string>
+    <string name="signal_check_orbit_jumps">Jumps: %1$d</string>
+    <string name="signal_check_sbas_used">Used</string>
+    <string name="signal_check_sbas_in_view">In view, not used</string>
+    <string name="signal_check_no_warnings">None</string>
+    <string name="signal_check_percent">%1$d%%</string>
+    <string name="time_orbits_title">Time and orbits</string>
+    <string name="time_orbits_chip_ok">OK</string>
+    <string name="time_orbits_chip_jump">Jump</string>
+    <string name="time_orbits_chip_clock">Clock off</string>
+    <string name="verified_time_waiting">Waiting for verified data</string>
+    <string name="reception_title">Galileo pages</string>
+    <string name="reception_chip_counting">Counting</string>
+    <string name="reception_chip_good">Good</string>
+    <string name="reception_chip_fair">Fair</string>
+    <string name="reception_chip_poor">Poor</string>
 </resources>

@@ -17,6 +17,7 @@ package com.android.gpstest.library.osnma
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -81,6 +82,8 @@ class KnownIssuesTest {
     fun links_toTheRightTracker() {
         assertEquals("https://issuetracker.google.com/issues/580675649", KnownIssue.SHIFTED_LAYOUT.url)
         assertEquals("https://github.com/barbeau/gpstest/issues/910", KnownIssue.REPACKED_LAYOUT.url)
+        // Not reported yet: no link
+        assertNull(KnownIssue.FILLER_WORDS.url)
     }
 
     /** Unchanged results are the same objects, so the screen can skip their cards */

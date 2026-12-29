@@ -210,6 +210,15 @@ jobs:
           disable-animations: true
           script: |
             adb wait-for-device
-            ./gradlew ${{ matrix.tasks }} -x lint --stacktrace -Dorg.gradle.jvmargs=-Xmx1536m; EXIT_CODE=$?; killall -INT crashpad_handler || true; exit $EXIT_CODE
+            ./gradlew ${{ matrix.tasks }} -x lint --stacktrace -Dorg.gradle.jvmargs=-Xmx1536m; EXIT_CODE=$?; adb pull /sdcard/Download/gpstest-screenshots screenshots || true; killall -INT crashpad_handler || true; exit $EXIT_CODE
           arch: x86_64
           profile: Nexus 6
+
+      # Fork only: the screens drawn by SignalCheckScreenshotTest, one set is enough
+      - name: Upload screenshots
+        if: always() && matrix.api-level == 35 && matrix.target == 'default' && matrix.tasks == 'connectedOsmdroidDebugAndroidTest'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: screenshots
+          path: screenshots
+          if-no-files-found: ignore

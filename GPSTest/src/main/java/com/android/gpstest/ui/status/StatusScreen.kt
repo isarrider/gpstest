@@ -74,12 +74,16 @@ import com.android.gpstest.library.data.PhoneSbasStats
 import com.android.gpstest.library.data.FixState
 import com.android.gpstest.library.data.OsnmaUiState
 import com.android.gpstest.library.egnos.PhoneSbasDecoder
+import com.android.gpstest.library.galservices.GalileoServicesState
 import com.android.gpstest.library.model.DilutionOfPrecision
 import com.android.gpstest.library.model.GnssType
 import com.android.gpstest.library.model.SatelliteMetadata
 import com.android.gpstest.library.model.SatelliteStatus
 import com.android.gpstest.library.model.SbasType
+import com.android.gpstest.library.orbit.OrbitCheckState
+import com.android.gpstest.library.orbit.PositionCheckState
 import com.android.gpstest.library.osnma.OsnmaMark
+import com.android.gpstest.ui.signalcheck.SignalCheckCard
 import com.android.gpstest.library.ui.SignalInfoViewModel
 import com.android.gpstest.library.util.CarrierFreqUtils
 import com.android.gpstest.library.util.MathUtils
@@ -89,14 +93,21 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.emptyFlow
 
-/** @param closeDetails closes the open signal details of the grouped list with every value */
+/**
+ * @param closeDetails closes the open signal details of the grouped list with every value
+ * @param onOpenSignalCheck opens the Signal check screen
+ */
 @Composable
 fun StatusScreen(
     viewModel: SignalInfoViewModel,
     osnmaState: StateFlow<OsnmaUiState>,
     egnosState: StateFlow<EgnosUiState>,
     phoneSbasState: StateFlow<PhoneSbasStats>,
-    closeDetails: Flow<Unit> = emptyFlow()
+    galileoServicesState: StateFlow<GalileoServicesState>,
+    orbitCheckState: StateFlow<OrbitCheckState>,
+    positionCheckState: StateFlow<PositionCheckState>,
+    closeDetails: Flow<Unit> = emptyFlow(),
+    onOpenSignalCheck: () -> Unit = {}
 ) {
     //
     // Observe LiveData from ViewModel
@@ -120,6 +131,9 @@ fun StatusScreen(
     val osnma: OsnmaUiState by osnmaState.collectAsState()
     val egnos: EgnosUiState by egnosState.collectAsState()
     val phoneSbas: PhoneSbasStats by phoneSbasState.collectAsState()
+    val galileoServices: GalileoServicesState by galileoServicesState.collectAsState()
+    val orbitCheck: OrbitCheckState by orbitCheckState.collectAsState()
+    val positionCheck: PositionCheckState by positionCheckState.collectAsState()
     // Layout chosen in the sort dialog: the classic table (one row per signal) or the grouped list
     val classicList: Boolean by preferenceState(R.string.pref_key_classic_status_list) { p, key ->
         p.getBoolean(key, app.resources.getBoolean(R.bool.classic_status_list_default))
@@ -178,12 +192,16 @@ fun StatusScreen(
                     fixState,
                     firstFixElapsedMillis)
             }
-            item(key = "osnma") {
-                OsnmaCard(osnma)
-            }
-            item(key = "egnos") {
+            item(key = "signal_check") {
                 // All SBAS signals, not just the filtered ones, so the card doesn't depend on the filter
-                SbasCard(egnos, allStatuses.filter { it.gnssType == GnssType.SBAS }, phoneSbas)
+                SignalCheckCard(
+                    osnma,
+                    galileoServices,
+                    positionCheck,
+                    orbitCheck,
+                    allStatuses.filter { it.gnssType == GnssType.SBAS },
+                    onOpenSignalCheck
+                )
             }
             if (gnssFilter(app, prefs).isNotEmpty()) {
                 item(key = "filter") {

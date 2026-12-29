@@ -33,10 +33,12 @@ import com.android.gpstest.Application.Companion.prefs
 import com.android.gpstest.R
 import com.android.gpstest.library.data.EgnosRepository
 import com.android.gpstest.library.data.OsnmaRepository
+import com.android.gpstest.library.data.SignalCheckRepository
 import com.android.gpstest.library.ui.SignalInfoViewModel
 import com.android.gpstest.library.util.PreferenceUtil.darkTheme
 import com.android.gpstest.ui.theme.AppTheme
 import com.android.gpstest.util.UIUtils.isStatusLayoutNew
+import com.android.gpstest.ui.MainActivity
 import com.android.gpstest.util.UIUtils.setStatusLayoutSeen
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -50,6 +52,9 @@ class StatusFragment : Fragment() {
 
     @Inject
     lateinit var egnosRepository: EgnosRepository
+
+    @Inject
+    lateinit var signalCheckRepository: SignalCheckRepository
 
     /** Closes the open signal details of the grouped list */
     private val closeDetails = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
@@ -72,7 +77,11 @@ class StatusFragment : Fragment() {
                         osnmaState = osnmaRepository.state,
                         egnosState = egnosRepository.state,
                         phoneSbasState = egnosRepository.phoneSbas,
-                        closeDetails = closeDetails
+                        galileoServicesState = osnmaRepository.galileoServices,
+                        orbitCheckState = signalCheckRepository.orbits,
+                        positionCheckState = signalCheckRepository.position,
+                        closeDetails = closeDetails,
+                        onOpenSignalCheck = { (activity as? MainActivity)?.openSignalCheck() }
                     )
                 }
             }

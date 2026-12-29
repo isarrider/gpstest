@@ -60,6 +60,7 @@ import com.android.gpstest.library.capabilities.SeenCapabilitiesTracker
 import com.android.gpstest.library.data.LocationRepository
 import com.android.gpstest.library.data.EgnosRepository
 import com.android.gpstest.library.data.OsnmaRepository
+import com.android.gpstest.library.data.SignalCheckRepository
 import com.android.gpstest.library.model.SatelliteGroup
 import com.android.gpstest.library.model.SatelliteMetadata
 import com.android.gpstest.library.osnma.OsnmaCsvLog
@@ -86,6 +87,8 @@ import com.android.gpstest.library.util.PreferenceUtil.writeNmeaTimestampToLogca
 import com.android.gpstest.library.util.PreferenceUtil.writeNmeaToAndroidMonitor
 import com.android.gpstest.library.util.PreferenceUtil.writeNmeaToFile
 import com.android.gpstest.library.util.PreferenceUtil.writeOrientationToFile
+import com.android.gpstest.library.signalcheck.SignalCheckCsvLog
+import com.android.gpstest.library.signalcheck.SignalCheckData
 import com.android.gpstest.library.util.PreferenceUtil.writeOsnmaToFile
 import com.android.gpstest.library.util.PreferenceUtil.writeStatusToFile
 import com.android.gpstest.library.util.PreferenceUtils
@@ -182,6 +185,10 @@ class ForegroundOnlyLocationService : LifecycleService() {
     @Inject
     lateinit var egnosRepository: EgnosRepository
 
+    // Checks of the orbit data and the position (fork only), injected via Hilt
+    @Inject
+    lateinit var signalCheckRepository: SignalCheckRepository
+
     // What the phone delivers, for the GNSS capabilities screen, injected via Hilt. The screen
     // needs Android 14, and what was seen is kept per Android build, so nothing recorded before
     // would ever be shown: null (and never created) below
@@ -206,6 +213,7 @@ class ForegroundOnlyLocationService : LifecycleService() {
     private var osnmaFlow: Job? = null
 
     private val osnmaCsvLog = OsnmaCsvLog()
+    private val signalCheckCsvLog = SignalCheckCsvLog()
     private val osnmaFailureMonitor = OsnmaFailureMonitor()
 
     lateinit var csvFileLogger: CsvFileLogger
@@ -528,6 +536,7 @@ class ForegroundOnlyLocationService : LifecycleService() {
             .onEach {
                 //Log.d(TAG, "Service location: ${it.toNotificationTitle()}")
                 currentLocation = it
+                signalCheckRepository.onLocation(it)
 
                 gpxTrackRecorder.onLocation(it, gpxFixContext.snapshot())
 
@@ -563,6 +572,7 @@ class ForegroundOnlyLocationService : LifecycleService() {
                 // when it's created while the service is running in the background
                 currentSatellites = it.toSatelliteGroup()
                 gpxFixContext.onSatellites(it)
+                signalCheckRepository.onSatellites(it)
                 // The signals tracked and used in the fix, for the GNSS capabilities screen
                 seenCapabilities?.onSatellites(it)
 
@@ -625,6 +635,7 @@ class ForegroundOnlyLocationService : LifecycleService() {
                 // Hand Galileo I/NAV pages to OSNMA right away: it uses the arrival time to work
                 // out the Galileo System Time of each page
                 osnmaRepository.onNavigationMessage(it)
+                signalCheckRepository.onNavigationMessage(it)
                 // Fork only: counts SBAS messages from the phone for the EGNOS card
                 egnosRepository.onNavigationMessage(it)
                 seenCapabilities?.onNavigationMessage(it.type)
@@ -654,6 +665,7 @@ class ForegroundOnlyLocationService : LifecycleService() {
                 //Log.d(TAG, "Service measurement: $it")
                 // The receiver clock helps OSNMA time the Galileo pages
                 osnmaRepository.onMeasurements(it)
+                signalCheckRepository.onMeasurements(it)
                 // Carrier phase, AGC etc., for the GNSS capabilities screen
                 seenCapabilities?.onMeasurements(it)
                 GlobalScope.launch(Dispatchers.IO) {
@@ -687,10 +699,26 @@ class ForegroundOnlyLocationService : LifecycleService() {
                 if (failed.isNotEmpty()) notifyOsnmaFailure(failed)
                 if (status == null) {
                     osnmaCsvLog.reset()
+                    signalCheckCsvLog.reset()
                 } else if (writeOsnmaToFile(app, prefs)) {
                     val now = System.currentTimeMillis()
                     val records = osnmaCsvLog.records(status, now) +
-                        listOfNotNull(osnmaCsvLog.krootRecord(state.lastVerifiedKroot, now))
+                        listOfNotNull(osnmaCsvLog.krootRecord(state.lastVerifiedKroot, now)) +
+                        signalCheckCsvLog.records(
+                            SignalCheckData(
+                                services = osnmaRepository.galileoServices.value,
+                                position = signalCheckRepository.position.value,
+                                orbits = signalCheckRepository.orbits.value,
+                                repairs = status.repairs,
+                                repairedSatellites = status.authenticatedSatellites
+                                    .filter { it.cedRepaired }.map { it.svn },
+                                verifiedUtcMillis = state.verifiedUtcMillis,
+                                phoneClockOffsetMillis = state.phoneClockOffsetMillis,
+                                issues = state.knownIssueResults
+                            ),
+                            SystemClock.elapsedRealtime(),
+                            now
+                        )
                     if (records.isNotEmpty()) {
                         GlobalScope.launch(Dispatchers.IO) {
                             initLogging()
