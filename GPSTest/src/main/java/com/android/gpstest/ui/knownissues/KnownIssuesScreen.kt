@@ -95,22 +95,24 @@ fun KnownIssuesScreen(osnmaState: StateFlow<OsnmaUiState>, onOpenSettings: () ->
             item { OsnmaOffCard(onOpenSettings) }
         }
         item { DeviceCard(state.knownIssuesHistory.buildSinceMillis) }
-        item {
-            Text(
-                text = stringResource(R.string.known_issues_section_galileo).uppercase(),
-                fontSize = 12.sp,
-                letterSpacing = 1.sp,
-                color = accentText,
-                modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 2.dp)
-            )
-        }
-        items(KnownIssue.entries, key = { it.name }) { issue ->
-            IssueCard(
-                issue,
-                state.knownIssueResults[issue],
-                state.knownIssuesHistory,
-                state.dataLayout
-            )
+        for ((title, issues) in SECTIONS) {
+            item {
+                Text(
+                    text = stringResource(title).uppercase(),
+                    fontSize = 12.sp,
+                    letterSpacing = 1.sp,
+                    color = accentText,
+                    modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 2.dp)
+                )
+            }
+            items(issues, key = { it.name }) { issue ->
+                IssueCard(
+                    issue,
+                    state.knownIssueResults[issue],
+                    state.knownIssuesHistory,
+                    state.dataLayout
+                )
+            }
         }
         item {
             Text(
@@ -122,6 +124,12 @@ fun KnownIssuesScreen(osnmaState: StateFlow<OsnmaUiState>, onOpenSettings: () ->
         }
     }
 }
+
+/** The issues by the messages they're about, with the title of the section */
+private val SECTIONS = listOf(
+    R.string.known_issues_section_galileo to KnownIssue.entries.filter { it.galileo },
+    R.string.known_issues_section_other to KnownIssue.entries.filterNot { it.galileo }
+)
 
 /** Notice that Galileo OSNMA, which runs the checks, is turned off; tapping it opens Settings */
 @Composable
@@ -241,11 +249,21 @@ private fun IssueCard(
                 fontStyle = FontStyle.Italic,
                 color = MaterialTheme.colors.onSurface.copy(alpha = 0.7f)
             )
+            val url = issue.url
+            if (url == null) {
+                Text(
+                    text = stringResource(R.string.known_issues_not_reported),
+                    fontSize = 13.sp,
+                    color = MaterialTheme.colors.onSurface.copy(alpha = 0.7f),
+                    modifier = Modifier.padding(top = 6.dp, bottom = 12.dp)
+                )
+                return@Column
+            }
             // At least 48 dp high, the minimum size of a touch target
             Box(
                 contentAlignment = Alignment.CenterStart,
                 modifier = Modifier
-                    .clickable(role = Role.Button) { openIssue(context, issue.url) }
+                    .clickable(role = Role.Button) { openIssue(context, url) }
                     .defaultMinSize(minHeight = 48.dp)
             ) {
                 Text(
@@ -254,7 +272,7 @@ private fun IssueCard(
                             IssueTracker.GOOGLE -> R.string.known_issues_google_issue
                             IssueTracker.GPSTEST -> R.string.known_issues_gpstest_issue
                         },
-                        issue.issueNumber
+                        issue.issueNumber ?: 0
                     ),
                     fontSize = 13.sp,
                     color = accentText
@@ -314,6 +332,9 @@ private fun evidence(
                     stringResource(R.string.known_issues_evidence_last_pages, found, checked)
                 KnownIssue.MESSAGE_IDS_NOT_SUBFRAMES ->
                     stringResource(R.string.known_issues_evidence_ids_wrong, found, checked)
+                KnownIssue.FILLER_WORDS, KnownIssue.GPS_WORDS_CHANGED,
+                KnownIssue.GPS_MESSAGE_IDS, KnownIssue.REPEATED_MESSAGES ->
+                    stringResource(R.string.known_issues_evidence_messages, found, checked)
             }
             IssueState.NOT_SEEN -> when (issue) {
                 // Ruled out also by the other layout issue: that's not the documented layout
@@ -339,6 +360,9 @@ private fun evidence(
                     stringResource(R.string.known_issues_evidence_last_pages_ok, checked)
                 KnownIssue.MESSAGE_IDS_NOT_SUBFRAMES ->
                     stringResource(R.string.known_issues_evidence_ids_ok, checked)
+                KnownIssue.FILLER_WORDS, KnownIssue.GPS_WORDS_CHANGED,
+                KnownIssue.GPS_MESSAGE_IDS, KnownIssue.REPEATED_MESSAGES ->
+                    stringResource(R.string.known_issues_evidence_messages, found, checked)
             }
             // Not checked: not possible on this phone, or not enough data yet
             else -> if (session.notPossible) {
@@ -371,6 +395,10 @@ private fun titleOf(issue: KnownIssue): Int = when (issue) {
     KnownIssue.REPEATED_PAGES -> R.string.known_issue_repeated_title
     KnownIssue.LAST_PAGE_NEXT_SUBFRAME -> R.string.known_issue_last_page_title
     KnownIssue.MESSAGE_IDS_NOT_SUBFRAMES -> R.string.known_issue_ids_title
+    KnownIssue.FILLER_WORDS -> R.string.known_issue_filler_title
+    KnownIssue.GPS_WORDS_CHANGED -> R.string.known_issue_gps_words_title
+    KnownIssue.GPS_MESSAGE_IDS -> R.string.known_issue_gps_ids_title
+    KnownIssue.REPEATED_MESSAGES -> R.string.known_issue_repeated_other_title
 }
 
 @StringRes
@@ -381,6 +409,10 @@ private fun descriptionOf(issue: KnownIssue): Int = when (issue) {
     KnownIssue.REPEATED_PAGES -> R.string.known_issue_repeated_description
     KnownIssue.LAST_PAGE_NEXT_SUBFRAME -> R.string.known_issue_last_page_description
     KnownIssue.MESSAGE_IDS_NOT_SUBFRAMES -> R.string.known_issue_ids_description
+    KnownIssue.FILLER_WORDS -> R.string.known_issue_filler_description
+    KnownIssue.GPS_WORDS_CHANGED -> R.string.known_issue_gps_words_description
+    KnownIssue.GPS_MESSAGE_IDS -> R.string.known_issue_gps_ids_description
+    KnownIssue.REPEATED_MESSAGES -> R.string.known_issue_repeated_other_description
 }
 
 /**

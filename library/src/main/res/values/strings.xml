@@ -1065,7 +1065,7 @@
     <!-- Since when the results for this build are collected (the day it was first seen), e.g. "5 Nov 2026" -->
     <string name="known_issues_checked_since">Results since</string>
     <string name="known_issues_section_galileo">Galileo navigation messages</string>
-    <string name="known_issues_footer">\"Not checked yet\" until the phone has delivered enough Galileo pages. GNSS keeps running while this screen is open, so the checks continue and the results update here. Results are kept for each Android build: after a system update, issues found before show as \"Seen before update\" until they show up again, so you can see whether an update fixed them.</string>
+    <string name="known_issues_footer">\"Not checked yet\" until the phone has delivered enough messages. GNSS keeps running while this screen is open, so the checks continue and the results update here. Results are kept for each Android build: after a system update, issues found before show as \"Seen before update\" until they show up again, so you can see whether an update fixed them.</string>
     <!-- Link to the issue in Google's issue tracker, e.g. "Google issue 580675649" -->
     <string name="known_issues_no_browser">No app found to open the link</string>
     <string name="known_issues_google_issue">Google issue %1$d ↗</string>
@@ -1219,4 +1219,17 @@
     <string name="osnma_repairs_label_keys">TESLA keys</string>
     <string name="osnma_repairs_label_verified">Thanks to this</string>
     <string name="osnma_repairs_explanation">Missing pages made up for: orbit data words calculated from the error correction data, root key parts whose number was missing, and keys completed by trying all possible values. All of it is still verified as usual.</string>
+
+    <!-- Known Android issues: messages of GPS, BeiDou and GLONASS -->
+    <string name="known_issues_section_other">GPS, BeiDou and GLONASS messages</string>
+    <string name="known_issues_not_reported">Not reported to Google yet</string>
+    <string name="known_issues_evidence_messages">This session: %1$d of %2$d messages</string>
+    <string name="known_issue_filler_title">Missing data marked as correct</string>
+    <string name="known_issue_filler_description">Some GPS or BeiDou messages contain the placeholder 0x0BADC0DE (\"bad code\") in place of words the phone didn\'t receive, but are marked as free of errors. GPSTest ignores them.</string>
+    <string name="known_issue_gps_words_title">GPS words with bits turned over</string>
+    <string name="known_issue_gps_words_description">The phone delivers GPS words not as the satellite sent them, but with some bits turned over. Android\'s documentation doesn\'t say which form is right, and phones differ. GPSTest reads all forms.</string>
+    <string name="known_issue_gps_ids_title">GPS message IDs out of range</string>
+    <string name="known_issue_gps_ids_description">The message ID of GPS subframes 4 and 5 should be the page number, 1 to 25. The phone also delivers higher ones. GPSTest doesn\'t use them.</string>
+    <string name="known_issue_repeated_other_title">Messages delivered twice</string>
+    <string name="known_issue_repeated_other_description">Some GPS, BeiDou or GLONASS messages arrive twice in a row, like the Galileo pages.</string>
 </resources>
