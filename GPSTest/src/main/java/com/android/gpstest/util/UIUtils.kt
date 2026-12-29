@@ -220,12 +220,9 @@ internal object UIUtils {
     fun createHelpDialog(activity: Activity): Dialog {
         val builder = AlertDialog.Builder(activity)
         builder.setTitle(R.string.title_help)
-        // The translated array only has the first two items. The name of the screen is added here,
-        // so the translation service can't overwrite it
-        val options = activity.resources.getStringArray(R.array.main_help_options).take(2) +
-            activity.getString(R.string.navdrawer_item_known_issues)
+        val options = R.array.main_help_options
         builder.setItems(
-            options.toTypedArray()
+            options
         ) { dialog: DialogInterface?, which: Int ->
             when (which) {
                 0 -> activity.showDialog(
