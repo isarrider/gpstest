@@ -18,6 +18,7 @@ package com.android.gpstest
 
 import android.app.Application
 import android.preference.PreferenceManager
+import android.os.Build
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
 import androidx.test.InstrumentationRegistry
 import androidx.test.InstrumentationRegistry.getTargetContext
