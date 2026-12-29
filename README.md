@@ -38,20 +38,22 @@ What was offered to [barbeau/gpstest](https://github.com/barbeau/gpstest/pulls?q
 
 **Not offered: 8 could be, 4 only useful here**
 
-| Status | Change | What |
-| --- | --- | --- |
-| ⚪ could be offered | Signal check | OSNMA, position, orbits, SBAS, warnings and page reception in one answer |
-| ⚪ could be offered | SBAS card (EGNOS and others) | GEOs of every SBAS system and their corrections |
-| ⚪ could be offered | Signals screen | C/N0 of every signal as bars, table and history |
-| ⚪ could be offered | GPX track recording | GPX track with GNSS details per point |
-| ⚪ could be offered, after the GPX recording | Track screen | Speed, elevation, splits and more, in cards you can arrange |
-| ⚪ could be offered | Constellation order | Drag the constellations into your own order |
-| ⚪ could be offered | Background switch | GNSS keeps running after closing the app only if you want |
-| ⚪ could be offered | Black top bar | for AMOLED screens, in the dark theme |
-| 🔒 fork only | Android 15 or newer | upstream supports Android 7 and newer |
-| 🔒 fork only | Updates | The app offers new builds of this fork |
-| 🔒 fork only | Acknowledgment | This fork in the About screen |
-| 🔒 fork only | CI and Upstream reviews workflow | Builds of `all-features`, and a log of the upstream reviews |
+| Status | Change | What | Lines of code | Lines of tests |
+| --- | --- | --- | --- | --- |
+| ⚪ could be offered | Signal check | OSNMA, position, orbits, SBAS, warnings and page reception in one answer | 🔴 5,200 | 1,650 |
+| ⚪ could be offered | SBAS card (EGNOS and others) | GEOs of every SBAS system and their corrections | 🔴 2,800 | 860 |
+| ⚪ could be offered, after the GPX recording | Track screen | Speed, elevation, splits and more, in cards you can arrange | 🔴 2,500 | 530 |
+| ⚪ could be offered | Signals screen | C/N0 of every signal as bars, table and history | 🟡 1,500 | 360 |
+| ⚪ could be offered | GPX track recording | GPX track with GNSS details per point | 🟡 1,500 | 80 |
+| ⚪ could be offered | Constellation order | Drag the constellations into your own order | 🟢 320 | 50 |
+| ⚪ could be offered | Background switch | GNSS keeps running after closing the app only if you want | 🟢 75 | – |
+| ⚪ could be offered | Black top bar | for AMOLED screens, in the dark theme | 🟢 13 | – |
+| 🔒 fork only | Android 15 or newer | upstream supports Android 7 and newer | 🟢 230 new, 710 removed | included |
+| 🔒 fork only | Updates | The app offers new builds of this fork | 🟢 610 | 130 |
+| 🔒 fork only | Acknowledgment | This fork in the About screen | 🟢 12 | – |
+| 🔒 fork only | CI and Upstream reviews workflow | Builds of `all-features`, and a log of the upstream reviews | 🟢 360 | – |
+
+Lines added compared with upstream `master` (30 December 2026, rounded), with texts and layouts, without documentation and recorded test data. 🟢 small, 🟡 medium, 🔴 large: to be split into several pull requests. The Signal check includes the views of the repairs from #906 and #907, so it needs those first.
 
 Details of each change are in [What the changes do](#what-the-changes-do). The [Upstream reviews workflow](https://github.com/isarrider/gpstest/actions/workflows/upstream-reviews.yml) shows the current checks and review threads of the PRs. UI changes need before/after screenshots in light and dark theme (upstream AGENTS.md, #901).
 
