@@ -18,10 +18,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { set: fork-signal-check, ref: feature/orbit-repair-details }
+          # - { set: fork-signal-check, ref: feature/orbit-repair-details }
           # - { set: pr890-by-satellite, ref: feature/status-layout-toggle }
           # - { set: pr892-before, ref: upstream-master-for-screenshots }
-          # - { set: pr892-tsff, ref: feature/tsff-pr }
+          - { set: pr892-tsff, ref: feature/tsff-pr }
           # - { set: pr894-known-issues, ref: feature/known-android-issues }
           # - { set: pr899-capabilities, ref: feature/gnss-capabilities-pr }
           # - { set: pr900-before, ref: upstream-master-for-screenshots, api: 36 }

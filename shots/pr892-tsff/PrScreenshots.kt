@@ -51,8 +51,17 @@ class PrScreenshots {
     @Test
     fun after() = Shots.compose("pr892-2-after-ttff-and-tsff") {
         LocationCard(
-            location, "4 sec", 14.3, DilutionOfPrecision(0.9, 0.5, 0.7), metadata, FixState.Acquired,
+            location, "2s", 14.3, DilutionOfPrecision(0.9, 0.5, 0.7), metadata, FixState.Acquired,
             firstFixElapsedMillis = SystemClock.elapsedRealtime() - 822_000
+        )
+    }
+
+    /** The longest usual text has to fit without scrolling */
+    @Test
+    fun afterLong() = Shots.compose("pr892-3-after-more-than-an-hour") {
+        LocationCard(
+            location, "12s", 14.3, DilutionOfPrecision(0.9, 0.5, 0.7), metadata, FixState.Acquired,
+            firstFixElapsedMillis = SystemClock.elapsedRealtime() - 5_025_000
         )
     }
 }
