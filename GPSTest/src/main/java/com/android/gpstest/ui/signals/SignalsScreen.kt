@@ -363,7 +363,7 @@ private fun satelliteDescription(satellite: GroupedSatellite, groupName: String)
     val parts = mutableListOf(stringResource(R.string.status_a11y_satellite, groupName, satellite.svid))
     parts.add(
         stringResource(
-            if (satellite.usedInFix) R.string.status_a11y_used else R.string.status_a11y_not_used
+            if (satellite.usedInFix) R.string.status_used else R.string.status_not_used
         )
     )
     satellite.signals.filter { it.hasCn0 }.forEach {
