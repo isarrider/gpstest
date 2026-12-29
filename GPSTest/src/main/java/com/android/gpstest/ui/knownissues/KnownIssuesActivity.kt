@@ -130,6 +130,7 @@ class KnownIssuesActivity : AppCompatActivity() {
                         osnmaRepository,
                         signalCheckRepository.get(),
                         egnosRepository.get(),
+                        onTitle = { supportActionBar?.setTitle(it) },
                         onOpenSettings = { startActivity(Intent(this, Preferences::class.java)) }
                     )
                 } else {
@@ -235,7 +236,12 @@ class KnownIssuesActivity : AppCompatActivity() {
     }
 
     override fun onSupportNavigateUp(): Boolean {
-        finish()
+        // From the details of the Signal check back to its overview, as with the back gesture
+        if (onBackPressedDispatcher.hasEnabledCallbacks()) {
+            onBackPressedDispatcher.onBackPressed()
+        } else {
+            finish()
+        }
         return true
     }
 

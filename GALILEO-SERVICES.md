@@ -3,16 +3,25 @@
 Fork only. What the app finds out about the signals beyond the position: whether they're genuine, whether they're corrected, what else they carry, and how well they're received. Most of it needs a phone that delivers Galileo I/NAV messages (as for [OSNMA](OSNMA.md)) and OSNMA turned on in Settings.
 
 - The **short card** on the Status screen shows one line per topic. Problems turn red and move to the top: a failed OSNMA check, a position that differs, an orbit jump, or an emergency warning. Lines that don't apply are left out, e.g. SBAS without an SBAS satellite in view. Code: `library/…/signalcheck/SignalCheckSummary.kt`.
-- The **Signal check screen** (tap on the card, or in the side menu) has the details, ordered by question. GNSS keeps running while it's open. Code: `GPSTest/…/ui/signalcheck/`.
+- The **Signal check screen** (tap on the card, or in the side menu) starts with one answer, e.g. "No problem found", and a row per topic with its result. A tap on a row opens the details; back returns. GNSS keeps running while it's open. Code: `library/…/signalcheck/SignalCheckOverview.kt` (which answer, which color), `GPSTest/…/ui/signalcheck/SignalCheckScreen.kt`.
 
-| Question | Card | Answers |
+| The answer | When |
+| --- | --- |
+| 🔴 Problem found | a check found a problem with the signals; it names which |
+| 🔴 Emergency warning received | the signals are fine, but there's a public warning |
+| 🟢 No problem found | no problem, and OSNMA verified at least one satellite |
+| ⚪ Not verified yet | no problem so far, but nothing is verified |
+| ⚪ Only a few checks possible | no Galileo pages, or OSNMA is turned off |
+
+| Row | Details | Answers |
 | --- | --- | --- |
-| Is the signal genuine? | [Galileo OSNMA](OSNMA.md) | Is the orbit data of the satellites signed by Galileo? |
-| | Position check | Does the phone's position fit the verified satellites? |
+| Genuine | [Galileo OSNMA](OSNMA.md) | Is the orbit data of the satellites signed by Galileo? |
+| Position and time | Position check | Does the phone's position fit the verified satellites? |
 | | Time and orbits | Is the phone's clock right, and does new orbit data fit the previous one? |
-| Is it corrected? | [SBAS](SBAS.md) | Does the phone receive EGNOS, WAAS or another system, and use it? |
-| What else does Galileo send? | Galileo services | Is there a public warning (EWSS)? Is Galileo answering emergency beacons (SAR)? |
-| How good is the reception? | Galileo pages | How many pages arrive, over time and per satellite, and what could be made up for? |
+| Reception | Galileo pages | How many pages arrive, over time and per satellite? |
+| | Repaired reception | What does the repair of missing pages bring? |
+| Correction | [SBAS](SBAS.md) | Does the phone receive EGNOS, WAAS or another system, and use it? |
+| Emergency warnings | Galileo services | Is there a public warning (EWSS)? Is Galileo answering emergency beacons (SAR)? |
 
 ## Emergency warnings and rescue replies
 
@@ -98,9 +107,21 @@ The Pixel 8 Pro also fills BeiDou words it didn't receive with `0x0BADC0DE`. Suc
 
 ## Repaired reception
 
-Always shown on the Signal check screen, also with zeros, and as a line of the short card. These repairs were written by Harvester57 for GPSTest; this fork includes them already, before upstream does, because it's a good feature. The card shows what the methods of the upstream PRs [#906](https://github.com/barbeau/gpstest/pull/906) and [#907](https://github.com/barbeau/gpstest/pull/907) by Harvester57 achieve: data words calculated from the Reed-Solomon error correction data, root key parts whose number was missing, and TESLA keys completed by trying all possible values. It also names the satellites that could be verified thanks to repaired words. The PRs themselves only count this for their tests.
+OSNMA makes up for missing pages with the methods of the upstream PRs [#906](https://github.com/barbeau/gpstest/pull/906) and [#907](https://github.com/barbeau/gpstest/pull/907). These were written by Harvester57 for GPSTest; this fork includes them already, before upstream does, because it's a good feature.
 
-What they changed in recorded logs, starting without a stored root key:
+**With and without repair.** The card compares both on the same signals: a second OSNMA engine without the repairs gets every page as well, from the first one on and with the same stored and built-in keys. It shows the satellites verified by each, which ones are only verified with repair, and how long each took to verify the first one. Its results are never used for anything else. A stored key may come from an earlier session with repair, so the difference is rather too small than too large. It takes about 60 ms of computing time for a 31-minute log on a PC. Code: `library/…/osnma/RepairComparison.kt`.
+
+Below, the card counts what was repaired: data words calculated from the Reed-Solomon error correction data, root key parts whose number was missing, root keys verified without their last part, and TESLA keys completed by trying all possible values.
+
+With the built-in root key, as in normal use:
+
+| Log | Satellites verified without / with | First one after |
+| --- | --- | --- |
+| Pixel 11 Pro | 4 / 4 | 132 s, no difference |
+| Pixel 10 Pro XL | 5 / 6 | 102 s, no difference |
+| Pixel 8 Pro (October), POCO M4 Pro 5G | 0 / 0 | – |
+
+Without any stored or built-in key, i.e. from the signal alone:
 
 | Log | Satellites verified without / with | What helped |
 | --- | --- | --- |

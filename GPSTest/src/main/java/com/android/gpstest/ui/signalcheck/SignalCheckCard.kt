@@ -126,8 +126,13 @@ fun SignalCheckCard(
     }
 }
 
+/** The system the phone uses or receives, e.g. "EGNOS" */
 @Composable
-private fun label(topic: Topic, sbas: List<SatelliteStatus>): String = when (topic) {
+internal fun sbasName(sbas: List<SatelliteStatus>): String =
+    stringResource(sbasSystemName((sbas.firstOrNull { it.usedInFix } ?: sbas.first()).sbasType))
+
+@Composable
+internal fun label(topic: Topic, sbas: List<SatelliteStatus>): String = when (topic) {
     Topic.OSNMA -> stringResource(R.string.signal_check_line_osnma)
     Topic.POSITION -> stringResource(R.string.signal_check_line_position)
     Topic.TIME -> stringResource(R.string.verified_time_label_phone)
@@ -135,7 +140,7 @@ private fun label(topic: Topic, sbas: List<SatelliteStatus>): String = when (top
     // The system the phone receives: EGNOS, WAAS, ...
     Topic.SBAS -> stringResource(
         R.string.signal_check_line_sbas,
-        stringResource(sbasSystemName((sbas.firstOrNull { it.usedInFix } ?: sbas.first()).sbasType))
+        sbasName(sbas)
     )
     Topic.WARNINGS -> stringResource(R.string.signal_check_line_warnings)
     Topic.PAGES -> stringResource(R.string.signal_check_line_pages)
@@ -143,7 +148,7 @@ private fun label(topic: Topic, sbas: List<SatelliteStatus>): String = when (top
 }
 
 @Composable
-private fun value(
+internal fun value(
     line: SignalCheckLine,
     osnma: OsnmaUiState,
     services: GalileoServicesState,
@@ -198,10 +203,10 @@ private fun value(
         ?: stringResource(R.string.signal_check_no_warnings)
     Topic.PAGES -> stringResource(R.string.signal_check_percent, services.receptionPercent ?: 0)
     Topic.REPAIRS -> {
+        val gained = osnma.repairComparison?.gained.orEmpty().size
         val repairs = osnma.status?.repairs?.totalRepairs ?: 0
-        val satellites = osnma.status?.authenticatedSatellites.orEmpty().count { it.cedRepaired }
         when {
-            satellites > 0 -> stringResource(R.string.signal_check_repairs_verified, satellites)
+            gained > 0 -> stringResource(R.string.signal_check_repairs_verified, gained)
             repairs > 0 -> stringResource(R.string.osnma_repairs_chip, repairs)
             else -> stringResource(R.string.osnma_repairs_chip_none)
         }
