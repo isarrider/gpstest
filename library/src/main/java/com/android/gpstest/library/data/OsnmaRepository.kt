@@ -27,6 +27,7 @@ import com.android.gpstest.library.galservices.GalileoServicesState
 import com.android.gpstest.library.galservices.GalileoServicesTracker
 import com.android.gpstest.library.osnma.BuiltInKroot
 import com.android.gpstest.library.osnma.GalileoKeys
+import com.android.gpstest.library.osnma.Gst
 import com.android.gpstest.library.osnma.InavLayout
 import com.android.gpstest.library.osnma.InavLayoutDetector
 import com.android.gpstest.library.osnma.InavPage
@@ -246,6 +247,16 @@ class OsnmaRepository @Inject constructor(
      */
     @Volatile
     var trustedTimeSource: TrustedTimeSource? = null
+
+    /** Gets every valid Galileo page with its certain time, on the OSNMA thread */
+    fun interface PageListener {
+        /** Page of satellite [svid] starting at [gst] */
+        fun onPage(svid: Int, gst: Gst, page: InavPage)
+    }
+
+    @Volatile
+    var pageListener: PageListener? = null
+
     @Volatile
     private var receiverClockStatus = ReceiverClockStatus.NO_MEASUREMENTS
 
@@ -482,6 +493,7 @@ class OsnmaRepository @Inject constructor(
             // The page time must be certain: the parts of a message are in consecutive pages
             if (timeTracker.lastTimeCertain) {
                 servicesTracker.onPage(svid, gst, page, pageArrival)
+                pageListener?.onPage(svid, gst, page)
             }
         } else {
             pagesWithoutTime++

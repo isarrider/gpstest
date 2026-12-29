@@ -1170,4 +1170,15 @@
     <string name="galserv_label_per_satellite">Per satellite</string>
     <string name="galserv_pages_missing_hint">The phone misses many Galileo pages. A warning needs 8 pages in a row and a rescue reply 4, so some can be missed. More may arrive with \"Force full GNSS measurements\" on in Settings, the screen on and a clear view of the sky.</string>
     <string name="galserv_explanation">Galileo also sends public emergency warnings and tells emergency beacons that their distress call was received. The warning service hasn\'t officially started, so there may be none for a long time. Don\'t rely on this app for warnings. Beacon IDs are never shown or saved.</string>
+
+    <!-- Orbit data check in the OSNMA card -->
+    <string name="orbit_check_section">Orbit data check</string>
+    <string name="orbit_check_label_satellites">Satellites</string>
+    <string name="orbit_check_galileo">Galileo %1$d</string>
+    <string name="orbit_check_gps">GPS %1$d</string>
+    <string name="orbit_check_beidou">BeiDou %1$d</string>
+    <string name="orbit_check_label_jumps">Jumps</string>
+    <string name="orbit_check_none">None in %1$d updates (at most %2$.1f m)</string>
+    <string name="orbit_check_jump">%1$d, last one %2$s by %3$d m</string>
+    <string name="orbit_check_waiting">Waiting for new data to compare</string>
 </resources>

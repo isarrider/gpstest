@@ -84,6 +84,11 @@ import com.android.gpstest.library.osnma.OsnmaStatistics
 import com.android.gpstest.library.osnma.OsnmaStatus
 import com.android.gpstest.library.osnma.OsnmaStatus.Phase
 import com.android.gpstest.library.util.SatelliteUtils
+import com.android.gpstest.library.orbit.OrbitCheckState
+import com.android.gpstest.library.orbit.OrbitSystem
+import com.android.gpstest.ui.components.CardRow
+import com.android.gpstest.ui.components.CardSection
+import com.android.gpstest.ui.components.CardTextColors
 import com.android.gpstest.ui.components.ChipColors
 import com.android.gpstest.ui.components.ChipFlow
 import com.android.gpstest.ui.components.StatusChip
@@ -109,7 +114,7 @@ private val amberText: Color
  * details. Hidden on devices that have never delivered Galileo I/NAV pages.
  */
 @Composable
-fun OsnmaCard(state: OsnmaUiState) {
+fun OsnmaCard(state: OsnmaUiState, orbits: OrbitCheckState) {
     // Only show the card on devices that provide (or have provided) Galileo I/NAV messages, or
     // that say they provide navigation messages (Android 12 and up)
     val context = LocalContext.current
@@ -176,6 +181,7 @@ fun OsnmaCard(state: OsnmaUiState) {
                     )
                 }
                 Details(status, cardState.main, state.estimate)
+                OrbitCheck(orbits)
                 Expanded(state)
             }
         }
@@ -591,6 +597,46 @@ private fun Expanded(state: OsnmaUiState) {
         }
         SmallText(stringResource(R.string.osnma_explanation), FontStyle.Italic)
     }
+}
+
+/**
+ * Whether new orbit data continues the earlier one, for all systems (see OrbitMonitor). Hidden
+ * until there's any data.
+ */
+@Composable
+private fun OrbitCheck(orbits: OrbitCheckState) {
+    if (orbits.satellites.isEmpty()) return
+    CardSection(stringResource(R.string.orbit_check_section))
+    CardRow(
+        stringResource(R.string.orbit_check_label_satellites),
+        listOf(
+            OrbitSystem.GALILEO to R.string.orbit_check_galileo,
+            OrbitSystem.GPS to R.string.orbit_check_gps,
+            OrbitSystem.BEIDOU to R.string.orbit_check_beidou
+        ).mapNotNull { (system, text) ->
+            orbits.satellites[system]?.let { stringResource(text, it) }
+        }.joinToString(" · ")
+    )
+    val largest = orbits.largestMeters
+    val jump = orbits.jumps.firstOrNull()
+    CardRow(
+        stringResource(R.string.orbit_check_label_jumps),
+        when {
+            jump != null -> stringResource(
+                R.string.orbit_check_jump,
+                orbits.jumps.size,
+                jump.system.letter + "%02d".format(jump.svid),
+                maxOf(jump.orbitMeters, jump.clockMeters).roundToInt()
+            )
+            largest == null -> stringResource(R.string.orbit_check_waiting)
+            else -> stringResource(R.string.orbit_check_none, orbits.comparisons, largest)
+        },
+        color = when {
+            jump != null -> CardTextColors.Red
+            largest == null -> Color.Unspecified
+            else -> CardTextColors.Green
+        }
+    )
 }
 
 /** Why the receiver clock isn't used for page timing, or null if it is (or nearly) */

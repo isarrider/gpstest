@@ -33,6 +33,7 @@ import com.android.gpstest.Application.Companion.prefs
 import com.android.gpstest.R
 import com.android.gpstest.library.data.EgnosRepository
 import com.android.gpstest.library.data.OsnmaRepository
+import com.android.gpstest.library.data.SignalCheckRepository
 import com.android.gpstest.library.ui.SignalInfoViewModel
 import com.android.gpstest.library.util.PreferenceUtil.darkTheme
 import com.android.gpstest.ui.theme.AppTheme
@@ -50,6 +51,9 @@ class StatusFragment : Fragment() {
 
     @Inject
     lateinit var egnosRepository: EgnosRepository
+
+    @Inject
+    lateinit var signalCheckRepository: SignalCheckRepository
 
     /** Closes the open signal details of the grouped list */
     private val closeDetails = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
@@ -73,6 +77,7 @@ class StatusFragment : Fragment() {
                         egnosState = egnosRepository.state,
                         phoneSbasState = egnosRepository.phoneSbas,
                         galileoServicesState = osnmaRepository.galileoServices,
+                        orbitCheckState = signalCheckRepository.orbits,
                         closeDetails = closeDetails
                     )
                 }

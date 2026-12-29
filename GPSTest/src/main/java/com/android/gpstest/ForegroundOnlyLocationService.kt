@@ -60,6 +60,7 @@ import com.android.gpstest.library.capabilities.SeenCapabilitiesTracker
 import com.android.gpstest.library.data.LocationRepository
 import com.android.gpstest.library.data.EgnosRepository
 import com.android.gpstest.library.data.OsnmaRepository
+import com.android.gpstest.library.data.SignalCheckRepository
 import com.android.gpstest.library.model.SatelliteGroup
 import com.android.gpstest.library.model.SatelliteMetadata
 import com.android.gpstest.library.osnma.OsnmaCsvLog
@@ -181,6 +182,10 @@ class ForegroundOnlyLocationService : LifecycleService() {
     // EGNOS messages from EDAS (SISNeT), received while tracking, injected via Hilt
     @Inject
     lateinit var egnosRepository: EgnosRepository
+
+    // Checks of the orbit data (fork only), injected via Hilt
+    @Inject
+    lateinit var signalCheckRepository: SignalCheckRepository
 
     // What the phone delivers, for the GNSS capabilities screen, injected via Hilt. The screen
     // needs Android 14, and what was seen is kept per Android build, so nothing recorded before
@@ -625,6 +630,7 @@ class ForegroundOnlyLocationService : LifecycleService() {
                 // Hand Galileo I/NAV pages to OSNMA right away: it uses the arrival time to work
                 // out the Galileo System Time of each page
                 osnmaRepository.onNavigationMessage(it)
+                signalCheckRepository.onNavigationMessage(it)
                 // Fork only: counts SBAS messages from the phone for the EGNOS card
                 egnosRepository.onNavigationMessage(it)
                 seenCapabilities?.onNavigationMessage(it.type)
