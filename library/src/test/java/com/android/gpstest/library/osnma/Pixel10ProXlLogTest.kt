@@ -70,6 +70,9 @@ class Pixel10ProXlLogTest {
         assertTrue("tags ${stats.tagsOk}", stats.tagsOk >= 200)
         val rsRecovered = r.engine.optimizationStatistics.rsWordsRecovered
         assertTrue("RS words recovered $rsRecovered", rsRecovered > 0)
+        // Recovered about 480 times, mostly the same words again to keep them fresh
+        val repaired = r.engine.optimizationStatistics.rsWordsRepaired
+        assertTrue("RS words repaired $repaired", repaired in 1..100)
         val authenticated = status.satellites.filter { it.cedAuthenticated }.map { it.svn }
         assertEquals(listOf(3, 25, 30, 32, 34, 36), authenticated.sorted())
         assertEquals(0L, stats.crcErrors)
