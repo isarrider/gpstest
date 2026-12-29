@@ -23,8 +23,12 @@ jobs:
           # - { set: pr892-before, ref: upstream-master-for-screenshots }
           # - { set: pr892-tsff, ref: feature/tsff-pr }
           # - { set: pr894-known-issues, ref: feature/known-android-issues }
-          - { set: known-issues-other-before, ref: upstream-master-for-screenshots }
-          - { set: known-issues-other, ref: feature/known-issues-gps-beidou-glonass }
+          # - { set: known-issues-other-before, ref: upstream-master-for-screenshots }
+          # - { set: known-issues-other, ref: feature/known-issues-gps-beidou-glonass }
+          - { set: status-average-before, ref: upstream-master-for-screenshots }
+          - { set: status-average, ref: feature/status-cn0-average-and-fix-card }
+          - { set: sbas-prn-before, ref: upstream-master-for-screenshots }
+          - { set: sbas-prn, ref: fix/sbas-prn-assignments }
           # - { set: pr899-capabilities, ref: feature/gnss-capabilities-pr }
           # - { set: pr900-before, ref: upstream-master-for-screenshots, api: 36 }
           # - { set: pr900-settings-gap, ref: fix/settings-top-gap-pr, api: 36 }
