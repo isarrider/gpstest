@@ -30,7 +30,9 @@ internal data class OsnmaConfig(
     /** Verify DSM-KROOT as soon as all bytes through the ECDSA signature have arrived */
     val krootPaddingSkip: Boolean = true,
     /** Expire unverified DSM buffers after 1 h (KROOT) / 13 h (PKR) per Receiver Guidelines */
-    val dsmExpiry: Boolean = true
+    val dsmExpiry: Boolean = true,
+    /** Recover missing CED words (WT 1-4) from Reed-Solomon parity words (WT 17-20) */
+    val reedSolomonRecovery: Boolean = true
 ) {
     companion object {
         val BASELINE = OsnmaConfig(
@@ -38,7 +40,8 @@ internal data class OsnmaConfig(
             teslaKeySearch = false,
             dsmHeaderInference = false,
             krootPaddingSkip = false,
-            dsmExpiry = false
+            dsmExpiry = false,
+            reedSolomonRecovery = false
         )
     }
 }
