@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.android.gpstest.Application
 import com.android.gpstest.R
+import com.android.gpstest.library.capabilities.SeenCapabilities
 import com.android.gpstest.library.data.EgnosConnection
 import com.android.gpstest.library.data.EgnosUiState
 import com.android.gpstest.library.data.PhoneSbasStats
@@ -281,7 +282,7 @@ private fun PhoneSbas(stats: PhoneSbasStats) {
         .entries
         .sortedByDescending { it.value }
         .joinToString(" · ") { (type, count) ->
-            "${navMessageTypeName(type)} ${NumberFormat.getIntegerInstance().format(count)}"
+            "${SeenCapabilities.navTypeName(type)} ${NumberFormat.getIntegerInstance().format(count)}"
         }
     when {
         stats.sbasMessages > 0 -> DetailRow(
@@ -303,28 +304,6 @@ private fun PhoneSbas(stats: PhoneSbasStats) {
         )
         else -> DetailRow(R.string.egnos_label_phone_sbas, stringResource(R.string.egnos_phone_sbas_none))
     }
-}
-
-/**
- * Short name of a GnssNavigationMessage type, as the signals are usually called (not translated,
- * like the band names elsewhere in the app). Unknown types as their number in hex.
- */
-internal fun navMessageTypeName(type: Int): String = when (type) {
-    GnssNavigationMessage.TYPE_GPS_L1CA -> "GPS L1 C/A"
-    GnssNavigationMessage.TYPE_GPS_L2CNAV -> "GPS L2 CNAV"
-    GnssNavigationMessage.TYPE_GPS_L5CNAV -> "GPS L5 CNAV"
-    GnssNavigationMessage.TYPE_GPS_CNAV2 -> "GPS CNAV-2"
-    GnssNavigationMessage.TYPE_SBS -> "SBAS"
-    GnssNavigationMessage.TYPE_GLO_L1CA -> "GLONASS L1 C/A"
-    GnssNavigationMessage.TYPE_QZS_L1CA -> "QZSS L1 C/A"
-    GnssNavigationMessage.TYPE_BDS_D1 -> "BeiDou D1"
-    GnssNavigationMessage.TYPE_BDS_D2 -> "BeiDou D2"
-    GnssNavigationMessage.TYPE_BDS_CNAV1 -> "BeiDou CNAV1"
-    GnssNavigationMessage.TYPE_BDS_CNAV2 -> "BeiDou CNAV2"
-    GnssNavigationMessage.TYPE_GAL_I -> "Galileo I/NAV"
-    GnssNavigationMessage.TYPE_GAL_F -> "Galileo F/NAV"
-    GnssNavigationMessage.TYPE_IRN_L5CA -> "IRNSS L5 C/A"
-    else -> "0x%04X".format(type)
 }
 
 /** Remembers whether the card is expanded while the app runs */

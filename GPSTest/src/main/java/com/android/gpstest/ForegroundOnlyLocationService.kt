@@ -55,7 +55,6 @@ import com.android.gpstest.io.CsvFileLogger
 import com.android.gpstest.io.GpxFixContextCollector
 import com.android.gpstest.io.GpxTrackRecorder
 import com.android.gpstest.io.JsonFileLogger
-import com.android.gpstest.library.data.KnownIssuesStore
 import com.android.gpstest.library.util.CarrierFreqUtils
 import com.android.gpstest.library.capabilities.SeenCapabilitiesTracker
 import com.android.gpstest.library.data.LocationRepository
@@ -92,9 +91,9 @@ import com.android.gpstest.library.util.PreferenceUtil.writeStatusToFile
 import com.android.gpstest.library.util.PreferenceUtils
 import com.android.gpstest.library.util.SatelliteUtil.toSatelliteGroup
 import com.android.gpstest.library.util.SatelliteUtil.toSatelliteStatus
-import com.android.gpstest.library.util.SatelliteUtils
 import com.android.gpstest.osnma.OsnmaTimeSources
 import com.android.gpstest.ui.MainActivity
+import dagger.Lazy
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -146,6 +145,19 @@ class ForegroundOnlyLocationService : LifecycleService() {
     // EGNOS messages from EDAS (SISNeT), received while tracking, injected via Hilt
     @Inject
     lateinit var egnosRepository: EgnosRepository
+
+    // What the phone delivers, for the GNSS capabilities screen, injected via Hilt. The screen
+    // needs Android 14, and what was seen is kept per Android build, so nothing recorded before
+    // would ever be shown: null (and never created) below
+    @Inject
+    lateinit var seenCapabilitiesTracker: Lazy<SeenCapabilitiesTracker>
+    private val seenCapabilities: SeenCapabilitiesTracker? by lazy {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            seenCapabilitiesTracker.get()
+        } else {
+            null
+        }
+    }
 
     // Get a reference to the Job from the Flow so we can stop it from UI events
     private var locationFlow: Job? = null
@@ -199,9 +211,6 @@ class ForegroundOnlyLocationService : LifecycleService() {
 
         // An independent time source for the Galileo OSNMA time check, if the build flavor has one
         OsnmaTimeSources.install(applicationContext, osnmaRepository)
-        // Fork only: what the phone delivers, for the GNSS capabilities screen
-        // Own preferences file, not backed up (see KnownIssuesStore.PREFS_FILE)
-        SeenCapabilitiesTracker.init(KnownIssuesStore.preferences(this))
 
         csvFileLogger = CsvFileLogger(applicationContext)
         jsonFileLogger = JsonFileLogger(applicationContext)
@@ -451,7 +460,10 @@ class ForegroundOnlyLocationService : LifecycleService() {
         observeSensorFlow()
         observeOsnmaFlow()
         egnosRepository.start()
-        if (SatelliteUtils.isGnssAntennaInfoSupported(getSystemService(Context.LOCATION_SERVICE) as LocationManager)) {
+        // Whatever GnssCapabilities.hasAntennaInfo() says, like the measurements and navigation
+        // messages: some phones don't declare what they deliver, and Android can report the
+        // capabilities only after GNSS started
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             observeAntennaFlow()
         }
     }
@@ -515,8 +527,8 @@ class ForegroundOnlyLocationService : LifecycleService() {
                 // when it's created while the service is running in the background
                 currentSatellites = it.toSatelliteGroup()
                 gpxFixContext.onSatellites(it)
-                // Fork only: the signals tracked, for the GNSS capabilities screen
-                SeenCapabilitiesTracker.onSatellites(it)
+                // The signals tracked and used in the fix, for the GNSS capabilities screen
+                seenCapabilities?.onSatellites(it)
 
                 // Show location in notification
                 notificationManager.notify(
@@ -546,7 +558,7 @@ class ForegroundOnlyLocationService : LifecycleService() {
             .onEach {
                 //Log.d(TAG, "Service NMEA: $it")
                 gpxFixContext.onNmea(it.message)
-                SeenCapabilitiesTracker.onNmea()
+                seenCapabilities?.onNmea()
                 GlobalScope.launch(Dispatchers.IO) {
                     if (writeNmeaToAndroidMonitor(app, prefs)) {
                         writeNmeaToAndroidStudio(
@@ -579,7 +591,7 @@ class ForegroundOnlyLocationService : LifecycleService() {
                 osnmaRepository.onNavigationMessage(it)
                 // Fork only: counts SBAS messages from the phone for the EGNOS card
                 egnosRepository.onNavigationMessage(it)
-                SeenCapabilitiesTracker.onNavigationMessage(it)
+                seenCapabilities?.onNavigationMessage(it.type)
                 GlobalScope.launch(Dispatchers.IO) {
                     if (writeNavMessageToLogcat(app, prefs)) {
                         writeNavMessageToAndroidStudio(it)
@@ -606,8 +618,8 @@ class ForegroundOnlyLocationService : LifecycleService() {
                 //Log.d(TAG, "Service measurement: $it")
                 // The receiver clock helps OSNMA time the Galileo pages
                 osnmaRepository.onMeasurements(it)
-                // Fork only: carrier phase, AGC etc., for the GNSS capabilities screen
-                SeenCapabilitiesTracker.onMeasurements(it)
+                // Carrier phase, AGC etc., for the GNSS capabilities screen
+                seenCapabilities?.onMeasurements(it)
                 GlobalScope.launch(Dispatchers.IO) {
                     if (writeMeasurementToLogcat(app, prefs)) {
                         for (m in it.measurements) {
@@ -705,7 +717,7 @@ class ForegroundOnlyLocationService : LifecycleService() {
             .onEach {
                 //Log.d(TAG, "Service antennas: $it")
                 // For the GNSS capabilities screen (on the main thread, like the other flows)
-                SeenCapabilitiesTracker.onAntennas(
+                seenCapabilities?.onAntennas(
                     it.size,
                     it.map { info -> CarrierFreqUtils.getCarrierFrequencyLabel(info) }
                         .filter { band -> band != CarrierFreqUtils.CF_UNKNOWN && band != CarrierFreqUtils.CF_UNSUPPORTED }

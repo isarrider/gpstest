@@ -148,8 +148,8 @@ class MainActivity : AppCompatActivity(), NavigationDrawerCallbacks,
     // see KnownIssuesActivity.onStart); done at the end of the next onResume()
     private var reopenKnownIssues = false
 
-    // Fork only: which screen KnownIssuesActivity shows when reopened (EXTRA_SCREEN), as it also
-    // shows the GNSS capabilities
+    // Which screen KnownIssuesActivity shows when reopened (EXTRA_SCREEN): Known issues, or the
+    // GNSS capabilities, which it shows too
     private var reopenScreen: String? = null
     private var progressBar: ProgressBar? = null
     private var isServiceBound = false
@@ -559,7 +559,7 @@ class MainActivity : AppCompatActivity(), NavigationDrawerCallbacks,
         KnownIssuesActivity.gnssHost = WeakReference(this)
         startActivity(
             Intent(this, KnownIssuesActivity::class.java).apply {
-                // Fork only: the same activity shows the GNSS capabilities
+                // The same activity shows the GNSS capabilities
                 if (screen != null) putExtra(KnownIssuesActivity.EXTRA_SCREEN, screen)
             }
         )

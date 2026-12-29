@@ -18,6 +18,7 @@ package com.android.gpstest.ui.knownissues
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
 import android.view.Menu
 import android.view.MenuItem
@@ -29,6 +30,7 @@ import com.android.gpstest.Application
 import com.android.gpstest.Application.Companion.prefs
 import com.android.gpstest.ForegroundOnlyLocationService
 import com.android.gpstest.R
+import com.android.gpstest.library.capabilities.SeenCapabilitiesTracker
 import com.android.gpstest.library.data.KnownIssuesStore
 import com.android.gpstest.library.data.OsnmaRepository
 import com.android.gpstest.library.util.LibUIUtils
@@ -39,6 +41,7 @@ import com.android.gpstest.ui.MainActivity
 import com.android.gpstest.ui.Preferences
 import com.android.gpstest.ui.theme.AppTheme
 import com.android.gpstest.util.WindowInsetsUtils
+import dagger.Lazy
 import dagger.hilt.android.AndroidEntryPoint
 import java.lang.ref.WeakReference
 import javax.inject.Inject
@@ -61,6 +64,10 @@ class KnownIssuesActivity : AppCompatActivity() {
     @Inject
     lateinit var osnmaRepository: OsnmaRepository
 
+    /** What the phone delivered, only needed (and created) for the GNSS capabilities screen */
+    @Inject
+    lateinit var seenCapabilities: Lazy<SeenCapabilitiesTracker>
+
     /** The theme this screen was created with */
     private var dark = false
 
@@ -76,27 +83,36 @@ class KnownIssuesActivity : AppCompatActivity() {
 
         LibUIUtils.resetActivityTitle(this)
         setContentView(R.layout.activity_known_issues)
-        // Fork only: this activity also shows the GNSS capabilities (EXTRA_SCREEN), so that
-        // screen keeps GNSS running and comes back after the app was ended in the same way
-        capabilities = intent.getStringExtra(EXTRA_SCREEN) == SCREEN_CAPABILITIES
+        // This activity also shows the GNSS capabilities (EXTRA_SCREEN), so that screen keeps
+        // GNSS running and comes back after the app was ended in the same way
+        // The capabilities screen needs Android 14 (API 34, GnssCapabilities.getGnssSignalTypes());
+        // the Help list only offers it from there on
+        capabilities = intent.getStringExtra(EXTRA_SCREEN) == SCREEN_CAPABILITIES &&
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE
         if (capabilities) title = getString(R.string.navdrawer_item_capabilities)
 
         val toolbar: Toolbar = findViewById(R.id.toolbar)
         setSupportActionBar(toolbar)
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
 
+        // Created before the composition (reads its preferences). null: this is the Known issues
+        // screen, or Android is too old
+        val seen = if (capabilities) seenCapabilities.get() else null
+
         val content: ComposeView = findViewById(R.id.known_issues_content)
         content.setContent {
             AppTheme(darkTheme = dark) {
-                if (capabilities) {
-                    CapabilitiesScreen(onOpenKnownIssues = {
-                        // Same activity, other screen; this one closes, so back leads to the
-                        // main screen as before
-                        startActivity(
-                            Intent(this, KnownIssuesActivity::class.java)
-                        )
-                        finish()
-                    })
+                if (seen != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                    CapabilitiesScreen(
+                        seen.state,
+                        onClear = { seen.clear() },
+                        onOpenKnownIssues = {
+                            // Same activity, other screen; this one closes, so back leads to the
+                            // main screen as before
+                            startActivity(Intent(this, KnownIssuesActivity::class.java))
+                            finish()
+                        }
+                    )
                 } else {
                     KnownIssuesScreen(
                         osnmaRepository.state,
@@ -148,7 +164,7 @@ class KnownIssuesActivity : AppCompatActivity() {
         // KEY_GNSS_STOPPED_ON_LEAVE) and opens this screen again on top (reopenRequested)
         val host = liveGnssHost()
         if (host == null) {
-            // Fork only: reopen the same screen (Known issues or capabilities)
+            // Reopen the same screen (Known issues or capabilities)
             reopenScreen = intent.getStringExtra(EXTRA_SCREEN)
             reopenRequested = true
             startActivity(Intent(this, MainActivity::class.java))
@@ -172,7 +188,7 @@ class KnownIssuesActivity : AppCompatActivity() {
         host is Activity && (host.isDestroyed || host.isFinishing)
     }
 
-    // Fork only: whether this shows the GNSS capabilities (EXTRA_SCREEN), set in onCreate
+    // Whether this shows the GNSS capabilities (EXTRA_SCREEN), set in onCreate
     private var capabilities = false
 
     /** The GNSS capabilities screen has a share button in the toolbar */
@@ -182,12 +198,16 @@ class KnownIssuesActivity : AppCompatActivity() {
     }
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
-        if (item.itemId == R.id.capabilities_share) {
+        if (item.itemId == R.id.capabilities_share &&
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE
+        ) {
             // The whole screen as plain text, to share or copy (Android's share sheet has Copy)
             val send = Intent(Intent.ACTION_SEND).apply {
                 type = "text/plain"
                 putExtra(Intent.EXTRA_SUBJECT, getString(R.string.navdrawer_item_capabilities))
-                putExtra(Intent.EXTRA_TEXT, capabilitiesShareText(this@KnownIssuesActivity))
+                putExtra(Intent.EXTRA_TEXT, capabilitiesShareText(
+                    this@KnownIssuesActivity, seenCapabilities.get().state.value
+                ))
             }
             startActivity(Intent.createChooser(send, getString(R.string.capabilities_share)))
             return true
@@ -211,12 +231,12 @@ class KnownIssuesActivity : AppCompatActivity() {
 
     companion object {
         /**
-         * Fork only: which screen to show: [SCREEN_CAPABILITIES], or the Known Android issues
+         * Which screen to show: [SCREEN_CAPABILITIES], or the Known Android issues
          * (missing or any other value)
          */
         const val EXTRA_SCREEN = "com.android.gpstest.KNOWN_ISSUES_SCREEN"
 
-        /** Fork only: the GNSS capabilities screen (CapabilitiesScreen) */
+        /** The GNSS capabilities screen (CapabilitiesScreen) */
         const val SCREEN_CAPABILITIES = "capabilities"
 
         /**
