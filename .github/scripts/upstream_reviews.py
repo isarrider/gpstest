@@ -155,6 +155,9 @@ def print_pr(number):
     print(pr["html_url"])
     print_checks(pr["head"]["sha"])
 
+    print("\n## Description")
+    print(block(pr.get("body") or "(none)"))
+
     print("\n## Reviews")
     for r in paged(f"repos/{UPSTREAM}/pulls/{number}/reviews?per_page=100"):
         if new_enough(r.get("submitted_at")) and (r.get("body") or "").strip():
