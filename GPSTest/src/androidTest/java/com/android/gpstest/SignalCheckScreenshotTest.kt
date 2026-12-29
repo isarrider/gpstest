@@ -48,8 +48,12 @@ import com.android.gpstest.library.model.SbasType
 import com.android.gpstest.library.orbit.OrbitCheckState
 import com.android.gpstest.library.orbit.OrbitSystem
 import com.android.gpstest.library.orbit.PositionCheckState
+import com.android.gpstest.library.osnma.OsnmaEngine
+import com.android.gpstest.library.osnma.OsnmaOptimizationStats
+import com.android.gpstest.library.osnma.SatelliteAuthStatus
 import com.android.gpstest.ui.signalcheck.SignalCheckCard
 import com.android.gpstest.ui.signalcheck.SignalCheckContent
+import com.android.gpstest.ui.status.RepairsCard
 import com.android.gpstest.ui.theme.AppTheme
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -140,6 +144,27 @@ class SignalCheckScreenshotTest {
     fun screenServices() = inBothThemes("screen2") {
         Screen(services.copy(warnings = listOf(warning)), 6)
     }
+
+    /** Two satellites that could only be verified thanks to repaired words, and nothing yet */
+    @Test
+    fun repairs() = inBothThemes("repairs") {
+        Column(modifier = Modifier.padding(vertical = 40.dp)) {
+            val status = OsnmaEngine(null).status()
+            RepairsCard(
+                status.copy(
+                    satellites = listOf(satellite(7), satellite(29)),
+                    repairs = OsnmaOptimizationStats(rsWordsRecovered = 12, dsmHeadersInferred = 5)
+                )
+            )
+            RepairsCard(status)
+        }
+    }
+
+    private fun satellite(svn: Int) = SatelliteAuthStatus(
+        svn = svn, transmitsOsnma = true, cedAuthBits = 40, cedAuthGst = null, cedCurrent = true,
+        cedRepaired = true, timingAuthBits = 0, timingAuthGst = null, tagsOk = 1, tagsFailed = 0,
+        lastFailureGst = null, lastPageGst = null
+    )
 
     @Composable
     private fun Screen(services: GalileoServicesState, first: Int) = SignalCheckContent(
