@@ -134,7 +134,7 @@ class Cn0HistoryTest {
 
     @Test
     fun allReturnsEverySignalWithItsIdentity() {
-        val history = Cn0History(windowMillis = 10_000)
+        val history = history(windowMillis = 10_000)
         history.add(listOf(signal(svid = 6, cn0 = 40f), signal(svid = 6, cn0 = 33f, frequencyHz = 1176.45e6)), 1_000)
         history.add(listOf(signal(svid = 6, cn0 = 41f)), 2_000)
         val all = history.all().sortedByDescending { it.carrierFrequencyHz }
@@ -148,7 +148,7 @@ class Cn0HistoryTest {
 
     @Test
     fun allKeepsSignalsNoLongerInViewUntilTheyLeaveTheWindow() {
-        val history = Cn0History(windowMillis = 10_000)
+        val history = history(windowMillis = 10_000)
         history.add(listOf(signal(svid = 6)), 1_000)
         history.add(listOf(signal(svid = 7)), 5_000)
         assertEquals(setOf(6, 7), history.all().map { it.svid }.toSet())
