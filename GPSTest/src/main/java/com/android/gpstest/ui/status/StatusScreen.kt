@@ -81,6 +81,7 @@ import com.android.gpstest.library.model.SatelliteMetadata
 import com.android.gpstest.library.model.SatelliteStatus
 import com.android.gpstest.library.model.SbasType
 import com.android.gpstest.library.orbit.OrbitCheckState
+import com.android.gpstest.library.orbit.PositionCheckState
 import com.android.gpstest.library.osnma.OsnmaMark
 import com.android.gpstest.library.ui.SignalInfoViewModel
 import com.android.gpstest.library.util.CarrierFreqUtils
@@ -100,6 +101,7 @@ fun StatusScreen(
     phoneSbasState: StateFlow<PhoneSbasStats>,
     galileoServicesState: StateFlow<GalileoServicesState>,
     orbitCheckState: StateFlow<OrbitCheckState>,
+    positionCheckState: StateFlow<PositionCheckState>,
     closeDetails: Flow<Unit> = emptyFlow()
 ) {
     //
@@ -126,6 +128,7 @@ fun StatusScreen(
     val phoneSbas: PhoneSbasStats by phoneSbasState.collectAsState()
     val galileoServices: GalileoServicesState by galileoServicesState.collectAsState()
     val orbitCheck: OrbitCheckState by orbitCheckState.collectAsState()
+    val positionCheck: PositionCheckState by positionCheckState.collectAsState()
     // Layout chosen in the sort dialog: the classic table (one row per signal) or the grouped list
     val classicList: Boolean by preferenceState(R.string.pref_key_classic_status_list) { p, key ->
         p.getBoolean(key, app.resources.getBoolean(R.bool.classic_status_list_default))
@@ -186,6 +189,9 @@ fun StatusScreen(
             }
             item(key = "osnma") {
                 OsnmaCard(osnma, orbitCheck)
+            }
+            item(key = "position_check") {
+                PositionCheckCard(positionCheck, osnma)
             }
             item(key = "galileo_services") {
                 GalileoServicesCard(galileoServices, osnma.enabled, location)

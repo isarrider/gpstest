@@ -916,6 +916,26 @@ class OsnmaEngine(
             )
         )
 
+    /**
+     * The ephemeris, clock and status data (ADKD 0, 549 bits) of the satellites whose current
+     * data is authenticated, by satellite number. Empty after an alert or while Galileo says not
+     * to use OSNMA.
+     */
+    fun authenticatedCed(): Map<Int, ByteArray> {
+        val now = latestGst ?: return emptyMap()
+        if (alertReceived || lastHeader?.nmaStatus == NmaStatus.DONT_USE) return emptyMap()
+        return satellites.mapNotNull { (svn, s) ->
+            val ced = s.ced ?: return@mapNotNull null
+            val latest = navData.cedAndStatus(svn, now.subframe()) ?: return@mapNotNull null
+            if (ced.bits < SatelliteAuthStatus.MIN_AUTH_BITS ||
+                !ced.data.contentEquals(latest.bits)
+            ) {
+                return@mapNotNull null
+            }
+            svn to ced.data.copyOf()
+        }.toMap()
+    }
+
     fun status(): OsnmaStatus {
         val now = latestGst
         val current = currentKey()

@@ -248,6 +248,11 @@ class OsnmaRepository @Inject constructor(
     @Volatile
     var trustedTimeSource: TrustedTimeSource? = null
 
+    /** Orbit and clock data of the satellites authenticated now (see OsnmaEngine) */
+    @Volatile
+    var authenticatedCed: Map<Int, ByteArray> = emptyMap()
+        private set
+
     /** Gets every valid Galileo page with its certain time, on the OSNMA thread */
     fun interface PageListener {
         /** Page of satellite [svid] starting at [gst] */
@@ -643,6 +648,7 @@ class OsnmaRepository @Inject constructor(
         if (!force && now - lastPublishMillis < PUBLISH_INTERVAL_MILLIS) return
         lastPublishMillis = now
         val status = engine?.status()
+        authenticatedCed = engine?.authenticatedCed().orEmpty()
         checkKnownIssues(status)
         _galileoServices.value = servicesTracker.state(now)
         _state.value = OsnmaUiState(

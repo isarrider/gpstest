@@ -183,7 +183,7 @@ class ForegroundOnlyLocationService : LifecycleService() {
     @Inject
     lateinit var egnosRepository: EgnosRepository
 
-    // Checks of the orbit data (fork only), injected via Hilt
+    // Checks of the orbit data and the position (fork only), injected via Hilt
     @Inject
     lateinit var signalCheckRepository: SignalCheckRepository
 
@@ -533,6 +533,7 @@ class ForegroundOnlyLocationService : LifecycleService() {
             .onEach {
                 //Log.d(TAG, "Service location: ${it.toNotificationTitle()}")
                 currentLocation = it
+                signalCheckRepository.onLocation(it)
 
                 gpxTrackRecorder.onLocation(it, gpxFixContext.snapshot())
 
@@ -660,6 +661,7 @@ class ForegroundOnlyLocationService : LifecycleService() {
                 //Log.d(TAG, "Service measurement: $it")
                 // The receiver clock helps OSNMA time the Galileo pages
                 osnmaRepository.onMeasurements(it)
+                signalCheckRepository.onMeasurements(it)
                 // Carrier phase, AGC etc., for the GNSS capabilities screen
                 seenCapabilities?.onMeasurements(it)
                 GlobalScope.launch(Dispatchers.IO) {

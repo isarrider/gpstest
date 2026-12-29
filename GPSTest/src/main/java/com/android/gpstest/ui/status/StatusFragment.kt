@@ -78,6 +78,7 @@ class StatusFragment : Fragment() {
                         phoneSbasState = egnosRepository.phoneSbas,
                         galileoServicesState = osnmaRepository.galileoServices,
                         orbitCheckState = signalCheckRepository.orbits,
+                        positionCheckState = signalCheckRepository.position,
                         closeDetails = closeDetails
                     )
                 }

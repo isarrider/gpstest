@@ -1181,4 +1181,28 @@
     <string name="orbit_check_none">None in %1$d updates (at most %2$.1f m)</string>
     <string name="orbit_check_jump">%1$d, last one %2$s by %3$d m</string>
     <string name="orbit_check_waiting">Waiting for new data to compare</string>
+
+    <!-- Position check card -->
+    <string name="poscheck_title">Position check</string>
+    <string name="poscheck_chip_matches">Matches</string>
+    <string name="poscheck_chip_differs">Differs</string>
+    <string name="poscheck_chip_inconclusive">Not clear</string>
+    <string name="poscheck_chip_waiting">Waiting</string>
+    <string name="poscheck_summary_distance">%1$.0f m apart</string>
+    <string name="poscheck_summary_satellites">%1$d of %2$d satellites</string>
+    <string name="poscheck_label_verified">Verified</string>
+    <string name="poscheck_label_used">Measured now</string>
+    <string name="poscheck_label_distance">Distance</string>
+    <string name="poscheck_label_height">Height difference</string>
+    <string name="poscheck_label_accuracy">Expected error</string>
+    <string name="poscheck_label_note">Note</string>
+    <string name="poscheck_none">None</string>
+    <string name="poscheck_meters">%1$.0f m</string>
+    <string name="poscheck_meters_signed">%1$+.0f m</string>
+    <string name="poscheck_accuracy_value">about %1$.0f m</string>
+    <string name="poscheck_hint_satellites">At least four Galileo satellites must be verified by OSNMA and measured at the same time.</string>
+    <string name="poscheck_hint_no_fix">The phone has no position to compare with yet.</string>
+    <string name="poscheck_hint_inconclusive">The satellites stand too close together in the sky, or their distances don\'t fit together.</string>
+    <string name="poscheck_hint_differs">The phone\'s position doesn\'t fit the verified satellites. Forged signals are one possible reason, reflected signals between buildings another.</string>
+    <string name="poscheck_explanation">Calculates a position only from Galileo satellites whose orbit data is verified by OSNMA, and compares it with the phone\'s. OSNMA verifies the data, not the measured distances, so this is a strong hint but no proof.</string>
 </resources>
