@@ -27,6 +27,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -84,14 +85,18 @@ import com.android.gpstest.library.util.CarrierFreqUtils
 import com.android.gpstest.library.util.MathUtils
 import com.android.gpstest.library.util.PreferenceUtils
 import com.android.gpstest.library.util.PreferenceUtils.gnssFilter
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.emptyFlow
 
+/** @param closeDetails closes the open signal details of the grouped list with every value */
 @Composable
 fun StatusScreen(
     viewModel: SignalInfoViewModel,
     osnmaState: StateFlow<OsnmaUiState>,
     egnosState: StateFlow<EgnosUiState>,
-    phoneSbasState: StateFlow<PhoneSbasStats>
+    phoneSbasState: StateFlow<PhoneSbasStats>,
+    closeDetails: Flow<Unit> = emptyFlow()
 ) {
     //
     // Observe LiveData from ViewModel
@@ -99,8 +104,10 @@ fun StatusScreen(
     val location: Location by viewModel.location.observeAsState(Location("default"))
     val ttff: String by viewModel.ttff.observeAsState("")
     val firstFixElapsedMillis: Long? by viewModel.firstFixElapsedMillis.observeAsState(null)
-    // Changes of the C/N0 history, so open charts in the grouped list redraw on every update
-    val cn0HistoryVersion: Long by viewModel.cn0HistoryVersion.observeAsState(0L)
+    // Changes of the C/N0 history, so open charts in the grouped list redraw on every update. Not
+    // read here (no "by"), only by the open signal details: it changes every second, which would
+    // recompose the whole screen
+    val cn0HistoryVersion: State<Long> = viewModel.cn0HistoryVersion.observeAsState(0L)
     val altitudeMsl: Double by viewModel.altitudeMsl.observeAsState(Double.NaN)
     val dop: DilutionOfPrecision by viewModel.dop.observeAsState(DilutionOfPrecision(Double.NaN,Double.NaN,Double.NaN))
     val satelliteMetadata: SatelliteMetadata by viewModel.filteredSatelliteMetadata.observeAsState(
@@ -125,16 +132,17 @@ fun StatusScreen(
         p.getString(key, null)
     }
 
+    // Only for the grouped list; the classic table doesn't need them
     val sortOrder = GroupedSortOrder.fromIndex(groupedSortIndex)
     val gnssOrder = remember(savedGnssOrder) { parseGnssOrder(savedGnssOrder) }
-    val gnssGroups = remember(gnssStatuses, sortOrder, gnssOrder) {
+    val gnssGroups = if (classicList) emptyList() else remember(gnssStatuses, sortOrder, gnssOrder) {
         groupSatellites(gnssStatuses, true, sortOrder, gnssOrder)
     }
-    val sbasGroups = remember(sbasStatuses, sortOrder) {
+    val sbasGroups = if (classicList) emptyList() else remember(sbasStatuses, sortOrder) {
         groupSatellites(sbasStatuses, false, sortOrder)
     }
     val osnmaMarks = osnma.status?.takeIf { osnma.enabled }?.marks() ?: emptyMap()
-    val groupedListState = rememberGroupedListState()
+    val groupedListState = rememberGroupedListState(closeDetails)
     // SBAS corrections by PRN mask slot, shown in the satellite details: from EDAS while it's
     // live, else decoded from the phone's own SBAS messages (the GEO PhoneSbasDecoder.chooseSource
     // picks, as on the SBAS card), else from EDAS if it's turned on
@@ -157,52 +165,55 @@ fun StatusScreen(
 
     // A lazy column, so that the group headers of the grouped list can stay at the top while
     // scrolling
-    LazyColumn(modifier = Modifier.fillMaxSize()) {
-        item(key = "location") {
-            LocationCard(
-                location,
-                ttff,
-                altitudeMsl,
-                dop,
-                satelliteMetadata,
-                fixState,
-                firstFixElapsedMillis)
-        }
-        item(key = "osnma") {
-            OsnmaCard(osnma)
-        }
-        item(key = "egnos") {
-            // All SBAS signals, not just the filtered ones, so the card doesn't depend on the filter
-            SbasCard(egnos, allStatuses.filter { it.gnssType == GnssType.SBAS }, phoneSbas)
-        }
-        if (gnssFilter(app, prefs).isNotEmpty()) {
-            item(key = "filter") {
-                Filter(allStatuses.size, satelliteMetadata) { PreferenceUtils.clearGnssFilter(app, prefs) }
+    BoxWithConstraints {
+        val listWidth = maxWidth
+        LazyColumn(modifier = Modifier.fillMaxSize()) {
+            item(key = "location") {
+                LocationCard(
+                    location,
+                    ttff,
+                    altitudeMsl,
+                    dop,
+                    satelliteMetadata,
+                    fixState,
+                    firstFixElapsedMillis)
             }
-        }
-        if (classicList) {
-            item(key = "classic") {
-                Column {
-                    GnssStatusCard(gnssStatuses, osnmaMarks)
-                    SbasStatusCard(sbasStatuses)
+            item(key = "osnma") {
+                OsnmaCard(osnma)
+            }
+            item(key = "egnos") {
+                // All SBAS signals, not just the filtered ones, so the card doesn't depend on the filter
+                SbasCard(egnos, allStatuses.filter { it.gnssType == GnssType.SBAS }, phoneSbas)
+            }
+            if (gnssFilter(app, prefs).isNotEmpty()) {
+                item(key = "filter") {
+                    Filter(allStatuses.size, satelliteMetadata) { PreferenceUtils.clearGnssFilter(app, prefs) }
                 }
             }
-        } else {
-            // SBAS appears where the user put it in the order of the GNSS filter dialog
-            val (beforeSbas, afterSbas) = splitAroundSbas(gnssGroups, gnssOrder)
-            val history = viewModel.cn0History
-            groupedStatusItems(
-                beforeSbas, gnssGroups.isEmpty(), osnmaMarks, history, groupedListState,
-                egnosCorrections, cn0HistoryVersion
-            )
-            groupedStatusItems(
-                sbasGroups, false, emptyMap(), history, groupedListState, egnosCorrections,
-                cn0HistoryVersion
-            )
-            groupedStatusItems(
-                afterSbas, false, osnmaMarks, history, groupedListState, egnosCorrections,
-                cn0HistoryVersion
-            )
+            if (classicList) {
+                item(key = "classic") {
+                    Column {
+                        GnssStatusCard(gnssStatuses, osnmaMarks)
+                        SbasStatusCard(sbasStatuses)
+                    }
+                }
+            } else {
+                // SBAS appears where the user put it in the order of the GNSS filter dialog
+                val (beforeSbas, afterSbas) = splitAroundSbas(gnssGroups, gnssOrder)
+                val history = viewModel.cn0History
+                groupedStatusItems(
+                    beforeSbas, gnssGroups.isEmpty(), osnmaMarks, history, groupedListState,
+                    egnosCorrections, cn0HistoryVersion, listWidth
+                )
+                groupedStatusItems(
+                    sbasGroups, false, emptyMap(), history, groupedListState, egnosCorrections,
+                    cn0HistoryVersion, listWidth
+                )
+                groupedStatusItems(
+                    afterSbas, false, osnmaMarks, history, groupedListState, egnosCorrections,
+                    cn0HistoryVersion, listWidth
+                )
+            }
         }
     }
 }

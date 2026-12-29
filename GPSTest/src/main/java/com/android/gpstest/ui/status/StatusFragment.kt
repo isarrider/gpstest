@@ -37,8 +37,9 @@ import com.android.gpstest.library.ui.SignalInfoViewModel
 import com.android.gpstest.library.util.PreferenceUtil.darkTheme
 import com.android.gpstest.ui.theme.AppTheme
 import com.android.gpstest.util.UIUtils.isStatusLayoutNew
-import com.android.gpstest.util.UIUtils.showStatusSortDialog
+import com.android.gpstest.util.UIUtils.setStatusLayoutSeen
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.flow.MutableSharedFlow
 import javax.inject.Inject
 
 @AndroidEntryPoint
@@ -49,6 +50,9 @@ class StatusFragment : Fragment() {
 
     @Inject
     lateinit var egnosRepository: EgnosRepository
+
+    /** Closes the open signal details of the grouped list */
+    private val closeDetails = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?,
@@ -67,7 +71,8 @@ class StatusFragment : Fragment() {
                         viewModel = viewModel,
                         osnmaState = osnmaRepository.state,
                         egnosState = egnosRepository.state,
-                        phoneSbasState = egnosRepository.phoneSbas
+                        phoneSbasState = egnosRepository.phoneSbas,
+                        closeDetails = closeDetails
                     )
                 }
             }
@@ -78,7 +83,7 @@ class StatusFragment : Fragment() {
         super.onHiddenChanged(hidden)
         if (hidden) {
             // The user switched to another screen - close the signal details
-            StatusDetails.closeAll()
+            closeDetails.tryEmit(Unit)
         }
     }
 
@@ -105,8 +110,13 @@ class StatusFragment : Fragment() {
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         val id = item.itemId
         if (id == R.id.sort_sats) {
-            // Layout and sort order in one dialog; afterwards the dot on the icon goes away
-            showStatusSortDialog(requireActivity()) { requireActivity().invalidateOptionsMenu() }
+            // Layout and sort order in one dialog. Not twice, e.g. after two quick taps
+            if (childFragmentManager.findFragmentByTag(StatusSortDialog.TAG) == null) {
+                StatusSortDialog().showNow(childFragmentManager, StatusSortDialog.TAG)
+            }
+            // The dot on the icon goes away
+            setStatusLayoutSeen()
+            requireActivity().invalidateOptionsMenu()
         }
         return false
     }

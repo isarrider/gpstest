@@ -19,7 +19,7 @@ import com.android.gpstest.library.model.SatelliteStatus
 import com.android.gpstest.library.util.CarrierFreqUtils
 import com.android.gpstest.library.util.MathUtils
 import com.android.gpstest.ui.status.GroupedSatellite
-import com.android.gpstest.ui.status.SatelliteGroup
+import com.android.gpstest.ui.status.ConstellationGroup
 import java.util.Locale
 
 /** Turns a signal into its band label, e.g. "L1", "E5a" or "B2a" */
@@ -59,7 +59,7 @@ class SignalTable(val columns: List<SignalColumn>, val rows: List<SignalTableRow
  * satellite reports the same band twice, the stronger signal is used.
  */
 fun signalTable(
-    group: SatelliteGroup,
+    group: ConstellationGroup,
     labeler: SignalLabeler = ::defaultSignalLabel,
     knownColumns: List<SignalColumn> = emptyList()
 ): SignalTable {
@@ -94,7 +94,7 @@ class SeenBands {
     private val frequencyByLabel = LinkedHashMap<String, Double>()
 
     /** Adds the bands of [group] and returns all bands seen so far, highest frequency first */
-    fun update(group: SatelliteGroup, labeler: SignalLabeler = ::defaultSignalLabel): List<SignalColumn> {
+    fun update(group: ConstellationGroup, labeler: SignalLabeler = ::defaultSignalLabel): List<SignalColumn> {
         signalTable(group, labeler).columns.forEach { column ->
             frequencyByLabel[column.label] =
                 maxOf(frequencyByLabel[column.label] ?: column.frequencyHz, column.frequencyHz)
@@ -118,7 +118,7 @@ data class SignalSummary(
 )
 
 fun signalSummary(
-    groups: List<SatelliteGroup>,
+    groups: List<ConstellationGroup>,
     labeler: SignalLabeler = ::defaultSignalLabel
 ): SignalSummary {
     val satellites = groups.flatMap { it.satellites }
@@ -139,7 +139,7 @@ fun signalSummary(
  * entry while Galileo's E5a is its own.
  */
 fun averageCn0ByBand(
-    groups: List<SatelliteGroup>,
+    groups: List<ConstellationGroup>,
     labeler: SignalLabeler = ::defaultSignalLabel
 ): List<Pair<String, Float>> {
     val byLabel = LinkedHashMap<String, MutableList<SatelliteStatus>>()

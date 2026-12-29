@@ -74,13 +74,12 @@ import com.android.gpstest.ui.status.Filter
 import com.android.gpstest.ui.status.Flag
 import com.android.gpstest.ui.status.GroupedSatellite
 import com.android.gpstest.ui.status.GroupedSortOrder
-import com.android.gpstest.ui.status.SatelliteGroup
+import com.android.gpstest.ui.status.ConstellationGroup
 import com.android.gpstest.ui.status.cn0Color
 import com.android.gpstest.ui.status.groupName
 import com.android.gpstest.ui.status.groupSatellites
 import com.android.gpstest.ui.status.parseGnssOrder
 import com.android.gpstest.ui.status.preferenceState
-import com.android.gpstest.ui.status.satelliteId
 import com.android.gpstest.ui.status.splitAroundSbas
 import java.util.Locale
 
@@ -304,7 +303,7 @@ private fun ToggleOption(text: String, description: String, selected: Boolean, o
 }
 
 @Composable
-private fun GroupCard(group: SatelliteGroup, tableView: Boolean) {
+private fun GroupCard(group: ConstellationGroup, tableView: Boolean) {
     val name = groupName(group)
     // One fixed slot per band seen in this constellation, so bars and columns don't jump
     val seenBands = remember(group.key) { SeenBands() }
@@ -327,7 +326,7 @@ private fun GroupCard(group: SatelliteGroup, tableView: Boolean) {
 }
 
 @Composable
-private fun GroupHeader(group: SatelliteGroup, name: String) {
+private fun GroupHeader(group: ConstellationGroup, name: String) {
     val averageCn0 = group.averageCn0
     val summary = if (averageCn0 != null) {
         stringResource(
@@ -494,7 +493,7 @@ private fun SatelliteBars(row: SignalTableRow, columns: List<SignalColumn>, grou
             }
         }
         Text(
-            text = satelliteId(satellite),
+            text = satellite.id,
             fontSize = 10.sp,
             fontWeight = if (satellite.usedInFix) FontWeight.Bold else FontWeight.Normal,
             maxLines = 1,
@@ -540,7 +539,7 @@ private fun BandTable(table: SignalTable, name: String) {
                     .clearAndSetSemantics { contentDescription = description }
             ) {
                 Text(
-                    text = satelliteId(row.satellite),
+                    text = row.satellite.id,
                     fontSize = 12.sp,
                     fontWeight = if (row.satellite.usedInFix) FontWeight.Bold else FontWeight.Normal,
                     modifier = Modifier.width(ID_COLUMN_WIDTH)
