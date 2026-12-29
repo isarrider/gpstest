@@ -1216,13 +1216,30 @@
     <string name="osnma_repairs_section">Repaired reception</string>
     <string name="osnma_repairs_chip">%1$d repaired</string>
     <string name="osnma_repairs_chip_none">Nothing yet</string>
+    <plurals name="repair_comparison_gained">
+        <item quantity="one">+%1$d satellite</item>
+        <item quantity="other">+%1$d satellites</item>
+    </plurals>
+    <string name="repair_comparison_faster">%1$s faster</string>
+    <string name="repair_comparison_same">No difference</string>
+    <string name="repair_comparison_waiting">No result yet</string>
+    <string name="repair_comparison_with">With repair</string>
+    <string name="repair_comparison_without">Without repair</string>
+    <plurals name="repair_comparison_verified">
+        <item quantity="one">%1$d satellite verified</item>
+        <item quantity="other">%1$d satellites verified</item>
+    </plurals>
+    <string name="repair_comparison_only">Only with repair</string>
+    <string name="repair_comparison_first">First satellite after</string>
+    <!-- E.g. "1:42 with, 5:10 without repair" -->
+    <string name="repair_comparison_first_value">%1$s with, %2$s without repair</string>
+    <string name="repair_comparison_never">not yet</string>
+    <string name="repair_comparison_explanation">The app checks the same signals twice, once with and once without repair. The app itself always uses the result with repair. With the built-in or a stored key and good reception, there\'s often no difference.</string>
     <string name="osnma_repairs_since_start">Repaired since the start</string>
-    <string name="osnma_repairs_verified_none">No satellite right now</string>
     <string name="osnma_repairs_label_words">Orbit data words</string>
     <string name="osnma_repairs_label_blocks">Root key parts</string>
     <string name="osnma_repairs_label_keys">TESLA keys</string>
     <string name="osnma_repairs_label_padding">Root keys without their last part</string>
-    <string name="osnma_repairs_label_verified">Verified only thanks to this</string>
     <string name="osnma_repairs_credit">These repairs were written by Harvester57 for GPSTest (pull requests 906 and 907) and are already included in this fork.</string>
     <string name="osnma_repairs_explanation">When Galileo pages are missing, the app makes up for some of them: it calculates lost orbit data words from the error correction data (Reed-Solomon), uses root key parts whose number was lost, and completes keys by trying all possible values. All of it is still verified as usual.</string>
 
@@ -1259,10 +1276,40 @@
     <string name="signal_check_title">Signal check</string>
     <string name="signal_check_details">Details ›</string>
     <string name="signal_check_technical">Technical details</string>
-    <string name="signal_check_section_genuine">Is the signal genuine?</string>
-    <string name="signal_check_section_corrected">Is it corrected?</string>
-    <string name="signal_check_section_services">What else does Galileo send?</string>
-    <string name="signal_check_section_reception">How good is the reception?</string>
+    <string name="signal_check_verdict_problem">Problem found</string>
+    <string name="signal_check_verdict_emergency">Emergency warning received</string>
+    <string name="signal_check_verdict_ok">No problem found</string>
+    <string name="signal_check_verdict_checking">Not verified yet</string>
+    <string name="signal_check_verdict_limited">Only a few checks possible</string>
+    <!-- Below "No problem found" -->
+    <plurals name="signal_check_verified">
+        <item quantity="one">%1$d Galileo satellite verified</item>
+        <item quantity="other">%1$d Galileo satellites verified</item>
+    </plurals>
+    <string name="signal_check_verdict_position">%1$s, position matches</string>
+    <string name="signal_check_verdict_checking_text">No problem so far. The first satellite usually takes a few minutes.</string>
+    <string name="signal_check_verdict_off_text">Galileo OSNMA is turned off in Settings.</string>
+    <string name="signal_check_verdict_limited_text">The phone hasn\'t delivered any Galileo pages yet. Most checks need them.</string>
+    <!-- A check and its result, e.g. "Position: Differs by 2986 m" -->
+    <string name="signal_check_line">%1$s: %2$s</string>
+    <string name="signal_check_row_genuine">Genuine</string>
+    <string name="signal_check_row_position_time">Position and time</string>
+    <string name="signal_check_row_reception">Reception</string>
+    <string name="signal_check_row_correction">Correction</string>
+    <string name="signal_check_row_warnings">Emergency warnings</string>
+    <string name="signal_check_row_needs_pages">Needs Galileo pages</string>
+    <string name="signal_check_row_no_sbas">No correction satellite in view</string>
+    <string name="signal_check_row_clock">clock %1$s</string>
+    <string name="signal_check_row_pages">%1$d%% of the Galileo pages</string>
+    <string name="signal_check_row_pages_early">Counting the Galileo pages</string>
+    <plurals name="signal_check_row_gained">
+        <item quantity="one">repair adds %1$d satellite</item>
+        <item quantity="other">repair adds %1$d satellites</item>
+    </plurals>
+    <string name="signal_check_level_problem">Problem</string>
+    <string name="signal_check_level_attention">Worth a look</string>
+    <string name="signal_check_level_good">Good</string>
+    <string name="signal_check_level_neutral">No result</string>
     <string name="signal_check_osnma_off">Galileo OSNMA is turned off in Settings. It reads the Galileo pages, so most checks need it. Tap to open Settings.</string>
     <string name="signal_check_line_osnma">Genuine (OSNMA)</string>
     <string name="signal_check_line_position">Position</string>

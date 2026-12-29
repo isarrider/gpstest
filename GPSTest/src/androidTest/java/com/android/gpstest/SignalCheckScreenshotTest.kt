@@ -24,7 +24,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -48,11 +48,21 @@ import com.android.gpstest.library.model.SbasType
 import com.android.gpstest.library.orbit.OrbitCheckState
 import com.android.gpstest.library.orbit.OrbitSystem
 import com.android.gpstest.library.orbit.PositionCheckState
+import com.android.gpstest.library.osnma.Gst
+import com.android.gpstest.library.osnma.HashFunction
+import com.android.gpstest.library.osnma.MacFunction
 import com.android.gpstest.library.osnma.OsnmaEngine
 import com.android.gpstest.library.osnma.OsnmaOptimizationStats
+import com.android.gpstest.library.osnma.OsnmaStatistics
+import com.android.gpstest.library.osnma.RepairComparisonState
 import com.android.gpstest.library.osnma.SatelliteAuthStatus
+import com.android.gpstest.library.osnma.TeslaChain
+import com.android.gpstest.library.osnma.TeslaKeyInfo
+import com.android.gpstest.library.signalcheck.SignalCheckSection
 import com.android.gpstest.ui.signalcheck.SignalCheckCard
-import com.android.gpstest.ui.signalcheck.SignalCheckContent
+import com.android.gpstest.ui.signalcheck.SignalCheckDetails
+import com.android.gpstest.ui.signalcheck.SignalCheckOverviewContent
+import com.android.gpstest.ui.signalcheck.SignalCheckStates
 import com.android.gpstest.ui.status.RepairsCard
 import com.android.gpstest.ui.theme.AppTheme
 import org.junit.Test
@@ -137,26 +147,49 @@ class SignalCheckScreenshotTest {
         }
     }
 
+    /** The overview on a normal day, and with everything that can go wrong */
     @Test
-    fun screenTop() = inBothThemes("screen1") { Screen(services, 0) }
-
-    @Test
-    fun screenServices() = inBothThemes("screen2") {
-        Screen(services.copy(warnings = listOf(warning)), 6)
+    fun overview() = inBothThemes("overview") {
+        SignalCheckOverviewContent(states(verified, services, matching), {}) {}
     }
 
-    /** Two satellites that could only be verified thanks to repaired words, and nothing yet */
+    @Test
+    fun overviewProblem() = inBothThemes("overview-problem") {
+        SignalCheckOverviewContent(
+            states(verified, services.copy(warnings = listOf(warning)), differing), {}
+        ) {}
+    }
+
+    @Test
+    fun detailsReception() = inBothThemes("details-reception") {
+        SignalCheckDetails(
+            SignalCheckSection.RECEPTION, states(verified, services, matching)
+        ) {}
+    }
+
+    @Test
+    fun detailsPositionAndTime() = inBothThemes("details-position-time") {
+        SignalCheckDetails(
+            SignalCheckSection.POSITION_TIME, states(verified, services, matching)
+        ) {}
+    }
+
+    @Test
+    fun detailsWarnings() = inBothThemes("details-warnings") {
+        SignalCheckDetails(
+            SignalCheckSection.WARNINGS,
+            states(verified, services.copy(warnings = listOf(warning)), matching)
+        ) {}
+    }
+
+    /** Gain, faster, no difference, and nothing yet */
     @Test
     fun repairs() = inBothThemes("repairs") {
-        Column(modifier = Modifier.padding(vertical = 40.dp)) {
-            val status = OsnmaEngine(null).status()
-            RepairsCard(
-                status.copy(
-                    satellites = listOf(satellite(7), satellite(29)),
-                    repairs = OsnmaOptimizationStats(rsWordsRecovered = 12, dsmHeadersInferred = 5)
-                )
-            )
-            RepairsCard(status)
+        LazyColumn(modifier = Modifier.padding(vertical = 40.dp)) {
+            item { RepairsCard(verified.status, verified.repairComparison) }
+            item {
+                RepairsCard(null, RepairComparisonState(listOf(7, 29), listOf(7, 29), 102, 310))
+            }
         }
     }
 
@@ -166,10 +199,32 @@ class SignalCheckScreenshotTest {
         lastFailureGst = null, lastPageGst = null
     )
 
-    @Composable
-    private fun Screen(services: GalileoServicesState, first: Int) = SignalCheckContent(
-        osnma, services, orbits, matching, somewhere, sbas, EgnosUiState(), PhoneSbasStats(),
-        onOpenSettings = {}, listState = LazyListState(first)
+    private val differing =
+        PositionCheckState(PositionCheckState.Result.DIFFERS, listOf(7, 27, 29, 36), 2_986.0)
+
+    /** OSNMA with four verified satellites, two of them only thanks to the repair */
+    private val verified: OsnmaUiState by lazy {
+        val gst = Gst(1426, 226_000)
+        val status = OsnmaEngine(null).status()
+        osnma.copy(
+            status = status.copy(
+                gst = gst,
+                teslaKey = TeslaKeyInfo(
+                    TeslaChain(1, HashFunction.SHA_256, MacFunction.HMAC_SHA_256, 16, 40, 27, 0L),
+                    gst
+                ),
+                statistics = OsnmaStatistics(osnmaPages = 589),
+                satellites = listOf(7, 27, 29, 36).map { satellite(it) },
+                repairs = OsnmaOptimizationStats(rsWordsRecovered = 12, dsmHeadersInferred = 5)
+            ),
+            repairComparison = RepairComparisonState(listOf(7, 27, 29, 36), listOf(7, 27), 102, 318)
+        )
+    }
+
+    private fun states(
+        osnma: OsnmaUiState, services: GalileoServicesState, position: PositionCheckState
+    ) = SignalCheckStates(
+        osnma, services, orbits, position, somewhere, sbas, EgnosUiState(), PhoneSbasStats()
     )
 
     private fun inBothThemes(name: String, content: @Composable () -> Unit) {
