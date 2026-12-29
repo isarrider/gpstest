@@ -131,7 +131,13 @@ jobs:
             --jq '[.[] | select(.tag_name | startswith("build-")) | .tag_name] | first // empty')
           {
             if [ -n "$previous" ] && git rev-parse -q --verify "refs/tags/$previous" > /dev/null; then
-              echo "Changes since ${previous/build-/build }:"
+              # Highlights written by hand come first, if they're new since that build. The app
+              # shows only the first lines starting with "- ", so these instead of commit titles
+              if ! git diff --quiet "refs/tags/$previous" "$GITHUB_SHA" -- .github/release-highlights.md; then
+                cat .github/release-highlights.md
+                echo
+              fi
+              echo "All changes since ${previous/build-/build }:"
               echo
               git log --no-merges -n 50 --format='- %s' "$previous..$GITHUB_SHA"
             else
