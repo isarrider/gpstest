@@ -40,7 +40,7 @@ class PrScreenshots {
     private val location = Location("sample").apply {
         latitude = 30.0
         longitude = -40.0
-        time = 1_798_560_000_000
+        time = System.currentTimeMillis()
         altitude = 61.2
         speed = 0.1f
         accuracy = 3.2f

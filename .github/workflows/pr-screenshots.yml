@@ -68,7 +68,10 @@ jobs:
           working-directory: app
           script: |
             adb wait-for-device
+            adb shell settings put global hide_error_dialogs 1
             adb shell settings put secure immersive_mode_confirmations confirmed
+            sleep 60
+            adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS
             ./gradlew connectedOsmdroidDebugAndroidTest -x lint -Pandroid.testInstrumentationRunnerArguments.class=com.android.gpstest.PrScreenshots; EXIT_CODE=$?; adb pull /sdcard/Download/gpstest-screenshots ../screenshots || true; killall -INT crashpad_handler || true; exit $EXIT_CODE
           arch: x86_64
           profile: Nexus 6
