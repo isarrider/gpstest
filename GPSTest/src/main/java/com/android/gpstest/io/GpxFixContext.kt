@@ -97,8 +97,19 @@ data class GpxFixContext(
             .toList()
     }
 
-    /** True if signals from more than one band are used */
-    val dualFrequency: Boolean by lazy { bandsUsed.size > 1 }
+    /**
+     * True if at least one satellite is used on two frequencies, e.g. L1 and L5. By the frequency,
+     * not by the names in [bandsUsed]: L1, L1C and E1 are three names for 1575.42 MHz, so a fix
+     * from GPS L1 and Galileo E1 isn't dual-frequency. The GLONASS channels of a band are less than
+     * [SAME_BAND_HZ] apart.
+     */
+    val dualFrequency: Boolean by lazy {
+        usedSignals.filter { it.hasCarrierFrequency }
+            .groupBy { Triple(it.gnssType, it.sbasType, it.svid) }.values
+            .any { signals ->
+                signals.maxOf { it.carrierFrequencyHz } - signals.minOf { it.carrierFrequencyHz } > SAME_BAND_HZ
+            }
+    }
 
     /** Most common SBAS system among the used SBAS satellites, if any */
     val sbasSystem: SbasType? by lazy {
@@ -107,6 +118,9 @@ data class GpxFixContext(
     }
 
     companion object {
+        /** Signals of a satellite closer than this are in the same band. E5a and E5b are 31 MHz apart */
+        private const val SAME_BAND_HZ = 20e6
+
         val EMPTY = GpxFixContext(emptyList(), null, null, null, null, null)
     }
 }
