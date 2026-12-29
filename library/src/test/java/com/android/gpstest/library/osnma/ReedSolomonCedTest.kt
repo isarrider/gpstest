@@ -649,6 +649,9 @@ class ReedSolomonCedTest {
         assertEquals(0, fullRs.engine.statistics.tagsFailed)
         assertTrue(fullRs.engine.status().satellites.first { it.svn == 34 }.cedAuthenticated)
         assertFalse(fullBase.engine.status().satellites.first { it.svn == 34 }.cedAuthenticated)
+        // The card names the satellite verified thanks to the repair, and only then
+        assertTrue(fullRs.engine.status().satellites.first { it.svn == 34 }.cedRepaired)
+        assertFalse(fullBase.engine.status().satellites.any { it.cedRepaired })
         assertTrue(fullRs.engine.statistics.tagsOkAdkd0 > fullBase.engine.statistics.tagsOkAdkd0)
 
         // 2) Targeted erasure: drop ALL WT 1-4 CED words on SVID 32 (leaving WT 5 and WT 17-20)

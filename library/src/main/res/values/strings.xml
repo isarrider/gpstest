@@ -1117,4 +1117,12 @@
     <string name="fork_update_newest">You have the newest build (build %1$d)</string>
     <string name="fork_update_failed">Couldn\'t check for new builds. Check your connection and try again.</string>
     <string name="fork_update_no_browser">No browser found to download the build</string>
+
+    <!-- Repaired reception in the OSNMA card -->
+    <string name="osnma_repairs_section">Repaired reception</string>
+    <string name="osnma_repairs_label_words">Data words</string>
+    <string name="osnma_repairs_label_blocks">Root key parts</string>
+    <string name="osnma_repairs_label_keys">TESLA keys</string>
+    <string name="osnma_repairs_label_verified">Thanks to this</string>
+    <string name="osnma_repairs_explanation">Missing pages made up for: orbit data words calculated from the error correction data, root key parts whose number was missing, and keys completed by trying all possible values. All of it is still verified as usual.</string>
 </resources>

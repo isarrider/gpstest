@@ -598,7 +598,13 @@ internal class DsmAssembler {
 }
 
 /** Navigation data authenticated by one of the ADKDs, assembled for a given subframe */
-internal class NavData(val bits: ByteArray, val lengthBits: Int, val maxAge: Int)
+internal class NavData(
+    val bits: ByteArray,
+    val lengthBits: Int,
+    val maxAge: Int,
+    /** At least one word was calculated from the error correction data, not received */
+    val repaired: Boolean = false
+)
 
 /**
  * Stores the I/NAV words received from each satellite, by subframe, so that the navigation data
@@ -606,12 +612,12 @@ internal class NavData(val bits: ByteArray, val lengthBits: Int, val maxAge: Int
  */
 internal class NavDataStore(private val depthSubframes: Int = 30) {
 
-    private class Entry(val subframe: Gst, val word: ByteArray)
+    private class Entry(val subframe: Gst, val word: ByteArray, val repaired: Boolean)
 
     // svn -> word type -> receptions, oldest first
     private val words = HashMap<Int, HashMap<Int, ArrayDeque<Entry>>>()
 
-    fun feed(svn: Int, gstSubframe: Gst, word: ByteArray) {
+    fun feed(svn: Int, gstSubframe: Gst, word: ByteArray, repaired: Boolean = false) {
         val type = Bits.readInt(word, 0, 6)
         if (type !in STORED_TYPES) return
         val list = words.getOrPut(svn) { HashMap() }.getOrPut(type) { ArrayDeque() }
@@ -619,7 +625,7 @@ internal class NavDataStore(private val depthSubframes: Int = 30) {
         if (last != null && last.subframe == gstSubframe) {
             list.removeLast()
         }
-        list.addLast(Entry(gstSubframe, word.copyOf()))
+        list.addLast(Entry(gstSubframe, word.copyOf(), repaired))
         val oldest = gstSubframe.addSubframes(-depthSubframes)
         while (list.isNotEmpty() && list.first().subframe < oldest) list.removeFirst()
     }
@@ -635,12 +641,14 @@ internal class NavDataStore(private val depthSubframes: Int = 30) {
     ): NavData? {
         val out = ByteArray((lengthBits + 7) / 8)
         var maxAge = 0
+        var repaired = false
         for (p in parts) {
             val e = latest(svn, p.type, subframe) ?: return null
             Bits.copy(e.word, p.from, out, p.to, p.length)
             maxAge = maxOf(maxAge, subframe.subframesSince(e.subframe))
+            repaired = repaired || e.repaired
         }
-        return NavData(out, lengthBits, maxAge)
+        return NavData(out, lengthBits, maxAge, repaired)
     }
 
     private class Part(val type: Int, val from: Int, val to: Int, val length: Int)

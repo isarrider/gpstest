@@ -171,7 +171,13 @@ class OsnmaEngine internal constructor(
     private val optStats = OsnmaOptimizationStats()
 
     /** Verified tag bits for one version of a satellite's data, and who sent the tags */
-    private class AuthRecord(val data: ByteArray, var bits: Int, var lastGst: Gst) {
+    private class AuthRecord(
+        val data: ByteArray,
+        var bits: Int,
+        var lastGst: Gst,
+        /** Could be verified this early only because missing words were repaired */
+        val repaired: Boolean
+    ) {
         val by = sortedSetOf<Int>()
     }
 
@@ -286,7 +292,7 @@ class OsnmaEngine internal constructor(
         navData.feed(svn, gst.subframe(), page.word)
         if (config.reedSolomonRecovery) {
             for ((_, recoveredWord) in rsCed.feed(svn, gst, page.word)) {
-                navData.feed(svn, gst.subframe(), recoveredWord)
+                navData.feed(svn, gst.subframe(), recoveredWord, repaired = true)
                 optStats.rsWordsRecovered++
             }
         }
@@ -1289,7 +1295,7 @@ class OsnmaEngine internal constructor(
                     rec.by += prna
                     if (gstTag > rec.lastGst) rec.lastGst = gstTag
                 } else {
-                    val fresh = AuthRecord(nav.bits, tagLength, gstTag).also { it.by += prna }
+                    val fresh = AuthRecord(nav.bits, tagLength, gstTag, nav.repaired).also { it.by += prna }
                     if (isTiming) sat.timing = fresh else sat.ced = fresh
                 }
             }
@@ -1351,6 +1357,7 @@ class OsnmaEngine internal constructor(
                 cedCurrent = s.ced != null && latestCed != null &&
                     s.ced!!.data.contentEquals(latestCed.bits),
                 cedAuthenticatedBy = s.ced?.by?.toList().orEmpty(),
+                cedRepaired = s.ced?.repaired == true,
                 timingAuthBits = s.timing?.bits ?: 0,
                 timingAuthGst = s.timing?.lastGst,
                 tagsOk = s.tagsOk,
@@ -1380,7 +1387,8 @@ class OsnmaEngine internal constructor(
             pages = now?.let { pageStore.view(it) },
             satellites = sats,
             events = events.toList(),
-            statistics = statistics
+            statistics = statistics,
+            repairs = optStats.copy()
         )
     }
 
@@ -1471,7 +1479,8 @@ data class OsnmaStatistics(
     }
 }
 
-internal data class OsnmaOptimizationStats(
+/** How often missing pages could be made up for; see [OsnmaConfig] for the methods */
+data class OsnmaOptimizationStats(
     var teslaKeysSearched: Int = 0,
     var dsmHeadersInferred: Int = 0,
     var krootVerifiedWithoutPadding: Int = 0,
@@ -1522,6 +1531,8 @@ data class SatelliteAuthStatus(
     val cedAuthenticatedBy: List<Int> = emptyList(),
     /** The authenticated CED is the one the satellite is currently broadcasting */
     val cedCurrent: Boolean,
+    /** The authenticated data contained words repaired by error correction */
+    val cedRepaired: Boolean = false,
     val timingAuthBits: Int,
     val timingAuthGst: Gst?,
     val tagsOk: Int,
@@ -1572,7 +1583,9 @@ data class OsnmaStatus(
     val pages: SubframePageView? = null,
     val satellites: List<SatelliteAuthStatus>,
     val events: List<OsnmaEvent>,
-    val statistics: OsnmaStatistics
+    val statistics: OsnmaStatistics,
+    /** What was made up for although pages were missing */
+    val repairs: OsnmaOptimizationStats = OsnmaOptimizationStats()
 ) {
     val authenticatedSatellites: List<SatelliteAuthStatus>
         get() = satellites.filter { it.cedAuthenticated }
