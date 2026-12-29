@@ -48,6 +48,8 @@ import com.android.gpstest.library.osnma.OsnmaEstimator
 import com.android.gpstest.library.osnma.OsnmaEvent
 import com.android.gpstest.library.osnma.OsnmaPublicKey
 import com.android.gpstest.library.osnma.OsnmaStatus
+import com.android.gpstest.library.osnma.RepairComparison
+import com.android.gpstest.library.osnma.RepairComparisonState
 import com.android.gpstest.library.osnma.StoredTeslaKey
 import com.android.gpstest.library.osnma.TimeSync
 import com.android.gpstest.library.util.PreferenceUtils
@@ -124,7 +126,9 @@ data class OsnmaUiState(
     /** What this session found out about the [KnownIssue]s */
     val knownIssueResults: Map<KnownIssue, IssueResult> = emptyMap(),
     /** What all sessions on this Android build (and earlier ones) found out about them */
-    val knownIssuesHistory: KnownIssuesHistory = KnownIssuesHistory()
+    val knownIssuesHistory: KnownIssuesHistory = KnownIssuesHistory(),
+    /** What the repair of missing pages changes, or null before the first page */
+    val repairComparison: RepairComparisonState? = null
 ) {
     /**
      * Pages arrive, but too many are missing to complete the OSNMA subframes, or they stopped.
@@ -235,6 +239,9 @@ class OsnmaRepository @Inject constructor(
 
     // Only accessed from the executor thread
     private var engine: OsnmaEngine? = null
+    // The same without the repair of missing pages, to show what it brings. Always runs along: only
+    // from the same first page on is the comparison fair
+    private var comparison: RepairComparison? = null
     private val timeTracker = InavTimeTracker()
     private val assembler = InavPageAssembler()
     private val layout = InavLayoutDetector()
@@ -534,6 +541,14 @@ class OsnmaRepository @Inject constructor(
                 checkCrc = !trustPlatformParity,
                 timeCertain = timeTracker.lastTimeCertain
             )
+            comparison?.feedPage(
+                svid,
+                gst,
+                page,
+                checkCrc = !trustPlatformParity,
+                timeCertain = timeTracker.lastTimeCertain,
+                timeSync = e.timeSync
+            )
             saveDsm(e, force = false)
             // The page time must be certain: the parts of a message are in consecutive pages
             if (timeTracker.lastTimeCertain) {
@@ -631,14 +646,21 @@ class OsnmaRepository @Inject constructor(
     private fun newEngine(): OsnmaEngine {
         val keys = OsnmaKeyStore.publicKeys(context, prefs)
         engineKeys = keys.map { it.fingerprint() }.toSet()
+        val merkleRoot = OsnmaKeyStore.merkleRoot(context, prefs)
+        val storedKey = OsnmaKeyStore.teslaKey(context, prefs)
+        val storedDsm = OsnmaKeyStore.dsm(context, prefs)
+        val timeSync = TimeSync.forOffset(clockOffsetSeconds)
+        comparison = RepairComparison(
+            merkleRoot, keys, timeSync, storedKey, storedDsm, GalileoKeys.builtInKroots()
+        )
         return OsnmaEngine(
-            merkleRoot = OsnmaKeyStore.merkleRoot(context, prefs),
+            merkleRoot = merkleRoot,
             initialKeys = keys,
             listener = listener,
-            storedKey = OsnmaKeyStore.teslaKey(context, prefs),
-            storedDsm = OsnmaKeyStore.dsm(context, prefs),
+            storedKey = storedKey,
+            storedDsm = storedDsm,
             builtInKroots = GalileoKeys.builtInKroots(),
-            timeSync = TimeSync.forOffset(clockOffsetSeconds)
+            timeSync = timeSync
         )
     }
 
@@ -657,6 +679,8 @@ class OsnmaRepository @Inject constructor(
         } else {
             e.setMerkleRoot(root)
             keys.forEach { e.addPublicKey(it) }
+            comparison?.setMerkleRoot(root)
+            keys.forEach { comparison?.addPublicKey(it) }
             engineKeys = fingerprints
         }
     }
@@ -667,6 +691,7 @@ class OsnmaRepository @Inject constructor(
     private fun resetEngine() {
         engine?.let { saveDsm(it, force = true) }
         engine = null
+        comparison = null
         estimator.reset()
         servicesTracker.onGap()
         otherChecks.reset()
@@ -730,7 +755,8 @@ class OsnmaRepository @Inject constructor(
             lastVerifiedKroot = lastVerifiedKroot,
             estimate = estimator.update(status, status?.statistics?.subframeCompleteness),
             knownIssueResults = knownIssueResults,
-            knownIssuesHistory = knownIssuesHistory
+            knownIssuesHistory = knownIssuesHistory,
+            repairComparison = status?.let { comparison?.state(it) }
         )
     }
 

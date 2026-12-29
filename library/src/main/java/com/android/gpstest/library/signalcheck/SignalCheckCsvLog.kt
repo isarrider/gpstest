@@ -23,6 +23,7 @@ import com.android.gpstest.library.orbit.PositionCheckState
 import com.android.gpstest.library.osnma.IssueResult
 import com.android.gpstest.library.osnma.KnownIssue
 import com.android.gpstest.library.osnma.OsnmaOptimizationStats
+import com.android.gpstest.library.osnma.RepairComparisonState
 import java.util.Locale
 
 /** Everything the log records contain */
@@ -33,6 +34,8 @@ class SignalCheckData(
     val repairs: OsnmaOptimizationStats?,
     /** Satellites verified thanks to repaired words */
     val repairedSatellites: List<Int>,
+    /** Results with and without the repair, or null if there are none yet */
+    val comparison: RepairComparisonState?,
     val verifiedUtcMillis: Long?,
     val phoneClockOffsetMillis: Long?,
     val issues: Map<KnownIssue, IssueResult>
@@ -118,6 +121,12 @@ class SignalCheckCsvLog {
                 names(data.repairedSatellites)
             )
         }
+        data.comparison?.let {
+            records += row(
+                "REPAIR_COMPARISON", utcMillis, names(it.withRepair), names(it.withoutRepair),
+                it.firstWithSeconds, it.firstWithoutSeconds
+            )
+        }
         if (data.verifiedUtcMillis != null) {
             records += row(
                 "VERIFIED_TIME", utcMillis, data.verifiedUtcMillis, data.phoneClockOffsetMillis
@@ -156,6 +165,8 @@ class SignalCheckCsvLog {
                 "JumpsOrbitAndClockMeters",
             "OSNMA_REPAIRS,UnixTimeMillis,Words,RootKeyParts,TeslaKeys,RootKeysWithoutPadding," +
                 "BytesDropped,VerifiedThanksTo",
+            "REPAIR_COMPARISON,UnixTimeMillis,VerifiedWithRepair,VerifiedWithoutRepair," +
+                "FirstWithRepairSeconds,FirstWithoutRepairSeconds",
             "VERIFIED_TIME,UnixTimeMillis,UtcMillis,PhoneClockAheadMillis",
             "KNOWN_ISSUE,UnixTimeMillis,Issue,State,Checked,Found"
         )
