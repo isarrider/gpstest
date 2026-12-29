@@ -228,8 +228,14 @@ private fun VerdictCard(
                 modifier = Modifier.size(28.dp)
             )
             Column(modifier = Modifier.padding(start = 12.dp)) {
-                Text(stringResource(title), fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                Text(verdictText(verdict, lines, states), fontSize = 14.sp)
+                // Set here, as the default makes text a bit transparent: too little contrast on red
+                Text(
+                    stringResource(title),
+                    color = Color.White,
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(verdictText(verdict, lines, states), color = Color.White, fontSize = 14.sp)
             }
         }
     }
