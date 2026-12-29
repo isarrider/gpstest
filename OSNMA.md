@@ -466,9 +466,9 @@ A second section covers the messages of GPS, BeiDou and GLONASS, which the [orbi
 
 | Issue | Detected when | Ruled out after | Seen on |
 | --- | --- | --- | --- |
-| Not reported yet: Missing data marked as correct | 3 or more GPS or BeiDou messages are marked "parity passed" but contain `0x0BADC0DE` in place of a word | 300 messages | Pixel 8 Pro: 151 of 665 BeiDou and 12 of 440 GPS messages |
-| Not reported yet: GPS words with bits turned over | 3 or more messages pass the parity check only after undoing a change of the phone (see the [three formats](GALILEO-SERVICES.md#orbit-data-check)). The documentation doesn't say which form is right | 10 messages | Pixel 8 Pro, Pixel 11 Pro |
-| Not reported yet: GPS message IDs out of range | 3 or more IDs of subframes 4 and 5 are outside of 1 to 25 | 10 IDs | Pixel 10 Pro XL: 439 of 760. All 760 IDs are the first 6 data bits after the two bits of the data ID in word 3 (the satellite ID, e.g. 57 for page 6 of subframe 4), also when the word arrives inverted: then the ID is 63 minus it |
+| [601265741](https://issuetracker.google.com/issues/601265741) Missing data marked as correct | 3 or more GPS or BeiDou messages are marked "parity passed" but contain `0x0BADC0DE` in place of a word | 300 messages | Pixel 8 Pro: 151 of 665 BeiDou and 12 of 440 GPS messages |
+| [601492757](https://issuetracker.google.com/issues/601492757) GPS words with bits turned over | 3 or more messages pass the parity check only after undoing a change of the phone (see the [three formats](GALILEO-SERVICES.md#orbit-data-check)). The documentation doesn't say which form is right | 10 messages | Pixel 8 Pro, Pixel 11 Pro |
+| [601492758](https://issuetracker.google.com/issues/601492758) GPS message IDs out of range | 3 or more IDs of subframes 4 and 5 are outside of 1 to 25 | 10 IDs | Pixel 10 Pro XL: 439 of 760. All 760 IDs are the first 6 data bits after the two bits of the data ID in word 3 (the satellite ID, e.g. 57 for page 6 of subframe 4), also when the word arrives inverted: then the ID is 63 minus it |
 | [583449761](https://issuetracker.google.com/issues/583449761) (reported for Galileo) Messages delivered twice | 3 or more messages are the same as the satellite's previous one | 300 messages | Pixel 11 Pro: GPS 47 of 370, BeiDou 44 of 353, GLONASS 476 of 1,344 |
 
 Until there's enough data an issue shows "Not checked yet". The layout issues need pages in the
