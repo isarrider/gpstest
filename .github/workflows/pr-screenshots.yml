@@ -18,14 +18,14 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { set: fork-signal-check, ref: integrate/2026-12-29 }
-          - { set: pr890-by-satellite, ref: feature/status-layout-toggle }
-          - { set: pr892-before, ref: upstream-master-for-screenshots }
-          - { set: pr892-tsff, ref: feature/tsff-pr }
-          - { set: pr894-known-issues, ref: feature/known-android-issues }
-          - { set: pr899-capabilities, ref: feature/gnss-capabilities-pr }
-          - { set: pr900-before, ref: upstream-master-for-screenshots, api: 36 }
-          - { set: pr900-settings-gap, ref: fix/settings-top-gap-pr, api: 36 }
+          - { set: fork-signal-check, ref: feature/signal-check-overview }
+          # - { set: pr890-by-satellite, ref: feature/status-layout-toggle }
+          # - { set: pr892-before, ref: upstream-master-for-screenshots }
+          # - { set: pr892-tsff, ref: feature/tsff-pr }
+          # - { set: pr894-known-issues, ref: feature/known-android-issues }
+          # - { set: pr899-capabilities, ref: feature/gnss-capabilities-pr }
+          # - { set: pr900-before, ref: upstream-master-for-screenshots, api: 36 }
+          # - { set: pr900-settings-gap, ref: fix/settings-top-gap-pr, api: 36 }
     steps:
       - name: Checkout the tests
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
