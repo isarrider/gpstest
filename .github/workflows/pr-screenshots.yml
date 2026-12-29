@@ -1,0 +1,115 @@
+# Fork only: draws the screens of the open upstream pull requests on an emulator, in the light and
+# dark theme, with made-up data, and stores the pictures as lossless WebP in the branch
+# "screenshots", so they can be linked in the descriptions. The tests in shots/ are only copied
+# into a checkout of each PR's branch here; they aren't part of the PRs.
+name: PR screenshots
+
+on:
+  push:
+    branches: [ tools/pr-screenshots ]
+
+jobs:
+  draw:
+    name: Draw ${{ matrix.set }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { set: pr890-by-satellite, ref: feature/status-layout-toggle }
+          - { set: pr892-before, ref: upstream-master-for-screenshots }
+          - { set: pr892-tsff, ref: feature/tsff-pr }
+          - { set: pr894-known-issues, ref: feature/known-android-issues }
+          - { set: pr899-capabilities, ref: feature/gnss-capabilities-pr }
+          - { set: pr900-before, ref: upstream-master-for-screenshots }
+          - { set: pr900-settings-gap, ref: fix/settings-top-gap-pr }
+    steps:
+      - name: Checkout the tests
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: tools
+      - name: Checkout the app
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ matrix.ref }}
+          path: app
+      - name: Copy the tests into the app
+        run: |
+          cp tools/shots/common/*.kt "tools/shots/${{ matrix.set }}/"*.kt app/GPSTest/src/androidTest/java/com/android/gpstest/
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Setup Java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          java-version: 17
+          distribution: 'temurin'
+      - name: Setup Gradle and cache
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          gradle-version: wrapper
+          cache-read-only: true
+          build-root-directory: app
+      - name: Draw the screens
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 35
+          target: default
+          force-avd-creation: false
+          ram-size: 2048M
+          emulator-boot-timeout: 900
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-metrics
+          disable-animations: true
+          working-directory: app
+          script: |
+            adb wait-for-device
+            ./gradlew connectedOsmdroidDebugAndroidTest -x lint -Pandroid.testInstrumentationRunnerArguments.class=com.android.gpstest.PrScreenshots; EXIT_CODE=$?; adb pull /sdcard/Download/gpstest-screenshots ../screenshots || true; killall -INT crashpad_handler || true; exit $EXIT_CODE
+          arch: x86_64
+          profile: Nexus 6
+      - name: Convert to lossless WebP
+        if: always()
+        run: |
+          sudo apt-get update -q && sudo apt-get install -yq webp imagemagick
+          mkdir -p webp
+          for png in screenshots/*.png; do
+            # Cuts off the empty space around the content
+            convert "$png" -trim +repage trimmed.png
+            cwebp -quiet -lossless -z 9 trimmed.png -o "webp/$(basename "$png" .png).webp"
+          done
+          ls -la webp
+      - name: Keep the pictures
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: webp-${{ matrix.set }}
+          path: webp
+          if-no-files-found: ignore
+
+  publish:
+    name: Publish to the branch "screenshots"
+    needs: draw
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - name: Commit the pictures
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh run download "$GITHUB_RUN_ID" -R "$GITHUB_REPOSITORY" -p 'webp-*' -D new
+          url="https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git"
+          git clone -q --depth 1 --branch screenshots "$url" out || { git init -q -b screenshots out; git -C out remote add origin "$url"; }
+          find new -name '*.webp' -exec cp {} out/ \;
+          cd out
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet || git commit -qm "Screenshots of $GITHUB_SHA"
+          git push -q origin screenshots
