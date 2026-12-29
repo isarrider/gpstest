@@ -31,14 +31,17 @@ import com.android.gpstest.Application.Companion.prefs
 import com.android.gpstest.ForegroundOnlyLocationService
 import com.android.gpstest.R
 import com.android.gpstest.library.capabilities.SeenCapabilitiesTracker
+import com.android.gpstest.library.data.EgnosRepository
 import com.android.gpstest.library.data.KnownIssuesStore
 import com.android.gpstest.library.data.OsnmaRepository
+import com.android.gpstest.library.data.SignalCheckRepository
 import com.android.gpstest.library.util.LibUIUtils
 import com.android.gpstest.library.util.PreferenceUtil.darkTheme
 import com.android.gpstest.library.util.PreferenceUtil.runInBackground
 import com.android.gpstest.library.util.PreferenceUtils.isTrackingStarted
 import com.android.gpstest.ui.MainActivity
 import com.android.gpstest.ui.Preferences
+import com.android.gpstest.ui.signalcheck.SignalCheckScreen
 import com.android.gpstest.ui.theme.AppTheme
 import com.android.gpstest.util.WindowInsetsUtils
 import dagger.Lazy
@@ -68,6 +71,13 @@ class KnownIssuesActivity : AppCompatActivity() {
     @Inject
     lateinit var seenCapabilities: Lazy<SeenCapabilitiesTracker>
 
+    /** Only needed for the Signal check screen */
+    @Inject
+    lateinit var signalCheckRepository: Lazy<SignalCheckRepository>
+
+    @Inject
+    lateinit var egnosRepository: Lazy<EgnosRepository>
+
     /** The theme this screen was created with */
     private var dark = false
 
@@ -90,6 +100,8 @@ class KnownIssuesActivity : AppCompatActivity() {
         capabilities = intent.getStringExtra(EXTRA_SCREEN) == SCREEN_CAPABILITIES &&
                 Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE
         if (capabilities) title = getString(R.string.navdrawer_item_capabilities)
+        val signalCheck = intent.getStringExtra(EXTRA_SCREEN) == SCREEN_SIGNAL_CHECK
+        if (signalCheck) title = getString(R.string.signal_check_title)
 
         val toolbar: Toolbar = findViewById(R.id.toolbar)
         setSupportActionBar(toolbar)
@@ -112,6 +124,13 @@ class KnownIssuesActivity : AppCompatActivity() {
                             startActivity(Intent(this, KnownIssuesActivity::class.java))
                             finish()
                         }
+                    )
+                } else if (signalCheck) {
+                    SignalCheckScreen(
+                        osnmaRepository,
+                        signalCheckRepository.get(),
+                        egnosRepository.get(),
+                        onOpenSettings = { startActivity(Intent(this, Preferences::class.java)) }
                     )
                 } else {
                     KnownIssuesScreen(
@@ -231,13 +250,16 @@ class KnownIssuesActivity : AppCompatActivity() {
 
     companion object {
         /**
-         * Which screen to show: [SCREEN_CAPABILITIES], or the Known Android issues
+         * Which screen to show: [SCREEN_CAPABILITIES], [SCREEN_SIGNAL_CHECK], or the Known Android issues
          * (missing or any other value)
          */
         const val EXTRA_SCREEN = "com.android.gpstest.KNOWN_ISSUES_SCREEN"
 
         /** The GNSS capabilities screen (CapabilitiesScreen) */
         const val SCREEN_CAPABILITIES = "capabilities"
+
+        /** The Signal check screen (SignalCheckScreen) */
+        const val SCREEN_SIGNAL_CHECK = "signal_check"
 
         /**
          * Set by MainActivity just before it opens this screen, cleared when it resumes or is

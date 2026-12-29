@@ -1,0 +1,197 @@
+/*
+ * Copyright (C) 2026 The GPSTest contributors
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.android.gpstest.ui.signalcheck
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.Card
+import androidx.compose.material.MaterialTheme
+import androidx.compose.material.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.android.gpstest.R
+import com.android.gpstest.library.data.OsnmaUiState
+import com.android.gpstest.library.galservices.GalileoServicesState
+import com.android.gpstest.library.model.SatelliteStatus
+import com.android.gpstest.library.orbit.OrbitCheckState
+import com.android.gpstest.library.orbit.PositionCheckState
+import com.android.gpstest.library.orbit.PositionSolver
+import com.android.gpstest.library.osnma.OsnmaMainState
+import com.android.gpstest.library.signalcheck.SignalCheckLine
+import com.android.gpstest.library.signalcheck.SignalCheckLine.Level
+import com.android.gpstest.library.signalcheck.SignalCheckLine.Topic
+import com.android.gpstest.library.signalcheck.SignalCheckSummary
+import com.android.gpstest.ui.components.ChipColors
+import com.android.gpstest.ui.components.StatusChip
+import com.android.gpstest.ui.status.hazardName
+import com.android.gpstest.ui.status.osnmaShown
+import com.android.gpstest.ui.status.sbasSystemName
+
+/**
+ * The results of all signal checks in a few lines, on the Status screen. Problems come first.
+ * A tap opens the Signal check screen with the details.
+ *
+ * @param sbas the SBAS satellites the phone receives
+ */
+@Composable
+fun SignalCheckCard(
+    osnma: OsnmaUiState,
+    services: GalileoServicesState,
+    position: PositionCheckState,
+    orbits: OrbitCheckState,
+    sbas: List<SatelliteStatus>,
+    onOpen: () -> Unit
+) {
+    val shown = osnmaShown(osnma)
+    val lines = SignalCheckSummary.lines(
+        osnma = if (shown) osnma.cardState.main else null,
+        failedSatellites = osnma.status?.recentFailures()?.size ?: 0,
+        phoneClockOffsetMillis = osnma.phoneClockOffsetMillis,
+        services = services,
+        position = position,
+        orbits = orbits,
+        sbasInView = sbas.isNotEmpty(),
+        sbasUsed = sbas.any { it.usedInFix }
+    )
+    if (lines.isEmpty()) return
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(5.dp)
+            .clickable(role = Role.Button, onClick = onOpen),
+        elevation = 2.dp
+    ) {
+        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+            Row(
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = stringResource(R.string.signal_check_title),
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 13.sp
+                )
+                Text(
+                    text = stringResource(R.string.signal_check_details),
+                    fontSize = 13.sp,
+                    color = MaterialTheme.colors.onSurface.copy(alpha = 0.6f)
+                )
+            }
+            lines.forEach { line ->
+                Row(
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 4.dp)
+                ) {
+                    Text(text = label(line.topic, sbas), fontSize = 13.sp)
+                    StatusChip(
+                        value(line, osnma, services, position, orbits, sbas),
+                        when (line.level) {
+                            Level.PROBLEM -> ChipColors.Red
+                            Level.ATTENTION -> ChipColors.Amber
+                            Level.GOOD -> ChipColors.Green
+                            Level.NEUTRAL -> ChipColors.Gray
+                        }
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun label(topic: Topic, sbas: List<SatelliteStatus>): String = when (topic) {
+    Topic.OSNMA -> stringResource(R.string.signal_check_line_osnma)
+    Topic.POSITION -> stringResource(R.string.signal_check_line_position)
+    Topic.TIME -> stringResource(R.string.verified_time_label_phone)
+    Topic.ORBITS -> stringResource(R.string.orbit_check_section)
+    // The system the phone receives: EGNOS, WAAS, ...
+    Topic.SBAS -> stringResource(
+        R.string.signal_check_line_sbas,
+        stringResource(sbasSystemName((sbas.firstOrNull { it.usedInFix } ?: sbas.first()).sbasType))
+    )
+    Topic.WARNINGS -> stringResource(R.string.signal_check_line_warnings)
+    Topic.PAGES -> stringResource(R.string.signal_check_line_pages)
+}
+
+@Composable
+private fun value(
+    line: SignalCheckLine,
+    osnma: OsnmaUiState,
+    services: GalileoServicesState,
+    position: PositionCheckState,
+    orbits: OrbitCheckState,
+    sbas: List<SatelliteStatus>
+): String = when (line.topic) {
+    Topic.OSNMA -> {
+        val failed = osnma.status?.recentFailures()?.size ?: 0
+        when {
+            osnma.cardState.main == OsnmaMainState.ALERT -> stringResource(R.string.osnma_chip_alert)
+            osnma.cardState.main == OsnmaMainState.DONT_USE ->
+                stringResource(R.string.osnma_chip_dont_use)
+            failed > 0 -> stringResource(R.string.signal_check_osnma_failed, failed)
+            osnma.cardState.main == OsnmaMainState.TIME_NOT_VERIFIED ->
+                stringResource(R.string.osnma_chip_time)
+            osnma.cardState.main == OsnmaMainState.AUTHENTICATED -> stringResource(
+                R.string.signal_check_satellites, osnma.status?.authenticatedSatellites?.size ?: 0
+            )
+            osnma.cardState.main == OsnmaMainState.IN_PROGRESS ->
+                stringResource(R.string.osnma_chip_waiting)
+            else -> stringResource(R.string.osnma_chip_no_data)
+        }
+    }
+    Topic.POSITION -> {
+        val meters = position.distanceMeters ?: 0.0
+        when (position.result) {
+            PositionCheckState.Result.MATCHES ->
+                stringResource(R.string.signal_check_position_matches, meters)
+            PositionCheckState.Result.DIFFERS ->
+                stringResource(R.string.signal_check_position_differs, meters)
+            PositionCheckState.Result.TOO_FEW_SATELLITES -> stringResource(
+                R.string.poscheck_summary_satellites,
+                position.satellites.size,
+                PositionSolver.MIN_SATELLITES
+            )
+            PositionCheckState.Result.NO_PHONE_POSITION ->
+                stringResource(R.string.poscheck_chip_waiting)
+            PositionCheckState.Result.INCONCLUSIVE ->
+                stringResource(R.string.poscheck_chip_inconclusive)
+        }
+    }
+    Topic.TIME -> stringResource(
+        R.string.signal_check_time, (osnma.phoneClockOffsetMillis ?: 0) / 1000.0
+    )
+    Topic.ORBITS -> stringResource(R.string.signal_check_orbit_jumps, orbits.jumps.size)
+    Topic.SBAS -> stringResource(
+        if (sbas.any { it.usedInFix }) R.string.signal_check_sbas_used
+        else R.string.signal_check_sbas_in_view
+    )
+    Topic.WARNINGS -> services.activeWarnings.firstOrNull()?.let { hazardName(it.camf) }
+        ?: stringResource(R.string.signal_check_no_warnings)
+    Topic.PAGES -> stringResource(R.string.signal_check_percent, services.receptionPercent ?: 0)
+}

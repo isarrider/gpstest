@@ -1,0 +1,82 @@
+/*
+ * Copyright (C) 2026 The GPSTest contributors
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.android.gpstest.library.signalcheck
+
+import com.android.gpstest.library.galservices.GalileoServicesState
+import com.android.gpstest.library.galservices.SatelliteReception
+import com.android.gpstest.library.orbit.OrbitCheckState
+import com.android.gpstest.library.orbit.OrbitJump
+import com.android.gpstest.library.orbit.OrbitSystem
+import com.android.gpstest.library.orbit.PositionCheckState
+import com.android.gpstest.library.osnma.OsnmaMainState
+import com.android.gpstest.library.signalcheck.SignalCheckLine.Level
+import com.android.gpstest.library.signalcheck.SignalCheckLine.Topic
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class SignalCheckSummaryTest {
+
+    private fun lines(
+        osnma: OsnmaMainState? = OsnmaMainState.AUTHENTICATED,
+        failed: Int = 0,
+        clock: Long? = 200,
+        percent: Int = 23,
+        position: PositionCheckState.Result = PositionCheckState.Result.MATCHES,
+        jumps: List<OrbitJump> = emptyList(),
+        sbasInView: Boolean = true,
+        sbasUsed: Boolean = false
+    ) = SignalCheckSummary.lines(
+        osnma, failed, clock,
+        GalileoServicesState(reception = listOf(SatelliteReception(7, percent, 100))),
+        PositionCheckState(position), OrbitCheckState(jumps = jumps), sbasInView, sbasUsed
+    )
+
+    @Test
+    fun normalDay() {
+        assertEquals(
+            listOf(
+                SignalCheckLine(Topic.OSNMA, Level.GOOD),
+                SignalCheckLine(Topic.POSITION, Level.GOOD),
+                SignalCheckLine(Topic.SBAS, Level.NEUTRAL),
+                SignalCheckLine(Topic.WARNINGS, Level.NEUTRAL),
+                SignalCheckLine(Topic.PAGES, Level.ATTENTION)
+            ),
+            lines()
+        )
+    }
+
+    @Test
+    fun problemsComeFirst() {
+        val jump = OrbitJump(OrbitSystem.GPS, 5, 0.0, 900.0, 0.0)
+        val all = lines(position = PositionCheckState.Result.DIFFERS, jumps = listOf(jump))
+        assertEquals(listOf(Topic.POSITION, Topic.ORBITS), all.take(2).map { it.topic })
+        assertTrue(all.drop(2).none { it.level == Level.PROBLEM })
+        // Failed checks count even while other satellites are authenticated
+        assertEquals(SignalCheckLine(Topic.OSNMA, Level.PROBLEM), lines(failed = 1).first())
+        assertEquals(Level.PROBLEM, lines(osnma = OsnmaMainState.ALERT).first().level)
+    }
+
+    @Test
+    fun onlyWhatApplies() {
+        assertTrue(lines(sbasInView = false).none { it.topic == Topic.SBAS })
+        assertTrue(lines().none { it.topic == Topic.TIME || it.topic == Topic.ORBITS })
+        assertTrue(lines(clock = -5_000).any { it.topic == Topic.TIME })
+        // OSNMA off, or no Galileo pages from this phone: only SBAS is left
+        assertEquals(listOf(Topic.SBAS), lines(osnma = null, sbasUsed = true).map { it.topic })
+        assertTrue(lines(osnma = null, sbasInView = false).isEmpty())
+    }
+}

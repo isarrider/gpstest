@@ -52,11 +52,10 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 
 /** Remembers whether the card is expanded while the app runs */
-private var servicesCardExpanded = false
+private var servicesCardExpanded = true
 
 /**
- * Two services Galileo sends besides navigation, in every page of the E1-B signal, and how many
- * of these pages the phone receives:
+ * Two services Galileo sends besides navigation, in every page of the E1-B signal:
  * - public emergency warnings (EWSS),
  * - replies to emergency beacons (SAR return link). The beacon IDs are never shown.
  *
@@ -75,7 +74,6 @@ fun GalileoServicesCard(state: GalileoServicesState, enabled: Boolean, location:
         }
     }
     val active = state.activeWarnings
-    val percent = state.receptionPercent
     val (chip, chipColor) = when {
         active.isNotEmpty() -> stringResource(R.string.galserv_chip_warning) to ChipColors.Red
         state.pagesRead == 0L -> stringResource(R.string.galserv_chip_no_data) to ChipColors.Gray
@@ -87,7 +85,6 @@ fun GalileoServicesCard(state: GalileoServicesState, enabled: Boolean, location:
         chipColor = chipColor,
         summary = when {
             active.isNotEmpty() -> hazardName(active.first().camf)
-            percent != null -> stringResource(R.string.galserv_summary_pages, percent)
             else -> ""
         },
         expanded = expanded,
@@ -98,7 +95,6 @@ fun GalileoServicesCard(state: GalileoServicesState, enabled: Boolean, location:
     ) {
         Warnings(state, location, now)
         RescueReplies(state, now)
-        Reception(state)
         CardNote(stringResource(R.string.galserv_explanation))
     }
 }
@@ -214,30 +210,8 @@ private fun RescueReplies(state: GalileoServicesState, now: Long) {
     }
 }
 
-/** How many pages arrive: lost pages also mean lost warnings, rescue replies and OSNMA data */
 @Composable
-private fun Reception(state: GalileoServicesState) {
-    CardSection(stringResource(R.string.galserv_section_reception))
-    val percent = state.receptionPercent
-    CardRow(
-        stringResource(R.string.galserv_label_pages),
-        percent?.let { stringResource(R.string.galserv_pages_value, it) }
-            ?: stringResource(R.string.galserv_pages_early),
-        color = percent?.let { receptionColor(it) } ?: Color.Unspecified
-    )
-    if (percent == null) return
-    CardRow(
-        stringResource(R.string.galserv_label_per_satellite),
-        state.reception.joinToString(" · ") { "E%02d %d%%".format(it.svn, it.percent) }
-    )
-    ReceptionChart(state.receptionHistory, modifier = Modifier.padding(top = 8.dp))
-    if (percent < GOOD_RECEPTION_PERCENT) {
-        CardNote(stringResource(R.string.galserv_pages_missing_hint))
-    }
-}
-
-@Composable
-private fun hazardName(camf: Camf): String =
+internal fun hazardName(camf: Camf): String =
     stringArrayResource(R.array.ewss_hazards).getOrNull(camf.hazardCode - 1)
         ?: stringResource(R.string.galserv_hazard_unknown, camf.hazardCode)
 

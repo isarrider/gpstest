@@ -37,10 +37,10 @@ import androidx.compose.ui.unit.sp
 import com.android.gpstest.R
 import com.android.gpstest.library.galservices.ReceptionHistory
 import com.android.gpstest.library.galservices.ReceptionMinute
+import com.android.gpstest.library.signalcheck.SignalCheckSummary
 import com.android.gpstest.ui.components.CardTextColors
 
-/** At least this share of the pages: messages of several pages usually arrive complete */
-internal const val GOOD_RECEPTION_PERCENT = 80
+internal const val GOOD_RECEPTION_PERCENT = SignalCheckSummary.GOOD_RECEPTION_PERCENT
 
 /** Below this share, most messages are lost */
 internal const val POOR_RECEPTION_PERCENT = 40

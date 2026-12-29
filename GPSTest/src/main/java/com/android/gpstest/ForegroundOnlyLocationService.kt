@@ -572,6 +572,7 @@ class ForegroundOnlyLocationService : LifecycleService() {
                 // when it's created while the service is running in the background
                 currentSatellites = it.toSatelliteGroup()
                 gpxFixContext.onSatellites(it)
+                signalCheckRepository.onSatellites(it)
                 // The signals tracked and used in the fix, for the GNSS capabilities screen
                 seenCapabilities?.onSatellites(it)
 
