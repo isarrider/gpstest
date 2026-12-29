@@ -186,6 +186,7 @@ fun OsnmaCard(state: OsnmaUiState, orbits: OrbitCheckState) {
                     )
                 }
                 Details(status, cardState.main, state.estimate)
+                Repairs(status)
                 VerifiedTime(state)
                 OrbitCheck(orbits)
                 Expanded(state)
@@ -672,6 +673,35 @@ private fun OrbitCheck(orbits: OrbitCheckState) {
             else -> CardTextColors.Green
         }
     )
+}
+
+/** What could be made up for although pages were missing. Hidden until there's anything */
+@Composable
+private fun Repairs(status: OsnmaStatus?) {
+    val repairs = status?.repairs ?: return
+    val rows = listOf(
+        R.string.osnma_repairs_label_words to repairs.rsWordsRecovered,
+        R.string.osnma_repairs_label_blocks to repairs.dsmHeadersInferred,
+        R.string.osnma_repairs_label_keys to repairs.teslaKeysSearched
+    ).filter { it.second > 0 }
+    if (rows.isEmpty()) return
+    Text(
+        text = stringResource(R.string.osnma_repairs_section),
+        fontWeight = FontWeight.Bold,
+        fontSize = 13.sp,
+        color = MaterialTheme.colors.onSurface.copy(alpha = 0.7f),
+        modifier = Modifier.padding(top = 8.dp)
+    )
+    rows.forEach { (label, count) -> DetailRow(label, count.toString()) }
+    val satellites = status.authenticatedSatellites.filter { it.cedRepaired }
+    if (satellites.isNotEmpty()) {
+        DetailRow(
+            R.string.osnma_repairs_label_verified,
+            satellites.joinToString(", ") { "E%02d".format(it.svn) },
+            color = greenText
+        )
+    }
+    SmallText(stringResource(R.string.osnma_repairs_explanation), FontStyle.Italic)
 }
 
 /** Why the receiver clock isn't used for page timing, or null if it is (or nearly) */

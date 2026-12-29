@@ -1211,4 +1211,12 @@
     <string name="verified_time_label_utc">UTC from Galileo</string>
     <string name="verified_time_label_phone">Phone clock</string>
     <string name="verified_time_phone_value">%1$+.1f s (incl. the delay of the signal)</string>
+
+    <!-- Repaired reception in the OSNMA card -->
+    <string name="osnma_repairs_section">Repaired reception</string>
+    <string name="osnma_repairs_label_words">Data words</string>
+    <string name="osnma_repairs_label_blocks">Root key parts</string>
+    <string name="osnma_repairs_label_keys">TESLA keys</string>
+    <string name="osnma_repairs_label_verified">Thanks to this</string>
+    <string name="osnma_repairs_explanation">Missing pages made up for: orbit data words calculated from the error correction data, root key parts whose number was missing, and keys completed by trying all possible values. All of it is still verified as usual.</string>
 </resources>
