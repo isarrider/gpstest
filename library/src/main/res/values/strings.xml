@@ -1232,4 +1232,10 @@
     <string name="known_issue_gps_ids_description">The message ID of GPS subframes 4 and 5 should be the page number, 1 to 25. The phone also delivers higher ones. GPSTest doesn\'t use them.</string>
     <string name="known_issue_repeated_other_title">Messages delivered twice</string>
     <string name="known_issue_repeated_other_description">Some GPS, BeiDou or GLONASS messages arrive twice in a row, like the Galileo pages.</string>
+
+    <!-- Chart of the Galileo pages received per minute -->
+    <string name="reception_chart_description">Pages received in each of the last %1$d minutes: between %2$d%% and %3$d%%</string>
+    <string name="reception_chart_start">30 min ago</string>
+    <string name="reception_chart_screen_off">▂ screen off</string>
+    <string name="reception_chart_now">Now</string>
 </resources>

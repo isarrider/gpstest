@@ -78,6 +78,98 @@ class PageReception {
     }
 }
 
+/**
+ * Pages received in one minute
+ *
+ * @param minute Galileo time in minutes since its start
+ * @param percent share of the pages sent by the satellites received around that time
+ * @param screenOff the phone's screen was off for most of the minute
+ */
+data class ReceptionMinute(val minute: Long, val percent: Int, val screenOff: Boolean)
+
+/**
+ * The reception minute by minute, to see what changes it: the screen going off, a setting, or
+ * walking indoors. Minutes without any page while the app is listening count as 0 %.
+ */
+class ReceptionHistory {
+
+    private val minutes = ArrayDeque<ReceptionMinute>()
+    private var current: Long? = null
+    private val pages = HashSet<Pair<Int, Long>>()
+    private var pagesScreenOff = 0
+
+    // Minute in which each satellite was last received
+    private val lastSeen = HashMap<Int, Long>()
+
+    // The first minute isn't complete: listening started somewhere in it
+    private var first = true
+
+    /** Notes the page of satellite [svn] starting at [gst] */
+    fun add(svn: Int, gst: Gst, screenOff: Boolean) {
+        val minute = gst.totalSeconds / 60
+        val now = current
+        if (now == null || minute - now > MAX_GAP_MINUTES || now - minute > MAX_GAP_MINUTES) {
+            // Start, or the time jumped: nothing to connect to
+            reset()
+            current = minute
+        } else if (minute < now) {
+            // A late page of a finished minute
+            return
+        } else if (minute > now) {
+            finish(now)
+            // Nothing arrived in between
+            for (m in now + 1 until minute) push(ReceptionMinute(m, 0, screenOff))
+            current = minute
+        }
+        lastSeen[svn] = minute
+        if (pages.add(svn to gst.totalSeconds) && screenOff) pagesScreenOff++
+    }
+
+    private fun finish(minute: Long) {
+        // The satellites to expect: received in this minute or the few before
+        lastSeen.values.removeAll { minute - it >= SATELLITE_MINUTES }
+        val expected = lastSeen.size * PAGES_PER_MINUTE
+        if (!first && expected > 0) {
+            push(
+                ReceptionMinute(
+                    minute,
+                    (pages.size * 100 / expected).coerceAtMost(100),
+                    screenOff = pagesScreenOff * 2 > pages.size
+                )
+            )
+        }
+        first = false
+        pages.clear()
+        pagesScreenOff = 0
+    }
+
+    private fun push(minute: ReceptionMinute) {
+        minutes.addLast(minute)
+        while (minutes.size > MINUTES) minutes.removeFirst()
+    }
+
+    /** The finished minutes, oldest first */
+    fun minutes(): List<ReceptionMinute> = minutes.toList()
+
+    fun reset() {
+        minutes.clear()
+        pages.clear()
+        lastSeen.clear()
+        pagesScreenOff = 0
+        current = null
+        first = true
+    }
+
+    companion object {
+        const val MINUTES = 30
+        private const val PAGES_PER_MINUTE = 30
+
+        /** As long as the window of [PageReception] */
+        private const val SATELLITE_MINUTES = 5
+        private const val MAX_GAP_MINUTES = 10
+    }
+}
+
 /** A warning as shown in the app, received from one or more satellites */
 data class ReceivedWarning(
     val camf: Camf,
@@ -90,6 +182,8 @@ data class GalileoServicesState(
     /** Pages searched for messages since the start */
     val pagesRead: Long = 0,
     val reception: List<SatelliteReception> = emptyList(),
+    /** The last 30 minutes, oldest first */
+    val receptionHistory: List<ReceptionMinute> = emptyList(),
     /** Complete rescue replies, by kind; each one is repeated and sent by two satellites */
     val replies: Map<RescueReply.Service, Int> = emptyMap(),
     /** Different beacons whose distress call was acknowledged */
@@ -127,6 +221,7 @@ class GalileoServicesTracker {
 
     private var decoder = GalileoServicesDecoder()
     private val reception = PageReception()
+    private val history = ReceptionHistory()
     private val replies = HashMap<RescueReply.Service, Int>()
     private val answered = HashSet<Int>()
     private var lastReplySvn: Int? = null
@@ -134,8 +229,15 @@ class GalileoServicesTracker {
     private val warnings = ArrayList<ReceivedWarning>()
 
     /** Reads a valid page of satellite [svn] that started at [gst] and arrived [elapsedMillis] */
-    fun onPage(svn: Int, gst: Gst, page: InavPage, elapsedMillis: Long) {
+    fun onPage(
+        svn: Int,
+        gst: Gst,
+        page: InavPage,
+        elapsedMillis: Long,
+        screenOff: Boolean = false
+    ) {
         reception.add(svn, gst)
+        history.add(svn, gst, screenOff)
         when (val message = decoder.feed(svn, gst, page)) {
             null -> return
             is RescueReply -> {
@@ -165,6 +267,7 @@ class GalileoServicesTracker {
         return GalileoServicesState(
             pagesRead = decoder.pagesRead,
             reception = reception.satellites(),
+            receptionHistory = history.minutes(),
             replies = replies.toMap(),
             beaconsAnswered = answered.size,
             lastReplySvn = lastReplySvn,
@@ -177,7 +280,10 @@ class GalileoServicesTracker {
      * After a long gap without pages: the reception starts over. Messages received earlier stay,
      * a warning doesn't end because the phone was off for a while.
      */
-    fun onGap() = reception.reset()
+    fun onGap() {
+        reception.reset()
+        history.reset()
+    }
 
     private companion object {
         const val MAX_WARNINGS = 10
