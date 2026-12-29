@@ -137,10 +137,12 @@ class OsnmaEngine internal constructor(
         val dsmId: Int?,
         val receivedPaddingMask: Int,
         val hasMissingPadding: Boolean,
-        val generation: Long?
+        val generation: Long?,
+        val sequence: Long
     )
 
     private val pendingKroots = HashMap<Int, PendingKroot>()
+    private var nextPendingSequence = 0L
 
     // Subframe rollover tracking (for end-of-subframe TESLA key search and DSM header inference)
     private var lastOsnmaSubframe: Gst? = null
@@ -157,7 +159,7 @@ class OsnmaEngine internal constructor(
     // Confirmed DSM headers (page 1 only): subframe -> (svn -> (dsmId, blockId))
     private val confirmedDsmHeaders = HashMap<Gst, HashMap<Int, Pair<Int, Int>>>()
     // Subframes lacking page 1 held back for 1 subframe (30 s) to attempt backward inference
-    private val heldBackDsm = HashMap<Int, HeldBackDsm>()
+    private val heldBackDsm = LinkedHashMap<Int, HeldBackDsm>()
 
     // Status tracking
     private var latestGst: Gst? = null
@@ -420,9 +422,10 @@ class OsnmaEngine internal constructor(
     }
 
     private fun inferDsmHeadersForSubframe(endedSf: Gst) {
-        // 1) Backward inference for held-back subframes from endedSf - 1
+        if (alertReceived) return
+        // 1) Backward inference for held-back subframes from endedSf - 1.
         // Taken out of the map first: a byte written below can complete an alert message, which
-        // clears the map (see alertMessageReceived) and would break a loop over the map itself
+        // clears heldBackDsm (see alertMessageReceived) and would break a live map iterator.
         val due = heldBackDsm.filterValues { it.subframe.addSubframes(1) <= endedSf }
         heldBackDsm.keys.removeAll(due.keys)
         for ((svn, held) in due) {
@@ -443,6 +446,7 @@ class OsnmaEngine internal constructor(
         val confirmedInSf = confirmedDsmHeaders[endedSf] ?: return
         val prevConfirmed = confirmedDsmHeaders[endedSf.addSubframes(-1)]
         for (pages in pageStore.subframe(endedSf)) {
+            if (alertReceived) return
             if (pages.has(1)) continue
             val hasDataPage = (2 until SubframeLayout.PAGES).any { pages.has(it) }
             if (!hasDataPage) continue
@@ -473,6 +477,7 @@ class OsnmaEngine internal constructor(
                 if (blockId != null) {
                     optStats.dsmHeadersInferred++
                     writeInferredDsmPages(pages, dsmId, blockId)
+                    if (alertReceived) return
                     continue
                 }
             }
@@ -491,7 +496,7 @@ class OsnmaEngine internal constructor(
         for (i in 2 until SubframeLayout.PAGES) {
             if (pages.has(i)) {
                 writeDsmByte(pages, i, dsmId, blockId, inferred = true)
-                if (optStats.dsmBytesEvicted > evictedBefore) break
+                if (alertReceived || optStats.dsmBytesEvicted > evictedBefore) break
             }
         }
     }
@@ -526,7 +531,7 @@ class OsnmaEngine internal constructor(
             }
             if (reason != null) discardStoredKey(subframe, reason)
         }
-        if (headerUnseen) {
+        if (headerUnseen && !config.isBaseline) {
             for (dsmId in 0 until 12) {
                 if (alertReceived) return
                 dsmAssembler.clearLastProcessed(dsmId)
@@ -603,7 +608,9 @@ class OsnmaEngine internal constructor(
         val candidates = (listOfNotNull(pageStore.header(gst)) + pageStore.recentHeaders() +
                 listOfNotNull(lastHeader)).distinct()
         if (candidates.isEmpty()) {
-            dsmId?.let { dsmAssembler.clearLastProcessed(it, generation) }
+            if (!config.isBaseline) {
+                dsmId?.let { dsmAssembler.clearLastProcessed(it, generation) }
+            }
             return
         }
         processDsmKroot(
@@ -630,16 +637,38 @@ class OsnmaEngine internal constructor(
         val pubKey = applicablePubKey(pkid)
         if (pubKey == null) {
             // Cold-start guard: do not evict inferred bytes when the public key is not yet known
+            if (config.isBaseline) {
+                pendingKroots.clear()
+            }
             if (dsmId != null) {
-                pendingKroots[dsmId] = PendingKroot(
-                    dsm,
-                    headers,
-                    gst,
-                    dsmId,
-                    receivedPaddingMask,
-                    hasMissingPadding,
-                    generation
-                )
+                val existing = pendingKroots[dsmId]
+                val sameSnapshot = !config.isBaseline &&
+                    existing != null &&
+                    existing.generation == generation &&
+                    existing.dsm.data.contentEquals(dsm.data)
+                pendingKroots[dsmId] = if (sameSnapshot) {
+                    PendingKroot(
+                        dsm,
+                        (existing!!.headers + headers).distinct(),
+                        minOf(existing.gst, gst),
+                        dsmId,
+                        receivedPaddingMask,
+                        hasMissingPadding,
+                        generation,
+                        existing.sequence
+                    )
+                } else {
+                    PendingKroot(
+                        dsm,
+                        headers,
+                        gst,
+                        dsmId,
+                        receivedPaddingMask,
+                        hasMissingPadding,
+                        generation,
+                        nextPendingSequence++
+                    )
+                }
             }
             event(
                 gst,
@@ -648,7 +677,9 @@ class OsnmaEngine internal constructor(
             )
             return
         }
-        if (dsmId != null && pendingKroots[dsmId]?.generation == generation) {
+        if (config.isBaseline) {
+            pendingKroots.clear()
+        } else if (dsmId != null && pendingKroots[dsmId]?.generation == generation) {
             pendingKroots.remove(dsmId)
         }
         val chain = TeslaChain.fromDsmKroot(dsm)
@@ -743,8 +774,12 @@ class OsnmaEngine internal constructor(
     }
 
     private fun retryRecentTeslaKeys(gst: Gst) {
-        val latest = lastOsnmaSubframe?.takeIf { it > gst } ?: gst
-        val span = minOf(latest.subframesSince(gst) + 1, PAGE_STORE_DEPTH)
+        val latest = if (config.isBaseline) gst else lastOsnmaSubframe?.takeIf { it > gst } ?: gst
+        val span = if (config.isBaseline) {
+            1
+        } else {
+            minOf(latest.subframesSince(gst) + 1, PAGE_STORE_DEPTH)
+        }
         for (k in span downTo 0) {
             val subframe = latest.addSubframes(-k)
             keyAttempts.remove(subframe)
@@ -754,13 +789,19 @@ class OsnmaEngine internal constructor(
     }
 
     private fun retryPendingKroot() {
-        val ready = pendingKroots.values.filter { applicablePubKey(it.dsm.publicKeyId) != null }
+        val ready = pendingKroots.values
+            .filter { applicablePubKey(it.dsm.publicKeyId) != null }
+            .sortedWith(compareBy<PendingKroot>({ it.gst }, { it.sequence }))
         for (pending in ready) {
             if (alertReceived) return
             if (applicablePubKey(pending.dsm.publicKeyId) == null) continue
             pending.dsmId?.let { pendingKroots.remove(it) }
-            val headers = (pending.headers + pageStore.recentHeaders() +
-                    listOfNotNull(lastHeader)).distinct()
+            val headers = if (config.isBaseline) {
+                pending.headers
+            } else {
+                (pending.headers + pageStore.recentHeaders() +
+                        listOfNotNull(lastHeader)).distinct()
+            }
             processDsmKroot(
                 pending.dsm,
                 headers,
