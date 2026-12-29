@@ -27,11 +27,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.android.gpstest.R
 import com.android.gpstest.library.galservices.GalileoServicesState
-import com.android.gpstest.library.osnma.OsnmaStatus
 import com.android.gpstest.ui.components.CardNote
 import com.android.gpstest.ui.components.CardRow
-import com.android.gpstest.ui.components.CardSection
-import com.android.gpstest.ui.components.CardTextColors
 import com.android.gpstest.ui.components.ChipColors
 import com.android.gpstest.ui.components.FoldableCard
 
@@ -39,11 +36,11 @@ import com.android.gpstest.ui.components.FoldableCard
 private var receptionCardExpanded = true
 
 /**
- * How many of the Galileo pages arrive, now and over the last 30 minutes, and what could be made
- * up for. Lost pages also mean lost warnings, rescue replies and OSNMA data.
+ * How many of the Galileo pages arrive, now and over the last 30 minutes. Lost pages also mean lost
+ * warnings, rescue replies and OSNMA data; see [RepairsCard] for what could be made up for.
  */
 @Composable
-fun ReceptionCard(state: GalileoServicesState, status: OsnmaStatus?) {
+fun ReceptionCard(state: GalileoServicesState) {
     var expanded by remember { mutableStateOf(receptionCardExpanded) }
     val percent = state.receptionPercent
     val (chip, color) = when {
@@ -79,29 +76,5 @@ fun ReceptionCard(state: GalileoServicesState, status: OsnmaStatus?) {
         if (percent != null && percent < GOOD_RECEPTION_PERCENT) {
             CardNote(stringResource(R.string.galserv_pages_missing_hint))
         }
-        Repairs(status)
     }
-}
-
-/** What could be made up for although pages were missing. Hidden until there's anything */
-@Composable
-private fun Repairs(status: OsnmaStatus?) {
-    val repairs = status?.repairs ?: return
-    val rows = listOf(
-        R.string.osnma_repairs_label_words to repairs.rsWordsRecovered,
-        R.string.osnma_repairs_label_blocks to repairs.dsmHeadersInferred,
-        R.string.osnma_repairs_label_keys to repairs.teslaKeysSearched
-    ).filter { it.second > 0 }
-    if (rows.isEmpty()) return
-    CardSection(stringResource(R.string.osnma_repairs_section))
-    rows.forEach { (label, count) -> CardRow(stringResource(label), count.toString()) }
-    val satellites = status.authenticatedSatellites.filter { it.cedRepaired }
-    if (satellites.isNotEmpty()) {
-        CardRow(
-            stringResource(R.string.osnma_repairs_label_verified),
-            satellites.joinToString(", ") { "E%02d".format(it.svn) },
-            color = CardTextColors.Green
-        )
-    }
-    CardNote(stringResource(R.string.osnma_repairs_explanation))
 }

@@ -1520,6 +1520,10 @@ data class OsnmaOptimizationStats(
     var rsWordsRecovered: Int = 0
 )
 
+/** Everything made up for together; dropped bytes aren't a repair */
+val OsnmaOptimizationStats.totalRepairs: Int
+    get() = teslaKeysSearched + dsmHeadersInferred + krootVerifiedWithoutPadding + rsWordsRecovered
+
 /**
  * The pages received in one subframe, per satellite sending OSNMA
  *

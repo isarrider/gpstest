@@ -40,6 +40,7 @@ import com.android.gpstest.library.orbit.OrbitCheckState
 import com.android.gpstest.library.orbit.PositionCheckState
 import com.android.gpstest.library.orbit.PositionSolver
 import com.android.gpstest.library.osnma.OsnmaMainState
+import com.android.gpstest.library.osnma.totalRepairs
 import com.android.gpstest.library.signalcheck.SignalCheckLine
 import com.android.gpstest.library.signalcheck.SignalCheckLine.Level
 import com.android.gpstest.library.signalcheck.SignalCheckLine.Topic
@@ -73,6 +74,7 @@ fun SignalCheckCard(
         services = services,
         position = position,
         orbits = orbits,
+        repairs = osnma.status?.repairs?.totalRepairs ?: 0,
         sbasInView = sbas.isNotEmpty(),
         sbasUsed = sbas.any { it.usedInFix }
     )
@@ -137,6 +139,7 @@ private fun label(topic: Topic, sbas: List<SatelliteStatus>): String = when (top
     )
     Topic.WARNINGS -> stringResource(R.string.signal_check_line_warnings)
     Topic.PAGES -> stringResource(R.string.signal_check_line_pages)
+    Topic.REPAIRS -> stringResource(R.string.signal_check_line_repairs)
 }
 
 @Composable
@@ -194,4 +197,13 @@ private fun value(
     Topic.WARNINGS -> services.activeWarnings.firstOrNull()?.let { hazardName(it.camf) }
         ?: stringResource(R.string.signal_check_no_warnings)
     Topic.PAGES -> stringResource(R.string.signal_check_percent, services.receptionPercent ?: 0)
+    Topic.REPAIRS -> {
+        val repairs = osnma.status?.repairs?.totalRepairs ?: 0
+        val satellites = osnma.status?.authenticatedSatellites.orEmpty().count { it.cedRepaired }
+        when {
+            satellites > 0 -> stringResource(R.string.signal_check_repairs_verified, satellites)
+            repairs > 0 -> stringResource(R.string.osnma_repairs_chip, repairs)
+            else -> stringResource(R.string.osnma_repairs_chip_none)
+        }
+    }
 }
