@@ -21,8 +21,10 @@ jobs:
           # - { set: fork-signal-check, ref: feature/orbit-repair-details }
           # - { set: pr890-by-satellite, ref: feature/status-layout-toggle }
           # - { set: pr892-before, ref: upstream-master-for-screenshots }
-          - { set: pr892-tsff, ref: feature/tsff-pr }
+          # - { set: pr892-tsff, ref: feature/tsff-pr }
           # - { set: pr894-known-issues, ref: feature/known-android-issues }
+          - { set: known-issues-other-before, ref: upstream-master-for-screenshots }
+          - { set: known-issues-other, ref: feature/known-issues-gps-beidou-glonass }
           # - { set: pr899-capabilities, ref: feature/gnss-capabilities-pr }
           # - { set: pr900-before, ref: upstream-master-for-screenshots, api: 36 }
           # - { set: pr900-settings-gap, ref: fix/settings-top-gap-pr, api: 36 }
