@@ -462,6 +462,15 @@ result is for this phone and this Android build, not from a list of devices:
 | [583431466](https://issuetracker.google.com/issues/583431466) Last page with the next subframe's number | 3 or more last pages of a subframe carried the next one: pages with their own time (word types 0 and 5 can be the last page) and pages placed with certainty by their number; an estimate of a page that has its own time doesn't count | 10 last pages without. Not possible on phones whose message IDs aren't subframe numbers (the issue below), which the screen says |
 | [583449762](https://issuetracker.google.com/issues/583449762) Message IDs aren't subframe numbers | of at least 10 IDs, more than 1 wrong per 10 that match the page's time (the same rule as for using them); IDs above 24 count as wrong | 10 IDs that match |
 
+A second section covers the messages of GPS, BeiDou and GLONASS, which the [orbit data check](GALILEO-SERVICES.md#orbit-data-check) reads (`NavMessageChecks`). Android's documentation: [GnssNavigationMessage](https://developer.android.com/reference/android/location/GnssNavigationMessage).
+
+| Issue | Detected when | Ruled out after | Seen on |
+| --- | --- | --- | --- |
+| Not reported yet: Missing data marked as correct | 3 or more GPS or BeiDou messages are marked "parity passed" but contain `0x0BADC0DE` in place of a word | 300 messages | Pixel 8 Pro: 151 of 665 BeiDou and 12 of 440 GPS messages |
+| Not reported yet: GPS words with bits turned over | 3 or more messages pass the parity check only after undoing a change of the phone (see the [three formats](GALILEO-SERVICES.md#orbit-data-check)). The documentation doesn't say which form is right | 10 messages | Pixel 8 Pro, Pixel 11 Pro |
+| Not reported yet: GPS message IDs out of range | 3 or more IDs of subframes 4 and 5 are outside of 1 to 25 | 10 IDs | Pixel 10 Pro XL: 439 of 760 |
+| [583449761](https://issuetracker.google.com/issues/583449761) (reported for Galileo) Messages delivered twice | 3 or more messages are the same as the satellite's previous one | 300 messages | Pixel 11 Pro: GPS 47 of 370, BeiDou 44 of 353, GLONASS 476 of 1,344 |
+
 Until there's enough data an issue shows "Not checked yet". The layout issues need pages in the
 current session: after tracking stopped, the layout is kept but isn't a new result, so the screen
 shows the earlier sessions' result then. The results are kept per Android
@@ -494,6 +503,7 @@ main screen to open it.
 
 The unit tests (`KnownIssuesTest`) replay the logs recorded on the Pixel 8 Pro, 10 Pro XL, 11
 Pro and POCO M4 Pro 5G (in `library/src/test/resources/osnma`), and each shows the issues it was reported for.
+`NavMessageChecksTest` does the same with GPS, BeiDou and GLONASS messages (in `library/src/test/resources/nav`).
 
 ## Logging
 
