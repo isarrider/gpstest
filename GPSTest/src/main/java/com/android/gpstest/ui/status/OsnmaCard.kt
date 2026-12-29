@@ -96,6 +96,11 @@ import com.android.gpstest.library.osnma.OsnmaWarning
 import com.android.gpstest.library.osnma.SatelliteAuthStatus
 import com.android.gpstest.library.osnma.SubframePageView
 import com.android.gpstest.library.osnma.TimeSync
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.TimeZone
+import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.roundToInt
 
@@ -181,6 +186,7 @@ fun OsnmaCard(state: OsnmaUiState, orbits: OrbitCheckState) {
                     )
                 }
                 Details(status, cardState.main, state.estimate)
+                VerifiedTime(state)
                 OrbitCheck(orbits)
                 Expanded(state)
             }
@@ -598,6 +604,35 @@ private fun Expanded(state: OsnmaUiState) {
         SmallText(stringResource(R.string.osnma_explanation), FontStyle.Italic)
     }
 }
+
+/** The time from Galileo and how the phone's clock compares. Hidden until it's authenticated */
+@Composable
+private fun VerifiedTime(state: OsnmaUiState) {
+    val utc = state.verifiedUtcMillis ?: return
+    CardSection(stringResource(R.string.verified_time_section))
+    val format = remember {
+        SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.ROOT).apply {
+            timeZone = TimeZone.getTimeZone("UTC")
+        }
+    }
+    CardRow(
+        stringResource(R.string.verified_time_label_utc),
+        format.format(Date(utc)),
+        color = CardTextColors.Green
+    )
+    val offset = state.phoneClockOffsetMillis ?: return
+    CardRow(
+        stringResource(R.string.verified_time_label_phone),
+        stringResource(R.string.verified_time_phone_value, offset / 1000.0),
+        color = when {
+            abs(offset) <= PHONE_CLOCK_OK_MILLIS -> CardTextColors.Green
+            else -> CardTextColors.Amber
+        }
+    )
+}
+
+/** The delay of a page (some tenths of a second) is part of the difference */
+private const val PHONE_CLOCK_OK_MILLIS = 2_000L
 
 /**
  * Whether new orbit data continues the earlier one, for all systems (see OrbitMonitor). Hidden

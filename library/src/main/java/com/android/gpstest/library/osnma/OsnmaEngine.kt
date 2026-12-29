@@ -936,6 +936,18 @@ class OsnmaEngine(
         }.toMap()
     }
 
+    /**
+     * The difference between Galileo time and UTC, from the newest authenticated timing data, or
+     * null without any (or after an alert)
+     */
+    fun authenticatedUtc(): UtcParameters? {
+        if (alertReceived || lastHeader?.nmaStatus == NmaStatus.DONT_USE) return null
+        return satellites.values.mapNotNull { it.timing }
+            .filter { it.bits >= SatelliteAuthStatus.MIN_AUTH_BITS }
+            .maxByOrNull { it.lastGst }
+            ?.let { UtcParameters.fromTiming(it.data) }
+    }
+
     fun status(): OsnmaStatus {
         val now = latestGst
         val current = currentKey()

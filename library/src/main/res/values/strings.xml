@@ -1205,4 +1205,10 @@
     <string name="poscheck_hint_inconclusive">The satellites stand too close together in the sky, or their distances don\'t fit together.</string>
     <string name="poscheck_hint_differs">The phone\'s position doesn\'t fit the verified satellites. Forged signals are one possible reason, reflected signals between buildings another.</string>
     <string name="poscheck_explanation">Calculates a position only from Galileo satellites whose orbit data is verified by OSNMA, and compares it with the phone\'s. OSNMA verifies the data, not the measured distances, so this is a strong hint but no proof.</string>
+
+    <!-- Verified time in the OSNMA card -->
+    <string name="verified_time_section">Verified time</string>
+    <string name="verified_time_label_utc">UTC from Galileo</string>
+    <string name="verified_time_label_phone">Phone clock</string>
+    <string name="verified_time_phone_value">%1$+.1f s (incl. the delay of the signal)</string>
 </resources>

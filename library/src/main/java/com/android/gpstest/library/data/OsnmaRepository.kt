@@ -79,6 +79,13 @@ data class OsnmaUiState(
      * Guidelines sections 2.1 and 5.3.1); see TimeSync.
      */
     val clockOffsetSeconds: Long? = null,
+    /** UTC of the last page, if OSNMA authenticated the difference between Galileo time and UTC */
+    val verifiedUtcMillis: Long? = null,
+    /**
+     * How far the phone's clock is ahead of [verifiedUtcMillis], incl. the time a page needs from
+     * its end until the app gets it (some tenths of a second)
+     */
+    val phoneClockOffsetMillis: Long? = null,
     /** Where the reference time for [clockOffsetSeconds] comes from */
     val timeSource: TimeSource = TimeSource.DEVICE_CLOCK,
     /** Galileo pages were being received but stopped arriving while tracking continued */
@@ -239,6 +246,10 @@ class OsnmaRepository @Inject constructor(
     private var trustPlatformParity = false
     private var clockOffsetSeconds: Long? = null
     private var timeSource = TimeSource.DEVICE_CLOCK
+
+    // Phone clock minus GST at the end of the last pages with their own time stamp, in ms. The
+    // smallest one had the shortest way to the app
+    private val phoneClockOffsets = ArrayDeque<Long>()
 
     /**
      * Independent time source to check the Galileo time against, set by the app when one is
@@ -482,6 +493,8 @@ class OsnmaRepository @Inject constructor(
                     networkUtc != null -> TimeSource.NETWORK_TIME
                     else -> TimeSource.DEVICE_CLOCK
                 }
+                phoneClockOffsets.addLast(pageWallClock - (gst.totalSeconds + 2) * 1000)
+                while (phoneClockOffsets.size > PHONE_CLOCK_PAGES) phoneClockOffsets.removeFirst()
                 val referenceUtc = trustedUtc ?: networkUtc ?: pageWallClock
                 clockOffsetSeconds = deviceGstSeconds(referenceUtc) - 2 - gst.totalSeconds
             }
@@ -636,6 +649,7 @@ class OsnmaRepository @Inject constructor(
         crcZeroFailures = 0
         trustPlatformParity = false
         clockOffsetSeconds = null
+        phoneClockOffsets.clear()
         pagesWithoutTime = 0
         pagesWrongSize = 0
         pagesParityPassed = 0
@@ -650,6 +664,8 @@ class OsnmaRepository @Inject constructor(
         val status = engine?.status()
         authenticatedCed = engine?.authenticatedCed().orEmpty()
         checkKnownIssues(status)
+        val gst = status?.gst
+        val verifiedUtc = if (gst == null) null else engine?.authenticatedUtc()?.unixMillis(gst)
         _galileoServices.value = servicesTracker.state(now)
         _state.value = OsnmaUiState(
             enabled = isEnabled(),
@@ -659,6 +675,14 @@ class OsnmaRepository @Inject constructor(
             keysRevoked = OsnmaKeyStore.isRevoked(context, prefs),
             clockOffsetSeconds = clockOffsetSeconds,
             timeSource = timeSource,
+            verifiedUtcMillis = verifiedUtc,
+            phoneClockOffsetMillis = if (verifiedUtc == null || gst == null) {
+                null
+            } else {
+                // Both relative to the same GST
+                phoneClockOffsets.minOrNull()
+                    ?.let { it - (verifiedUtc - gst.totalSeconds * 1000) }
+            },
             pagesStalled = pagesStalled(),
             timingUsesSubframeNumbers = timeTracker.usingSubframeNumbers,
             timingCorrections = timeTracker.corrections,
@@ -713,6 +737,7 @@ class OsnmaRepository @Inject constructor(
         private const val RESET_GAP_MILLIS = 10 * 60 * 1000L
         private const val STALL_MILLIS = 30 * 1000L
         private const val KEY_SAVE_INTERVAL_MILLIS = 60 * 1000L
+        private const val PHONE_CLOCK_PAGES = 30
         private const val NETWORK_TIME_CHECK_MILLIS = 60 * 1000L
         private const val STALL_CHECK_MILLIS = 5 * 1000L
 
