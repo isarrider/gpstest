@@ -449,7 +449,7 @@ The IDs are used while no more than 1 in 10 of the matching ones is wrong.
 
 ### Known Android issues screen
 
-**Known Android issues** (in the navigation drawer, Help → Known Android issues; in this fork also its own entry between GNSS capabilities and Check for updates) shows which of
+**Known Android issues** (in this fork in the side menu, between GNSS capabilities and Check for updates; in upstream GPSTest in the Help list) shows which of
 these bugs the phone has. The checks run on the Galileo pages GPSTest receives anyway, so the
 result is for this phone and this Android build, not from a list of devices:
 
