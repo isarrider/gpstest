@@ -23,8 +23,8 @@ jobs:
           - { set: pr892-tsff, ref: feature/tsff-pr }
           - { set: pr894-known-issues, ref: feature/known-android-issues }
           - { set: pr899-capabilities, ref: feature/gnss-capabilities-pr }
-          - { set: pr900-before, ref: upstream-master-for-screenshots }
-          - { set: pr900-settings-gap, ref: fix/settings-top-gap-pr }
+          - { set: pr900-before, ref: upstream-master-for-screenshots, api: 36 }
+          - { set: pr900-settings-gap, ref: fix/settings-top-gap-pr, api: 36 }
     steps:
       - name: Checkout the tests
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -57,7 +57,8 @@ jobs:
       - name: Draw the screens
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
-          api-level: 35
+          # Settings: only Android 16 and newer show the gap (#900)
+          api-level: ${{ matrix.api || 35 }}
           target: default
           force-avd-creation: false
           ram-size: 2048M
@@ -67,6 +68,7 @@ jobs:
           working-directory: app
           script: |
             adb wait-for-device
+            adb shell settings put secure immersive_mode_confirmations confirmed
             ./gradlew connectedOsmdroidDebugAndroidTest -x lint -Pandroid.testInstrumentationRunnerArguments.class=com.android.gpstest.PrScreenshots; EXIT_CODE=$?; adb pull /sdcard/Download/gpstest-screenshots ../screenshots || true; killall -INT crashpad_handler || true; exit $EXIT_CODE
           arch: x86_64
           profile: Nexus 6
@@ -76,8 +78,10 @@ jobs:
           sudo apt-get update -q && sudo apt-get install -yq webp imagemagick
           mkdir -p webp
           for png in screenshots/*.png; do
-            # Cuts off the empty space around the content
-            convert "$png" -trim +repage trimmed.png
+            # Cuts off the empty space below the content
+            box=$(convert "$png" -format '%@' info:)   # width x height + x + y of the content
+            height=$(( ${box##*+} + $(echo "$box" | sed 's/.*x\([0-9]*\)+.*/\1/') + 40 ))
+            convert "$png" -gravity north -crop "x$height+0+0" +repage trimmed.png
             cwebp -quiet -lossless -z 9 trimmed.png -o "webp/$(basename "$png" .png).webp"
           done
           ls -la webp

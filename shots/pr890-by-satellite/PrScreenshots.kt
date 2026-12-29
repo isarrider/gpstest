@@ -28,12 +28,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.test.internal.runner.junit4.AndroidJUnit4ClassRunner
 import com.android.gpstest.library.data.FixState
+import com.android.gpstest.library.model.Cn0History
 import com.android.gpstest.library.model.DilutionOfPrecision
 import com.android.gpstest.library.model.GnssType
 import com.android.gpstest.library.model.SatelliteMetadata
 import com.android.gpstest.library.model.SatelliteStatus
 import com.android.gpstest.library.osnma.OsnmaMark
-import com.android.gpstest.library.util.Cn0History
 import com.android.gpstest.ui.HelpActivity
 import com.android.gpstest.ui.status.GnssStatusCard
 import com.android.gpstest.ui.status.GroupedListState

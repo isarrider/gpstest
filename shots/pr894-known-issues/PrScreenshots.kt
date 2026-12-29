@@ -35,7 +35,7 @@ class PrScreenshots {
 
     /** As a Pixel 8 Pro shows them, with the results of an earlier build for one */
     private val issues = OsnmaUiState(
-        inavPagesReceived = 2_318, inavSeenBefore = true, dataLayout = InavLayout.SHIFTED,
+        inavPagesReceived = 2_318, inavSeenBefore = true, dataLayout = InavLayout.SHIFTED_4,
         knownIssueResults = mapOf(
             KnownIssue.SHIFTED_LAYOUT to IssueResult(IssueState.DETECTED, 2_318, 2_318),
             KnownIssue.REPACKED_LAYOUT to IssueResult(IssueState.NOT_SEEN, 2_318),
