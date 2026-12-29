@@ -52,6 +52,7 @@ import com.android.gpstest.R;
 import com.android.gpstest.library.util.IOUtils;
 import com.android.gpstest.library.util.LibUIUtils;
 import com.android.gpstest.update.BadgedDrawerArrowDrawable;
+import com.android.gpstest.util.WindowInsetsUtils;
 import com.android.gpstest.view.ScrimInsetsScrollView;
 
 import java.util.ArrayList;
@@ -245,6 +246,10 @@ public class NavigationDrawerFragment extends Fragment {
                              Bundle savedInstanceState) {
         mDrawerItemsListContainer = inflater
                 .inflate(R.layout.navdrawer_list, container, false);
+        View drawerScrollView = mDrawerItemsListContainer.findViewById(R.id.navdrawer_scroll_view);
+        if (drawerScrollView != null) {
+            WindowInsetsUtils.applyStartDrawerInsets(drawerScrollView);
+        }
 
         return mDrawerItemsListContainer;
     }

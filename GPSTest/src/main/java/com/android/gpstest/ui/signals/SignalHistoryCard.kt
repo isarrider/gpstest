@@ -65,7 +65,7 @@ import androidx.compose.ui.unit.sp
 import com.android.gpstest.R
 import com.android.gpstest.library.model.Cn0History
 import com.android.gpstest.library.model.GnssType
-import com.android.gpstest.ui.status.SatelliteGroup
+import com.android.gpstest.ui.status.ConstellationGroup
 import com.android.gpstest.ui.status.groupName
 import java.util.Locale
 
@@ -344,7 +344,7 @@ private fun WindowChip(minutes: Int, selected: Boolean, onClick: () -> Unit) {
 
 @Composable
 private fun LegendChip(lines: GroupLines, hidden: Boolean, onClick: () -> Unit) {
-    val name = groupName(SatelliteGroup("", lines.group.gnssType, lines.group.sbasType, emptyList()))
+    val name = groupName(ConstellationGroup("", lines.group.gnssType, lines.group.sbasType, emptyList()))
     val average = lines.latestAverage
     val windowAverage = lines.windowAverage
     val label = when {

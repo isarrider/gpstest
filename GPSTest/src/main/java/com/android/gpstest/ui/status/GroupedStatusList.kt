@@ -15,6 +15,7 @@
  */
 package com.android.gpstest.ui.status
 
+import androidx.annotation.ColorRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -34,25 +35,37 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Card
 import androidx.compose.material.Divider
+import androidx.compose.material.LocalElevationOverlay
 import androidx.compose.material.MaterialTheme
 import androidx.compose.material.Surface
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.RectangleShape
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -61,8 +74,10 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import com.android.gpstest.R
 import com.android.gpstest.library.egnos.CorrectedSatellite
 import com.android.gpstest.library.egnos.SbasSatellites
@@ -75,8 +90,7 @@ import com.android.gpstest.library.util.CarrierFreqUtils
 import com.android.gpstest.library.util.LibUIUtils
 import com.android.gpstest.library.util.MathUtils
 import java.util.Locale
-import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.Flow
 
 /**
  * Adds the grouped satellite list to the Status screen's lazy column: one row per satellite (its
@@ -85,18 +99,21 @@ import kotlinx.coroutines.flow.SharedFlow
  * scrolled, and tapping the header collapses the group.
  *
  * @param historyVersion [Cn0History.version] of [cn0History], so open charts redraw on every
- * update, also when the readings stay the same
+ * update, also when the readings stay the same. As a state, which only the open details read:
+ * updates don't recompose the rest of the screen
+ * @param listWidth the width of the list: the screen's without navigation bar and cutout
  */
 @OptIn(ExperimentalFoundationApi::class)
 fun LazyListScope.groupedStatusItems(
-    groups: List<SatelliteGroup>,
+    groups: List<ConstellationGroup>,
     showNotAvailable: Boolean,
     osnmaMarks: Map<Int, OsnmaMark>,
     cn0History: Cn0History?,
     state: GroupedListState,
     /** EGNOS corrections by PRN mask slot, see [egnosSlot] */
-    egnosCorrections: Map<Int, CorrectedSatellite> = emptyMap(),
-    historyVersion: Long = 0L,
+    egnosCorrections: Map<Int, CorrectedSatellite>,
+    historyVersion: State<Long>,
+    listWidth: Dp,
 ) {
     if (groups.isEmpty()) {
         // Like the classic table, nothing is shown for SBAS if there are no SBAS satellites
@@ -117,13 +134,8 @@ fun LazyListScope.groupedStatusItems(
     groups.forEach { group ->
         val expanded = group.key !in state.collapsedGroups
         stickyHeader(key = "header_" + group.key) {
-            GroupSurface(
-                shape = if (expanded) {
-                    RoundedCornerShape(topStart = cardCorner, topEnd = cardCorner)
-                } else {
-                    RoundedCornerShape(cardCorner)
-                }
-            ) {
+            // Above the satellites that scroll under it while it sticks to the top
+            GroupSurface(first = true, last = !expanded, modifier = Modifier.zIndex(1f)) {
                 GroupHeader(group, groupName(group), expanded) {
                     if (expanded) {
                         state.collapsedGroups.add(group.key)
@@ -136,13 +148,7 @@ fun LazyListScope.groupedStatusItems(
         if (expanded) {
             val last = group.satellites.lastOrNull()
             items(group.satellites, key = { "satellite_" + it.key }) { satellite ->
-                GroupSurface(
-                    shape = if (satellite === last) {
-                        RoundedCornerShape(bottomStart = cardCorner, bottomEnd = cardCorner)
-                    } else {
-                        RectangleShape
-                    }
-                ) {
+                GroupSurface(first = false, last = satellite === last) {
                     Column {
                         Divider()
                         val mark = if (satellite.gnssType == GnssType.GALILEO) {
@@ -151,7 +157,7 @@ fun LazyListScope.groupedStatusItems(
                             null
                         }
                         val showDetails = satellite.key in state.satellitesWithDetails
-                        SatelliteRow(satellite, mark, groupName(group), showDetails) {
+                        SatelliteRow(satellite, mark, groupName(group), showDetails, listWidth) {
                             if (showDetails) {
                                 state.satellitesWithDetails.remove(satellite.key)
                             } else {
@@ -179,58 +185,104 @@ private val cardCorner = 4.dp
 /**
  * Background of one part of a group (header or satellite row), so that the parts together look
  * like one card. Each part is a separate item of the list so that the header can stick to the top.
+ * Flat with an outline instead of a card's shadow: a shadow per part would show as lines between
+ * them.
+ *
+ * @param first the top of the group, with round corners there
+ * @param last the bottom of the group, with round corners there
  */
 @Composable
-private fun GroupSurface(shape: Shape, content: @Composable () -> Unit) {
+private fun GroupSurface(
+    first: Boolean,
+    last: Boolean,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit
+) {
+    val surface = MaterialTheme.colors.surface
+    val outline = MaterialTheme.colors.onSurface.copy(alpha = 0.12f)
+    val top = if (first) cardCorner else 0.dp
+    val bottom = if (last) cardCorner else 0.dp
     Surface(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 5.dp),
-        shape = shape,
-        elevation = 2.dp,
+            .padding(horizontal = 5.dp)
+            .drawWithContent {
+                drawContent()
+                drawGroupOutline(outline, first, last)
+            },
+        shape = RoundedCornerShape(top, top, bottom, bottom),
+        // As light as a card in the dark theme, where the elevation lightens the background
+        color = LocalElevationOverlay.current?.apply(surface, 2.dp) ?: surface,
+        contentColor = MaterialTheme.colors.onSurface,
+        elevation = 0.dp,
         content = content
     )
 }
 
 /**
- * What the user opened or collapsed in the grouped list. It lives as long as the Status screen
- * (see [rememberGroupedListState]), so after the app is restarted all groups are expanded and no
- * signal details are open. Open signal details are also closed whenever the user switches to
- * another screen (see [StatusDetails]); collapsed groups stay collapsed.
+ * The outline of a group's part: left and right, and at the top or bottom of the group with its
+ * round corners. Between the parts it stays open, so the outline goes past the part there and is
+ * cut off.
  */
-class GroupedListState {
-    /** Keys of the satellites whose signal details the user opened by tapping them */
-    val satellitesWithDetails = mutableStateListOf<String>()
-
-    /** Keys of the groups the user collapsed. Groups are expanded by default. */
-    val collapsedGroups = mutableStateListOf<String>()
+private fun DrawScope.drawGroupOutline(color: Color, first: Boolean, last: Boolean) {
+    val stroke = 1.dp.toPx()
+    val radius = cardCorner.toPx()
+    val top = if (first) stroke / 2 else -2 * radius
+    val bottom = if (last) size.height - stroke / 2 else size.height + 2 * radius
+    clipRect {
+        drawRoundRect(
+            color = color,
+            topLeft = Offset(stroke / 2, top),
+            size = Size(size.width - stroke, bottom - top),
+            cornerRadius = CornerRadius(radius),
+            style = Stroke(stroke)
+        )
+    }
 }
 
+/**
+ * What the user opened or collapsed in the grouped list. Kept while the Status screen exists, and
+ * also when Android creates it again, e.g. when the phone is rotated (see
+ * [rememberGroupedListState]). On a new start all groups are expanded and no signal details are
+ * open. Open signal details are also closed whenever the user switches to another screen;
+ * collapsed groups stay collapsed.
+ */
+class GroupedListState(
+    satellitesWithDetails: List<String> = emptyList(),
+    collapsedGroups: List<String> = emptyList()
+) {
+    /** Keys of the satellites whose signal details the user opened by tapping them */
+    val satellitesWithDetails = satellitesWithDetails.toMutableStateList()
+
+    /** Keys of the groups the user collapsed. Groups are expanded by default. */
+    val collapsedGroups = collapsedGroups.toMutableStateList()
+
+    companion object {
+        val Saver = listSaver<GroupedListState, List<String>>(
+            save = { listOf(ArrayList(it.satellitesWithDetails), ArrayList(it.collapsedGroups)) },
+            restore = { GroupedListState(it[0], it[1]) }
+        )
+    }
+}
+
+/**
+ * The state of the grouped list.
+ *
+ * @param closeDetails closes the open signal details with every value, e.g. when the user switches
+ * to another screen. The Status screen is only hidden then, so they would stay open otherwise.
+ */
 @Composable
-fun rememberGroupedListState(): GroupedListState {
-    val state = remember { GroupedListState() }
-    LaunchedEffect(state) {
-        StatusDetails.closeRequests.collect { state.satellitesWithDetails.clear() }
+fun rememberGroupedListState(closeDetails: Flow<Unit>): GroupedListState {
+    val state = rememberSaveable(saver = GroupedListState.Saver) { GroupedListState() }
+    LaunchedEffect(state, closeDetails) {
+        closeDetails.collect { state.satellitesWithDetails.clear() }
     }
     return state
 }
 
-/**
- * Closes the open signal details of the Status list, e.g. when the user switches to another
- * screen. The Status screen is only hidden then, so its state would otherwise survive.
- */
-object StatusDetails {
-    private val _closeRequests = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
-    val closeRequests: SharedFlow<Unit> = _closeRequests
-
-    fun closeAll() {
-        _closeRequests.tryEmit(Unit)
-    }
-}
-
 @Composable
 private fun GroupHeader(
-    group: SatelliteGroup,
+    group: ConstellationGroup,
     name: String,
     expanded: Boolean,
     onToggle: () -> Unit
@@ -303,7 +355,7 @@ internal fun sbasSystemName(type: SbasType): Int = when (type) {
 }
 
 @Composable
-internal fun groupName(group: SatelliteGroup): String {
+internal fun groupName(group: ConstellationGroup): String {
     if (group.gnssType == GnssType.SBAS) {
         return stringResource(sbasSystemName(group.sbasType))
     }
@@ -320,20 +372,53 @@ internal fun groupName(group: SatelliteGroup): String {
     )
 }
 
-/** Satellite ID with the usual one-letter constellation prefix, e.g. "E06" */
-internal fun satelliteId(satellite: GroupedSatellite): String {
-    val prefix = when (satellite.gnssType) {
-        GnssType.NAVSTAR -> "G"
-        GnssType.GLONASS -> "R"
-        GnssType.GALILEO -> "E"
-        GnssType.BEIDOU -> "C"
-        GnssType.IRNSS -> "I"
-        // QZSS and SBAS use PRNs above 99 on Android, so these are shown as plain numbers
-        GnssType.QZSS, GnssType.SBAS, GnssType.UNKNOWN -> ""
-    }
-    // GLONASS satellites without a known slot are reported with their frequency channel (93-106)
-    if (prefix.isEmpty() || satellite.svid > 99) return satellite.svid.toString()
-    return prefix + String.format(Locale.getDefault(), "%02d", satellite.svid)
+// Widths of the parts of a satellite row at the normal font size
+private val ID_WIDTH = 54.dp
+private val SIGNAL_WIDTH = 98.dp
+
+/** The free space at the end of a signal, part of [SIGNAL_WIDTH] */
+private val SIGNAL_GAP = 12.dp
+private val POSITION_WIDTH = 76.dp
+private val POSITION_WIDTH_WIDE = 90.dp
+private val FLAGS_WIDTH_WIDE = 36.dp
+
+/** The font size chosen in the Android settings, at least 1: the widths never get smaller */
+@Composable
+private fun fontScale(): Float = LocalDensity.current.fontScale.coerceAtLeast(1f)
+
+/** A width for text, larger with a large font */
+@Composable
+private fun Dp.scaled(): Dp = this * fontScale()
+
+/**
+ * How the parts of a satellite row are arranged: depends on the width of the list and on the font
+ * size, which makes the row narrower.
+ *
+ * @param wide elevation, azimuth and flags fit on one line, and three signals as well, so each
+ * satellite needs only one line
+ * @param signalsPerLine how many signals fit side by side: two on most phones, so three
+ * frequencies (e.g. L1, L2, L5) take two lines
+ * @param positionBelow with a very large font not even one signal fits next to the elevation,
+ * azimuth and flags: these go below the signals then
+ */
+private class RowLayout(val wide: Boolean, val signalsPerLine: Int, val positionBelow: Boolean)
+
+private fun rowLayout(listWidth: Dp, fontScale: Float): RowLayout {
+    val wide = listWidth / fontScale > 450.dp
+    val position = if (wide) POSITION_WIDTH_WIDE + FLAGS_WIDTH_WIDE else POSITION_WIDTH
+    // 5 dp around the group and 12 dp in the row on each side
+    val withoutPosition = listWidth - 34.dp - ID_WIDTH * fontScale
+    val signalWidth = SIGNAL_WIDTH * fontScale
+    // The last one on a line doesn't need the gap at its end
+    fun signalsIn(width: Dp) = ((width + SIGNAL_GAP * fontScale) / signalWidth).toInt()
+    val signals = signalsIn(withoutPosition - position * fontScale)
+    val positionBelow = signals < 1
+    return RowLayout(
+        wide,
+        (if (positionBelow) signalsIn(withoutPosition) else signals)
+            .coerceIn(1, if (wide) 3 else 2),
+        positionBelow
+    )
 }
 
 @Composable
@@ -342,6 +427,7 @@ private fun SatelliteRow(
     osnmaMark: OsnmaMark?,
     groupName: String,
     showDetails: Boolean,
+    listWidth: Dp,
     onToggle: () -> Unit
 ) {
     // Read as one item by screen readers instead of piece by piece (the C/N0 bars have no text)
@@ -365,44 +451,48 @@ private fun SatelliteRow(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Row(
-            modifier = Modifier.width(54.dp),
+            modifier = Modifier.width(ID_WIDTH.scaled()),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(text = satelliteId(satellite), fontSize = 13.sp)
+            Text(text = satellite.id, fontSize = 13.sp, maxLines = 1, softWrap = false)
             Spacer(modifier = Modifier.width(2.dp))
             OsnmaMarkIcon(osnmaMark)
         }
-        // On wide screens three signals fit on a line and elevation, azimuth and flags fit on one
-        // line, so each satellite needs only one line. Same threshold as the fix card's date.
-        val wide = LocalConfiguration.current.screenWidthDp > 450
+        val fontScale = fontScale()
+        val layout = remember(listWidth, fontScale) { rowLayout(listWidth, fontScale) }
         Column(modifier = Modifier.weight(1f)) {
-            // Two signals per line on phones, so three frequencies (e.g. L1, L2, L5) still fit
-            satellite.signals.chunked(if (wide) 3 else 2).forEach { line ->
+            satellite.signals.chunked(layout.signalsPerLine).forEach { line ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     line.forEach { SignalCn0(it, satellite.usedInFix) }
                 }
             }
+            if (layout.positionBelow) {
+                Text(
+                    text = elevationAzimuth(satellite.position) + "  " + satellite.aeu,
+                    fontSize = 12.sp
+                )
+            }
         }
-        if (wide) {
+        if (layout.wide && !layout.positionBelow) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = elevationAzimuth(satellite.first),
+                    text = elevationAzimuth(satellite.position),
                     fontSize = 12.sp,
                     textAlign = TextAlign.End,
                     maxLines = 1,
-                    modifier = Modifier.width(90.dp)
+                    modifier = Modifier.width(POSITION_WIDTH_WIDE.scaled())
                 )
                 Text(
                     text = satellite.aeu,
                     fontSize = 12.sp,
                     textAlign = TextAlign.End,
-                    modifier = Modifier.width(36.dp)
+                    modifier = Modifier.width(FLAGS_WIDTH_WIDE.scaled())
                 )
             }
-        } else {
-            Column(horizontalAlignment = Alignment.End, modifier = Modifier.width(76.dp)) {
+        } else if (!layout.positionBelow) {
+            Column(horizontalAlignment = Alignment.End, modifier = Modifier.width(POSITION_WIDTH.scaled())) {
                 Text(
-                    text = elevationAzimuth(satellite.first),
+                    text = elevationAzimuth(satellite.position),
                     fontSize = 12.sp,
                     textAlign = TextAlign.End,
                     maxLines = 1
@@ -424,7 +514,7 @@ private fun SignalCn0(status: SatelliteStatus, satelliteUsed: Boolean) {
     // this signal. Satellites not used at all are already dimmed as a whole.
     Row(
         modifier = Modifier
-            .width(98.dp)
+            .width(SIGNAL_WIDTH.scaled())
             .alpha(if (satelliteUsed && !status.usedInFix) 0.45f else 1f)
             .padding(vertical = 1.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -433,7 +523,8 @@ private fun SignalCn0(status: SatelliteStatus, satelliteUsed: Boolean) {
             text = carrierLabel(status),
             fontSize = 12.sp,
             maxLines = 1,
-            modifier = Modifier.width(30.dp)
+            softWrap = false,
+            modifier = Modifier.width(30.dp.scaled())
         )
         val hasCn0 = status.cn0DbHz != SatelliteStatus.NO_DATA
         Box(
@@ -456,6 +547,7 @@ private fun SignalCn0(status: SatelliteStatus, satelliteUsed: Boolean) {
             text = if (hasCn0) String.format(Locale.getDefault(), "%.1f", status.cn0DbHz) else "",
             fontSize = 12.sp,
             maxLines = 1,
+            softWrap = false,
             modifier = Modifier.padding(start = 4.dp)
         )
     }
@@ -476,46 +568,46 @@ private fun cn0Fraction(cn0: Float): Float {
     return ((cn0 - min) / (max - min)).coerceIn(0.08f, 1f)
 }
 
-/** Same thresholds and colours as GpsSkyView.getSatelliteColor() */
-@Composable
-internal fun cn0Color(cn0: Float): Color {
-    val thresholds = floatArrayOf(
-        LibUIUtils.MIN_VALUE_CN0,
-        21.67f,
-        33.3f,
-        LibUIUtils.MAX_VALUE_CN0
-    )
-    val colors = listOf(
-        colorResource(R.color.gray),
-        colorResource(R.color.red),
-        colorResource(R.color.yellow),
-        colorResource(R.color.green)
-    )
-    if (cn0 <= thresholds.first()) return colors.first()
-    if (cn0 >= thresholds.last()) return colors.last()
-    for (i in 0 until thresholds.size - 1) {
-        if (cn0 <= thresholds[i + 1]) {
-            val f = (cn0 - thresholds[i]) / (thresholds[i + 1] - thresholds[i])
-            return lerp(colors[i], colors[i + 1], f)
-        }
-    }
-    return colors.last()
-}
+/** The C/N0 values and their colors, from weak to strong, as in GpsSkyView.getSatelliteColor() */
+private val CN0_THRESHOLDS = floatArrayOf(
+    LibUIUtils.MIN_VALUE_CN0,
+    21.67f,
+    33.3f,
+    LibUIUtils.MAX_VALUE_CN0
+)
 
 @Composable
-private fun elevationAzimuth(status: SatelliteStatus): String {
-    val elevation = if (status.elevationDegrees != SatelliteStatus.NO_DATA) {
-        String.format(Locale.getDefault(), "%.0f°", status.elevationDegrees)
-    } else {
-        "–"
+internal fun cn0Color(cn0: Float): Color {
+    if (cn0 <= CN0_THRESHOLDS.first()) return colorResource(cn0ColorId(0))
+    for (i in 0 until CN0_THRESHOLDS.size - 1) {
+        if (cn0 <= CN0_THRESHOLDS[i + 1]) {
+            val f = (cn0 - CN0_THRESHOLDS[i]) / (CN0_THRESHOLDS[i + 1] - CN0_THRESHOLDS[i])
+            return lerp(colorResource(cn0ColorId(i)), colorResource(cn0ColorId(i + 1)), f)
+        }
     }
-    val azimuth = if (status.azimuthDegrees != SatelliteStatus.NO_DATA) {
-        String.format(Locale.getDefault(), "%.0f°", status.azimuthDegrees)
-    } else {
-        "–"
-    }
-    return "$elevation · $azimuth"
+    return colorResource(cn0ColorId(CN0_THRESHOLDS.size - 1))
 }
+
+@ColorRes
+private fun cn0ColorId(threshold: Int): Int = when (threshold) {
+    0 -> R.color.gray
+    1 -> R.color.red
+    2 -> R.color.yellow
+    else -> R.color.green
+}
+
+private fun elevationAzimuth(status: SatelliteStatus): String =
+    "${degrees(status.elevationDegrees)} · ${degrees(status.azimuthDegrees)}"
+
+/** An elevation or azimuth, e.g. "45°", or "–" if it's unknown */
+private fun degrees(value: Float, decimals: Int = 0): String =
+    if (value == SatelliteStatus.NO_DATA) "–"
+    else String.format(Locale.getDefault(), "%.${decimals}f°", value)
+
+/** The [parts] that aren't null as one text, e.g. "1575.420 MHz, C/N0 42.0 dB-Hz, used in fix" */
+@Composable
+private fun joined(vararg parts: String?): String =
+    parts.filterNotNull().joinToString(stringResource(R.string.status_separator))
 
 /**
  * Details shown below a satellite after tapping it: per signal the exact carrier frequency, the
@@ -527,27 +619,25 @@ private fun SatelliteDetails(
     satellite: GroupedSatellite,
     cn0History: Cn0History?,
     egnos: CorrectedSatellite?,
-    @Suppress("UNUSED_PARAMETER") historyVersion: Long,
+    historyVersion: State<Long>,
 ) {
-    // historyVersion isn't read: as a parameter it makes this recompose (and read the history
-    // again) on every update of the history, also when the readings stay the same.
-    // Samples of all signals, by the signal's position. The right edge of the charts is now, on
-    // the history's clock, so the signals' charts line up and a time without reception shows as
-    // empty space on the right.
-    val history = satellite.signals.map { cn0History?.get(it) ?: emptyList() }
-    val hasHistory = history.any { it.isNotEmpty() }
-    val nowMillis = Cn0History.nowMillis()
+    // Read here, not further up, so an update of the history only recomposes the open details. The
+    // right edge of the charts is now, on the history's clock, so the signals' charts line up and
+    // a time without reception shows as empty space on the right
+    val version = historyVersion.value
+    val nowMillis = remember(version) { cn0History?.nowMillis() ?: 0L }
+    val hasHistory = cn0History != null && satellite.signals.any { cn0History.hasSamples(it) }
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .background(MaterialTheme.colors.onSurface.copy(alpha = 0.05f))
-            .padding(start = 66.dp, end = 12.dp, top = 4.dp, bottom = 6.dp)
+            .padding(start = 12.dp + ID_WIDTH.scaled(), end = 12.dp, top = 4.dp, bottom = 6.dp)
     ) {
         egnosGeoText(satellite)?.let { Text(text = it, fontSize = 12.sp) }
         if (egnos != null) {
             Text(text = egnosCorrectionText(egnos), fontSize = 12.sp)
         }
-        satellite.signals.forEachIndexed { index, status ->
+        satellite.signals.forEach { status ->
             val label = carrierLabel(status).ifEmpty { "\u2013" }
             val frequency = if (status.hasCarrierFrequency) {
                 stringResource(
@@ -567,28 +657,27 @@ private fun SatelliteDetails(
             ) {
                 stringResource(R.string.status_details_baseband_cn0, status.basebandCn0DbHz)
             } else {
-                ""
-            }
-            val used = stringResource(
-                if (status.usedInFix) R.string.status_details_used else R.string.status_details_not_used
-            )
-            // By position: two signals can compare equal, so indexOf could pick the wrong one
-            val samples = history[index]
-            val average = if (cn0History != null && hasHistory) {
-                windowAverage(samples, nowMillis, cn0History.windowMillis)
-            } else {
                 null
             }
-            val averageText = average?.let { stringResource(R.string.status_details_cn0_average, it) } ?: ""
+            val used = stringResource(
+                if (status.usedInFix) R.string.status_used else R.string.status_not_used
+            )
+            val average = cn0History?.average(status, nowMillis)
+            val averageText = average?.let { stringResource(R.string.status_details_cn0_average, it) }
             Text(
-                text = "$label: $frequency, $cn0$averageText$baseband$used",
+                text = stringResource(
+                    R.string.status_details_signal,
+                    label,
+                    joined(frequency, cn0, averageText, baseband, used)
+                ),
                 fontSize = 12.sp
             )
             if (cn0History != null && hasHistory) {
                 Cn0Chart(
-                    samples = samples,
+                    status = status,
+                    history = cn0History,
+                    version = version,
                     nowMillis = nowMillis,
-                    windowMillis = cn0History.windowMillis,
                     average = average,
                     modifier = Modifier.padding(top = 2.dp, bottom = 4.dp)
                 )
@@ -604,15 +693,15 @@ private fun SatelliteDetails(
                 modifier = Modifier.alpha(0.7f)
             )
         }
-        val first = satellite.first
-        if (first.elevationDegrees != SatelliteStatus.NO_DATA ||
-            first.azimuthDegrees != SatelliteStatus.NO_DATA
+        val position = satellite.position
+        if (position.elevationDegrees != SatelliteStatus.NO_DATA ||
+            position.azimuthDegrees != SatelliteStatus.NO_DATA
         ) {
             Text(
                 text = stringResource(
                     R.string.status_details_position,
-                    first.elevationDegrees,
-                    first.azimuthDegrees
+                    degrees(position.elevationDegrees, decimals = 1),
+                    degrees(position.azimuthDegrees, decimals = 1)
                 ),
                 fontSize = 12.sp,
                 modifier = Modifier.padding(top = 2.dp)
@@ -623,11 +712,11 @@ private fun SatelliteDetails(
 
 /**
  * The "in view" part of a group header: "8/12 in view of 31" (received / above the horizon /
- * operational in the constellation). Parts the device or the constellation table doesn't provide
- * are left out, e.g. "8 in view of 31" or "8 in view".
+ * operational in the constellation, fork only), or "8 in view of 31" if the device only lists the
+ * satellites it receives
  */
 @Composable
-private fun inViewSummary(group: SatelliteGroup): String {
+private fun inViewSummary(group: ConstellationGroup): String {
     val received = group.numReceived
     val aboveHorizon = group.numAboveHorizon
     val inView = if (aboveHorizon > received) {
@@ -635,23 +724,27 @@ private fun inViewSummary(group: SatelliteGroup): String {
     } else {
         stringResource(R.string.status_group_in_view, received)
     }
+    // Fork only: "of 31", the size of the constellation
     val total = group.constellationSize ?: return inView
     return stringResource(R.string.status_group_of_total, inView, total)
 }
 
 /** Screen reader text for a group header */
 @Composable
-private fun groupDescription(group: SatelliteGroup, name: String): String {
+private fun groupDescription(group: ConstellationGroup, name: String): String {
     val averageCn0 = group.averageCn0
     val total = group.constellationSize
-    return stringResource(
-        R.string.status_a11y_group,
-        name,
-        group.numUsed,
-        group.numReceived,
-        group.numAboveHorizon
-    ) + (if (total != null) stringResource(R.string.status_a11y_group_total, total) else "") +
-        (if (averageCn0 != null) stringResource(R.string.status_a11y_group_cn0, averageCn0) else "")
+    return joined(
+        stringResource(
+            R.string.status_a11y_group,
+            name,
+            group.numUsed,
+            group.numReceived,
+            group.numAboveHorizon
+        ),
+        if (total != null) stringResource(R.string.status_a11y_group_total, total) else null,
+        if (averageCn0 != null) stringResource(R.string.status_a11y_group_cn0, averageCn0) else null
+    )
 }
 
 /**
@@ -690,147 +783,84 @@ private fun satelliteDescription(
             parts.add(label)
         }
     }
-    val first = satellite.first
-    if (first.elevationDegrees != SatelliteStatus.NO_DATA ||
-        first.azimuthDegrees != SatelliteStatus.NO_DATA
-    ) {
-        parts.add(
-            stringResource(
-                R.string.status_a11y_position,
-                first.elevationDegrees,
-                first.azimuthDegrees
-            )
-        )
+    val position = satellite.position
+    if (position.elevationDegrees != SatelliteStatus.NO_DATA) {
+        parts.add(stringResource(R.string.status_a11y_elevation, position.elevationDegrees))
+    }
+    if (position.azimuthDegrees != SatelliteStatus.NO_DATA) {
+        parts.add(stringResource(R.string.status_a11y_azimuth, position.azimuthDegrees))
     }
     parts.add(
-        stringResource(
-            if (satellite.usedInFix) R.string.status_a11y_used else R.string.status_a11y_not_used
-        )
+        stringResource(if (satellite.usedInFix) R.string.status_used else R.string.status_not_used)
     )
-    return parts.joinToString(", ")
-}
-
-/** Average C/N0 of the [samples] at most [windowMillis] older than [nowMillis], or null if none */
-internal fun windowAverage(samples: List<Cn0History.Sample>, nowMillis: Long, windowMillis: Long): Float? {
-    var sum = 0.0
-    var count = 0
-    samples.forEach {
-        val age = nowMillis - it.timeMillis
-        if (age in 0..windowMillis) {
-            sum += it.cn0DbHz
-            count++
-        }
-    }
-    return if (count > 0) (sum / count).toFloat() else null
+    return joined(*parts.toTypedArray())
 }
 
 private const val CHART_MIN_CN0 = 10f
 private const val CHART_MAX_CN0 = 50f
 
-/** Breaks the line where a signal wasn't received for more than this time */
-private const val CHART_GAP_MILLIS = 3_000L
-
 /**
- * C/N0 of a signal over time, from 10 to 50 dB-Hz with grid lines at 20, 30 and 40 dB-Hz. The right
- * edge is [nowMillis], the left edge [windowMillis] earlier. The line uses the sky view color of
- * the latest C/N0.
- *
- * With an hour of history there are more samples than pixels, so the samples are averaged per pixel
- * column and the line connects the columns. The samples are first split into segments where the
- * signal wasn't received for more than [CHART_GAP_MILLIS], and averaged per column within each
- * segment, so a gap is never bridged, even when both sides fall into neighbouring columns. A
+ * C/N0 of the signal of [status] over time, from 10 to 50 dB-Hz with grid lines at 20, 30 and
+ * 40 dB-Hz. The right edge is [nowMillis], the left edge the start of the [history]. The line uses
+ * the sky view color of the latest C/N0. It's averaged per pixel column when the history changes
+ * ([version]) or the width does ([Cn0History.line]), so drawing only connects the points. A
  * dashed line in the same colour marks the [average] over the window.
  */
 @Composable
 private fun Cn0Chart(
-    samples: List<Cn0History.Sample>,
+    status: SatelliteStatus,
+    history: Cn0History,
+    version: Long,
     nowMillis: Long,
-    windowMillis: Long,
     average: Float?,
     modifier: Modifier = Modifier,
 ) {
-    val lineColor = cn0Color(samples.lastOrNull()?.cn0DbHz ?: CHART_MIN_CN0)
+    var width by remember { mutableStateOf(0) }
+    val line = remember(status, history, version, width) { history.line(status, width, nowMillis) }
+    val lineColor = cn0Color(if (line.size > 0) line.cn0DbHz(line.size - 1) else CHART_MIN_CN0)
     val gridColor = MaterialTheme.colors.onSurface.copy(alpha = 0.12f)
     Canvas(
         modifier = modifier
             .fillMaxWidth()
             .height(28.dp)
+            .onSizeChanged { width = it.width }
     ) {
-        fun y(cn0: Float): Float {
-            val clamped = cn0.coerceIn(CHART_MIN_CN0, CHART_MAX_CN0)
-            return size.height * (1f - (clamped - CHART_MIN_CN0) / (CHART_MAX_CN0 - CHART_MIN_CN0))
+        for (cn0 in 20..40 step 10) {
+            val y = chartY(cn0.toFloat())
+            drawLine(gridColor, Offset(0f, y), Offset(size.width, y), strokeWidth = 1f)
         }
-
-        listOf(20f, 30f, 40f).forEach {
-            drawLine(gridColor, Offset(0f, y(it)), Offset(size.width, y(it)), strokeWidth = 1f)
-        }
-
         if (average != null) {
             drawLine(
                 lineColor.copy(alpha = 0.75f),
-                Offset(0f, y(average)),
-                Offset(size.width, y(average)),
+                Offset(0f, chartY(average)),
+                Offset(size.width, chartY(average)),
                 strokeWidth = 1.dp.toPx(),
                 pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 3.dp.toPx()))
             )
         }
-
-        val columns = size.width.toInt().coerceAtLeast(1)
-        val columnMillis = windowMillis.toFloat() / columns
         val stroke = 2.dp.toPx()
-
-        // Draws one segment (no gap inside): its samples averaged per column, the columns
-        // connected; a dot at the start, so a single sample is visible too
-        fun drawSegment(sums: FloatArray, counts: IntArray, first: Int, last: Int) {
-            var previousColumn = -1
-            var previousY = 0f
-            for (column in first..last) {
-                if (counts[column] == 0) continue
-                val x = column + 0.5f
-                val yValue = y(sums[column] / counts[column])
-                if (previousColumn >= 0) {
-                    drawLine(
-                        lineColor,
-                        Offset(previousColumn + 0.5f, previousY),
-                        Offset(x, yValue),
-                        strokeWidth = stroke,
-                        cap = StrokeCap.Round
-                    )
-                } else {
-                    drawCircle(lineColor, radius = stroke / 2, center = Offset(x, yValue))
-                }
-                previousColumn = column
-                previousY = yValue
+        for (i in 0 until line.size) {
+            val point = Offset(line.column(i) + 0.5f, chartY(line.cn0DbHz(i)))
+            if (line.startsSegment(i)) {
+                // A dot at the start, so a single sample is visible too
+                drawCircle(lineColor, radius = stroke / 2, center = point)
+            } else {
+                drawLine(
+                    lineColor,
+                    Offset(line.column(i - 1) + 0.5f, chartY(line.cn0DbHz(i - 1))),
+                    point,
+                    strokeWidth = stroke,
+                    cap = StrokeCap.Round
+                )
             }
         }
-
-        // Per-column sums of the current segment; reset after each segment is drawn
-        val sums = FloatArray(columns)
-        val counts = IntArray(columns)
-        var firstColumn = -1
-        var lastColumn = -1
-        var previousTime = Long.MIN_VALUE
-        samples.forEach { sample ->
-            val age = nowMillis - sample.timeMillis
-            if (age < 0 || age > windowMillis) return@forEach
-            val column = (columns - 1 - (age / columnMillis).toInt()).coerceIn(0, columns - 1)
-            if (firstColumn >= 0 && sample.timeMillis - previousTime > CHART_GAP_MILLIS) {
-                // Gap: finish the segment so far and start a new one
-                drawSegment(sums, counts, firstColumn, lastColumn)
-                for (c in firstColumn..lastColumn) {
-                    sums[c] = 0f
-                    counts[c] = 0
-                }
-                firstColumn = -1
-            }
-            if (firstColumn < 0) firstColumn = column
-            lastColumn = column
-            sums[column] += sample.cn0DbHz
-            counts[column]++
-            previousTime = sample.timeMillis
-        }
-        if (firstColumn >= 0) drawSegment(sums, counts, firstColumn, lastColumn)
     }
+}
+
+/** The height of [cn0] in the chart */
+private fun DrawScope.chartY(cn0: Float): Float {
+    val clamped = cn0.coerceIn(CHART_MIN_CN0, CHART_MAX_CN0)
+    return size.height * (1f - (clamped - CHART_MIN_CN0) / (CHART_MAX_CN0 - CHART_MIN_CN0))
 }
 
 /**

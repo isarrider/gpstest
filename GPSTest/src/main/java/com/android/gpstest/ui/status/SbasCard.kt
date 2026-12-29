@@ -18,7 +18,6 @@ package com.android.gpstest.ui.status
 import android.location.GnssNavigationMessage
 import android.os.SystemClock
 import androidx.annotation.StringRes
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -27,7 +26,6 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Card
 import androidx.compose.material.MaterialTheme
 import androidx.compose.material.Text
@@ -40,7 +38,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.stringResource
@@ -50,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.android.gpstest.Application
 import com.android.gpstest.R
+import com.android.gpstest.library.capabilities.SeenCapabilities
 import com.android.gpstest.library.data.EgnosConnection
 import com.android.gpstest.library.data.EgnosUiState
 import com.android.gpstest.library.data.PhoneSbasStats
@@ -59,18 +57,16 @@ import com.android.gpstest.library.egnos.SbasSatellites
 import com.android.gpstest.library.egnos.EgnosSnapshot
 import com.android.gpstest.library.model.SatelliteStatus
 import com.android.gpstest.library.model.SbasType
+import com.android.gpstest.ui.components.ChipColors
+import com.android.gpstest.ui.components.StatusChip
 import java.text.NumberFormat
 import kotlinx.coroutines.delay
 
-private val Green = Color(0xFF2E7D32)
-private val Amber = Color(0xFFB26A00)
-private val Gray = Color(0xFF757575)
-
 private val greenText: Color
-    @Composable get() = if (MaterialTheme.colors.isLight) Green else Color(0xFF81C784)
+    @Composable get() = if (MaterialTheme.colors.isLight) ChipColors.Green else Color(0xFF81C784)
 
 private val amberText: Color
-    @Composable get() = if (MaterialTheme.colors.isLight) Amber else Color(0xFFFFB74D)
+    @Composable get() = if (MaterialTheme.colors.isLight) ChipColors.Amber else Color(0xFFFFB74D)
 
 /** No new message for this long: the data is shown as stale */
 private const val STALE_MILLIS = 30_000L
@@ -262,9 +258,9 @@ private data class GeoRow(
 @Composable
 private fun PhoneChip(dontUse: Boolean) {
     if (dontUse) {
-        Chip(MaterialTheme.colors.error, stringResource(R.string.egnos_chip_dont_use))
+        StatusChip(stringResource(R.string.egnos_chip_dont_use), ChipColors.Red)
     } else {
-        Chip(Green, stringResource(R.string.egnos_chip_live_phone))
+        StatusChip(stringResource(R.string.egnos_chip_live_phone), ChipColors.Green)
     }
 }
 
@@ -281,7 +277,7 @@ private fun PhoneSbas(stats: PhoneSbasStats) {
         .entries
         .sortedByDescending { it.value }
         .joinToString(" · ") { (type, count) ->
-            "${navMessageTypeName(type)} ${NumberFormat.getIntegerInstance().format(count)}"
+            "${SeenCapabilities.navTypeName(type)} ${NumberFormat.getIntegerInstance().format(count)}"
         }
     when {
         stats.sbasMessages > 0 -> DetailRow(
@@ -303,28 +299,6 @@ private fun PhoneSbas(stats: PhoneSbasStats) {
         )
         else -> DetailRow(R.string.egnos_label_phone_sbas, stringResource(R.string.egnos_phone_sbas_none))
     }
-}
-
-/**
- * Short name of a GnssNavigationMessage type, as the signals are usually called (not translated,
- * like the band names elsewhere in the app). Unknown types as their number in hex.
- */
-internal fun navMessageTypeName(type: Int): String = when (type) {
-    GnssNavigationMessage.TYPE_GPS_L1CA -> "GPS L1 C/A"
-    GnssNavigationMessage.TYPE_GPS_L2CNAV -> "GPS L2 CNAV"
-    GnssNavigationMessage.TYPE_GPS_L5CNAV -> "GPS L5 CNAV"
-    GnssNavigationMessage.TYPE_GPS_CNAV2 -> "GPS CNAV-2"
-    GnssNavigationMessage.TYPE_SBS -> "SBAS"
-    GnssNavigationMessage.TYPE_GLO_L1CA -> "GLONASS L1 C/A"
-    GnssNavigationMessage.TYPE_QZS_L1CA -> "QZSS L1 C/A"
-    GnssNavigationMessage.TYPE_BDS_D1 -> "BeiDou D1"
-    GnssNavigationMessage.TYPE_BDS_D2 -> "BeiDou D2"
-    GnssNavigationMessage.TYPE_BDS_CNAV1 -> "BeiDou CNAV1"
-    GnssNavigationMessage.TYPE_BDS_CNAV2 -> "BeiDou CNAV2"
-    GnssNavigationMessage.TYPE_GAL_I -> "Galileo I/NAV"
-    GnssNavigationMessage.TYPE_GAL_F -> "Galileo F/NAV"
-    GnssNavigationMessage.TYPE_IRN_L5CA -> "IRNSS L5 C/A"
-    else -> "0x%04X".format(type)
 }
 
 /** Remembers whether the card is expanded while the app runs */
@@ -361,34 +335,19 @@ private fun summary(geos: List<TrackedGeo>, snapshot: EgnosSnapshot?): String {
 @Composable
 private fun ConnectionChip(state: EgnosUiState, ageMillis: Long?) {
     val (color, textId) = when (state.connection) {
-        EgnosConnection.OFF -> Pair(Gray, R.string.egnos_chip_on_device)
-        EgnosConnection.NOT_CONFIGURED -> Pair(Amber, R.string.egnos_chip_setup)
-        EgnosConnection.IDLE -> Pair(Gray, R.string.egnos_chip_idle)
-        EgnosConnection.CONNECTING -> Pair(Amber, R.string.egnos_chip_connecting)
-        EgnosConnection.AUTH_FAILED -> Pair(MaterialTheme.colors.error, R.string.egnos_chip_login_failed)
-        EgnosConnection.ERROR -> Pair(MaterialTheme.colors.error, R.string.egnos_chip_offline)
+        EgnosConnection.OFF -> Pair(ChipColors.Gray, R.string.egnos_chip_on_device)
+        EgnosConnection.NOT_CONFIGURED -> Pair(ChipColors.Amber, R.string.egnos_chip_setup)
+        EgnosConnection.IDLE -> Pair(ChipColors.Gray, R.string.egnos_chip_idle)
+        EgnosConnection.CONNECTING -> Pair(ChipColors.Amber, R.string.egnos_chip_connecting)
+        EgnosConnection.AUTH_FAILED -> Pair(ChipColors.Red, R.string.egnos_chip_login_failed)
+        EgnosConnection.ERROR -> Pair(ChipColors.Red, R.string.egnos_chip_offline)
         EgnosConnection.LIVE -> when {
-            state.snapshot.dontUse -> Pair(MaterialTheme.colors.error, R.string.egnos_chip_dont_use)
-            ageMillis == null || ageMillis > STALE_MILLIS -> Pair(Amber, R.string.egnos_chip_stale)
-            else -> Pair(Green, R.string.egnos_chip_live)
+            state.snapshot.dontUse -> Pair(ChipColors.Red, R.string.egnos_chip_dont_use)
+            ageMillis == null || ageMillis > STALE_MILLIS -> Pair(ChipColors.Amber, R.string.egnos_chip_stale)
+            else -> Pair(ChipColors.Green, R.string.egnos_chip_live)
         }
     }
-    Chip(color, stringResource(textId))
-}
-
-/** The small colored label next to the card's title */
-@Composable
-private fun Chip(color: Color, text: String) {
-    Text(
-        text = text,
-        color = Color.White,
-        fontSize = 11.sp,
-        fontWeight = FontWeight.Bold,
-        modifier = Modifier
-            .clip(RoundedCornerShape(4.dp))
-            .background(color)
-            .padding(start = 6.dp, end = 6.dp, top = 1.dp, bottom = 1.dp)
-    )
+    StatusChip(stringResource(textId), color)
 }
 
 /**

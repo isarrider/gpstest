@@ -84,6 +84,7 @@ import com.android.gpstest.ui.track.TrackFragment
 import com.android.gpstest.update.ForkUpdateChecker
 import com.android.gpstest.util.BuildUtils
 import com.android.gpstest.util.UIUtils
+import com.android.gpstest.util.WindowInsetsUtils
 import com.google.android.material.switchmaterial.SwitchMaterial
 import com.google.zxing.integration.android.IntentIntegrator
 import dagger.hilt.android.AndroidEntryPoint
@@ -147,8 +148,8 @@ class MainActivity : AppCompatActivity(), NavigationDrawerCallbacks,
     // see KnownIssuesActivity.onStart); done at the end of the next onResume()
     private var reopenKnownIssues = false
 
-    // Fork only: which screen KnownIssuesActivity shows when reopened (EXTRA_SCREEN), as it also
-    // shows the GNSS capabilities
+    // Which screen KnownIssuesActivity shows when reopened (EXTRA_SCREEN): Known issues, or the
+    // GNSS capabilities, which it shows too
     private var reopenScreen: String? = null
     private var progressBar: ProgressBar? = null
     private var isServiceBound = false
@@ -212,7 +213,10 @@ class MainActivity : AppCompatActivity(), NavigationDrawerCallbacks,
         val view = binding.root
         setContentView(view)
 
-        benchmarkController = BenchmarkControllerImpl(this, findViewById(R.id.mainlayout))
+        val mainLayout = findViewById<View>(R.id.mainlayout)
+        WindowInsetsUtils.applyToolbarAndContentInsets(binding.toolbar, mainLayout)
+
+        benchmarkController = BenchmarkControllerImpl(this, mainLayout)
 
         // Set initial Benchmark view visibility here - we can't do it before setContentView() b/c views aren't inflated yet
         if (accuracyFragment != null && currentNavDrawerPosition == NavigationDrawerFragment.NAVDRAWER_ITEM_ACCURACY) {
@@ -338,8 +342,12 @@ class MainActivity : AppCompatActivity(), NavigationDrawerCallbacks,
         showUpdateDot()
         ForkUpdateChecker.checkOnStart(this, lifecycleScope, prefs) { showUpdateDot() }
         // After GNSS was started above as on every resume (or not, if the user had turned it
-        // off), so the flags reset at the top of this function don't undo the opening
-        if (reopenKnownIssues && !userDeniedPermission) {
+        // off), so the flags reset at the top of this function don't undo the opening. Not while
+        // the location permission is missing: its prompt was just opened above and would be
+        // covered. Once it's granted, this activity resumes again and gets here
+        if (reopenKnownIssues &&
+            PermissionUtils.hasGrantedPermissions(this, PermissionUtils.REQUIRED_PERMISSIONS)
+        ) {
             reopenKnownIssues = false
             openKnownIssues(reopenScreen)
             reopenScreen = null
@@ -518,6 +526,13 @@ class MainActivity : AppCompatActivity(), NavigationDrawerCallbacks,
         super.onPause()
     }
 
+    override fun onDestroy() {
+        // The Known issues screen must not call this instance any more: without a host it stops
+        // GNSS itself, or hands over to a new MainActivity (see KnownIssuesActivity)
+        if (KnownIssuesActivity.gnssHost?.get() === this) KnownIssuesActivity.gnssHost = null
+        super.onDestroy()
+    }
+
     /**
      * Stops GNSS unless the user has opted to run in background or a GPX track is being recorded.
      * @return true if GNSS was stopped
@@ -544,7 +559,7 @@ class MainActivity : AppCompatActivity(), NavigationDrawerCallbacks,
         KnownIssuesActivity.gnssHost = WeakReference(this)
         startActivity(
             Intent(this, KnownIssuesActivity::class.java).apply {
-                // Fork only: the same activity shows the GNSS capabilities
+                // The same activity shows the GNSS capabilities
                 if (screen != null) putExtra(KnownIssuesActivity.EXTRA_SCREEN, screen)
             }
         )
@@ -939,6 +954,8 @@ class MainActivity : AppCompatActivity(), NavigationDrawerCallbacks,
         val success =
             IOUtils.deleteAidingData(app, getSystemService(LOCATION_SERVICE) as LocationManager)
         if (success) {
+            // The charts of the signals start again with the cold start
+            signalInfoViewModel.clearCn0History()
             Toast.makeText(
                 this, getString(R.string.delete_aiding_data_success),
                 Toast.LENGTH_SHORT

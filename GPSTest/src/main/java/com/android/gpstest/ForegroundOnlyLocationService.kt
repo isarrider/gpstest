@@ -55,7 +55,6 @@ import com.android.gpstest.io.CsvFileLogger
 import com.android.gpstest.io.GpxFixContextCollector
 import com.android.gpstest.io.GpxTrackRecorder
 import com.android.gpstest.io.JsonFileLogger
-import com.android.gpstest.library.data.KnownIssuesStore
 import com.android.gpstest.library.util.CarrierFreqUtils
 import com.android.gpstest.library.capabilities.SeenCapabilitiesTracker
 import com.android.gpstest.library.data.LocationRepository
@@ -92,9 +91,9 @@ import com.android.gpstest.library.util.PreferenceUtil.writeStatusToFile
 import com.android.gpstest.library.util.PreferenceUtils
 import com.android.gpstest.library.util.SatelliteUtil.toSatelliteGroup
 import com.android.gpstest.library.util.SatelliteUtil.toSatelliteStatus
-import com.android.gpstest.library.util.SatelliteUtils
 import com.android.gpstest.osnma.OsnmaTimeSources
 import com.android.gpstest.ui.MainActivity
+import dagger.Lazy
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -135,6 +134,42 @@ class ForegroundOnlyLocationService : LifecycleService() {
     private var currentLocation: Location? = null
     private var currentSatellites: SatelliteGroup = SatelliteGroup(emptyMap(), SatelliteMetadata())
 
+    /**
+     * Opens the app from the notifications, like the launcher icon does. MainActivity is
+     * singleInstance, so an existing instance is reused via onNewIntent() and keeps its state
+     * (screen, view model and C/N0 history). ACTION_MAIN + CATEGORY_LAUNCHER keeps the back
+     * behavior of an app started from the launcher (Android 12 and later: back moves the task to
+     * the background instead of finishing the activity) if the activity has to be created again.
+     *
+     * Created once and reused, as buildNotification() runs about twice per second and every new
+     * request code would register another PendingIntent with the system.
+     */
+    private val openActivityPendingIntent: PendingIntent? by lazy {
+        PendingIntentCompat.getActivity(
+            applicationContext,
+            OPEN_ACTIVITY_REQUEST_CODE,
+            Intent(this, MainActivity::class.java).apply {
+                action = Intent.ACTION_MAIN
+                addCategory(Intent.CATEGORY_LAUNCHER)
+                flags = FLAG_ACTIVITY_NEW_TASK
+            },
+            PendingIntent.FLAG_UPDATE_CURRENT,
+            false
+        )
+    }
+
+    /** The notification's stop button; created once, like [openActivityPendingIntent] */
+    private val stopServicePendingIntent: PendingIntent? by lazy {
+        PendingIntentCompat.getService(
+            applicationContext,
+            STOP_SERVICE_REQUEST_CODE,
+            Intent(this, ForegroundOnlyLocationService::class.java)
+                .putExtra(EXTRA_CANCEL_LOCATION_TRACKING_FROM_NOTIFICATION, true),
+            PendingIntent.FLAG_UPDATE_CURRENT,
+            false
+        )
+    }
+
     // Repository of location data that the service will observe, injected via Hilt
     @Inject
     lateinit var repository: LocationRepository
@@ -146,6 +181,19 @@ class ForegroundOnlyLocationService : LifecycleService() {
     // EGNOS messages from EDAS (SISNeT), received while tracking, injected via Hilt
     @Inject
     lateinit var egnosRepository: EgnosRepository
+
+    // What the phone delivers, for the GNSS capabilities screen, injected via Hilt. The screen
+    // needs Android 14, and what was seen is kept per Android build, so nothing recorded before
+    // would ever be shown: null (and never created) below
+    @Inject
+    lateinit var seenCapabilitiesTracker: Lazy<SeenCapabilitiesTracker>
+    private val seenCapabilities: SeenCapabilitiesTracker? by lazy {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            seenCapabilitiesTracker.get()
+        } else {
+            null
+        }
+    }
 
     // Get a reference to the Job from the Flow so we can stop it from UI events
     private var locationFlow: Job? = null
@@ -199,9 +247,6 @@ class ForegroundOnlyLocationService : LifecycleService() {
 
         // An independent time source for the Galileo OSNMA time check, if the build flavor has one
         OsnmaTimeSources.install(applicationContext, osnmaRepository)
-        // Fork only: what the phone delivers, for the GNSS capabilities screen
-        // Own preferences file, not backed up (see KnownIssuesStore.PREFS_FILE)
-        SeenCapabilitiesTracker.init(KnownIssuesStore.preferences(this))
 
         csvFileLogger = CsvFileLogger(applicationContext)
         jsonFileLogger = JsonFileLogger(applicationContext)
@@ -451,7 +496,10 @@ class ForegroundOnlyLocationService : LifecycleService() {
         observeSensorFlow()
         observeOsnmaFlow()
         egnosRepository.start()
-        if (SatelliteUtils.isGnssAntennaInfoSupported(getSystemService(Context.LOCATION_SERVICE) as LocationManager)) {
+        // Whatever GnssCapabilities.hasAntennaInfo() says, like the measurements and navigation
+        // messages: some phones don't declare what they deliver, and Android can report the
+        // capabilities only after GNSS started
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             observeAntennaFlow()
         }
     }
@@ -515,8 +563,8 @@ class ForegroundOnlyLocationService : LifecycleService() {
                 // when it's created while the service is running in the background
                 currentSatellites = it.toSatelliteGroup()
                 gpxFixContext.onSatellites(it)
-                // Fork only: the signals tracked, for the GNSS capabilities screen
-                SeenCapabilitiesTracker.onSatellites(it)
+                // The signals tracked and used in the fix, for the GNSS capabilities screen
+                seenCapabilities?.onSatellites(it)
 
                 // Show location in notification
                 notificationManager.notify(
@@ -546,7 +594,7 @@ class ForegroundOnlyLocationService : LifecycleService() {
             .onEach {
                 //Log.d(TAG, "Service NMEA: $it")
                 gpxFixContext.onNmea(it.message)
-                SeenCapabilitiesTracker.onNmea()
+                seenCapabilities?.onNmea()
                 GlobalScope.launch(Dispatchers.IO) {
                     if (writeNmeaToAndroidMonitor(app, prefs)) {
                         writeNmeaToAndroidStudio(
@@ -579,7 +627,7 @@ class ForegroundOnlyLocationService : LifecycleService() {
                 osnmaRepository.onNavigationMessage(it)
                 // Fork only: counts SBAS messages from the phone for the EGNOS card
                 egnosRepository.onNavigationMessage(it)
-                SeenCapabilitiesTracker.onNavigationMessage(it)
+                seenCapabilities?.onNavigationMessage(it.type)
                 GlobalScope.launch(Dispatchers.IO) {
                     if (writeNavMessageToLogcat(app, prefs)) {
                         writeNavMessageToAndroidStudio(it)
@@ -606,8 +654,8 @@ class ForegroundOnlyLocationService : LifecycleService() {
                 //Log.d(TAG, "Service measurement: $it")
                 // The receiver clock helps OSNMA time the Galileo pages
                 osnmaRepository.onMeasurements(it)
-                // Fork only: carrier phase, AGC etc., for the GNSS capabilities screen
-                SeenCapabilitiesTracker.onMeasurements(it)
+                // Carrier phase, AGC etc., for the GNSS capabilities screen
+                seenCapabilities?.onMeasurements(it)
                 GlobalScope.launch(Dispatchers.IO) {
                     if (writeMeasurementToLogcat(app, prefs)) {
                         for (m in it.measurements) {
@@ -665,13 +713,6 @@ class ForegroundOnlyLocationService : LifecycleService() {
         }
         val satellites = svns.joinToString(", ") { "E%02d".format(it) }
         val text = getString(R.string.osnma_failure_notification_text, satellites)
-        val openIntent = PendingIntentCompat.getActivity(
-            applicationContext,
-            OSNMA_NOTIFICATION_ID,
-            Intent(this, MainActivity::class.java).apply { flags = FLAG_ACTIVITY_NEW_TASK },
-            0,
-            false
-        )
         val notification =
             NotificationCompat.Builder(applicationContext, OSNMA_NOTIFICATION_CHANNEL)
                 .setContentTitle(getString(R.string.osnma_failure_notification_title))
@@ -682,7 +723,7 @@ class ForegroundOnlyLocationService : LifecycleService() {
                 .setPriority(NotificationCompat.PRIORITY_HIGH) // For < API 26
                 .setCategory(NotificationCompat.CATEGORY_ERROR)
                 .setAutoCancel(true)
-                .setContentIntent(openIntent)
+                .setContentIntent(openActivityPendingIntent)
                 .build()
         try {
             notificationManager.notify(OSNMA_NOTIFICATION_ID, notification)
@@ -705,7 +746,7 @@ class ForegroundOnlyLocationService : LifecycleService() {
             .onEach {
                 //Log.d(TAG, "Service antennas: $it")
                 // For the GNSS capabilities screen (on the main thread, like the other flows)
-                SeenCapabilitiesTracker.onAntennas(
+                seenCapabilities?.onAntennas(
                     it.size,
                     it.map { info -> CarrierFreqUtils.getCarrierFrequencyLabel(info) }
                         .filter { band -> band != CarrierFreqUtils.CF_UNKNOWN && band != CarrierFreqUtils.CF_UNSUPPORTED }
@@ -810,34 +851,8 @@ class ForegroundOnlyLocationService : LifecycleService() {
             .bigText(summaryText)
             .setBigContentTitle(titleText)
 
-        // 3. Set up main Intent/Pending Intents for notification
-        val launchActivityIntent = Intent(this, MainActivity::class.java).apply {
-            // Bring the running app back like the launcher icon does. MainActivity is singleInstance,
-            // so an existing instance is reused (onNewIntent with a normal pause/resume) and keeps its
-            // state - screen, view model and C/N0 history. FLAG_ACTIVITY_CLEAR_TASK used to be set
-            // here, which recreated the activity and view model from scratch on every tap.
-            flags = FLAG_ACTIVITY_NEW_TASK
-        }
-        val openActivityPendingIntent = PendingIntentCompat.getActivity(
-            applicationContext,
-            System.currentTimeMillis().toInt(),
-            launchActivityIntent,
-            0,
-            false
-        )
-
-        val cancelIntent = Intent(this, ForegroundOnlyLocationService::class.java).apply {
-            putExtra(EXTRA_CANCEL_LOCATION_TRACKING_FROM_NOTIFICATION, true)
-        }
-        val stopServicePendingIntent = PendingIntentCompat.getService(
-            applicationContext,
-            System.currentTimeMillis().toInt(),
-            cancelIntent,
-            PendingIntent.FLAG_UPDATE_CURRENT,
-            false
-        )
-
-        // 4. Build and issue the notification.
+        // 3. Build and issue the notification (openActivityPendingIntent and
+        // stopServicePendingIntent are created once per service, not per update).
         // Notification Channel Id is ignored for Android pre O (26).
         val notificationCompatBuilder =
             NotificationCompat.Builder(applicationContext, NOTIFICATION_CHANNEL)
@@ -988,6 +1003,10 @@ class ForegroundOnlyLocationService : LifecycleService() {
         private const val OSNMA_NOTIFICATION_CHANNEL = "gpstest_osnma_warnings"
 
         private const val UNBIND_DELAY_MILLIS = 3_000L
+
+        // Fixed request codes, so the PendingIntents are reused
+        private const val OPEN_ACTIVITY_REQUEST_CODE = 0
+        private const val STOP_SERVICE_REQUEST_CODE = 1
 
         /**
          * Stops tracking without a bound activity, the same way as the notification's stop
