@@ -87,6 +87,8 @@ import com.android.gpstest.library.util.PreferenceUtil.writeNmeaTimestampToLogca
 import com.android.gpstest.library.util.PreferenceUtil.writeNmeaToAndroidMonitor
 import com.android.gpstest.library.util.PreferenceUtil.writeNmeaToFile
 import com.android.gpstest.library.util.PreferenceUtil.writeOrientationToFile
+import com.android.gpstest.library.signalcheck.SignalCheckCsvLog
+import com.android.gpstest.library.signalcheck.SignalCheckData
 import com.android.gpstest.library.util.PreferenceUtil.writeOsnmaToFile
 import com.android.gpstest.library.util.PreferenceUtil.writeStatusToFile
 import com.android.gpstest.library.util.PreferenceUtils
@@ -211,6 +213,7 @@ class ForegroundOnlyLocationService : LifecycleService() {
     private var osnmaFlow: Job? = null
 
     private val osnmaCsvLog = OsnmaCsvLog()
+    private val signalCheckCsvLog = SignalCheckCsvLog()
     private val osnmaFailureMonitor = OsnmaFailureMonitor()
 
     lateinit var csvFileLogger: CsvFileLogger
@@ -695,10 +698,26 @@ class ForegroundOnlyLocationService : LifecycleService() {
                 if (failed.isNotEmpty()) notifyOsnmaFailure(failed)
                 if (status == null) {
                     osnmaCsvLog.reset()
+                    signalCheckCsvLog.reset()
                 } else if (writeOsnmaToFile(app, prefs)) {
                     val now = System.currentTimeMillis()
                     val records = osnmaCsvLog.records(status, now) +
-                        listOfNotNull(osnmaCsvLog.krootRecord(state.lastVerifiedKroot, now))
+                        listOfNotNull(osnmaCsvLog.krootRecord(state.lastVerifiedKroot, now)) +
+                        signalCheckCsvLog.records(
+                            SignalCheckData(
+                                services = osnmaRepository.galileoServices.value,
+                                position = signalCheckRepository.position.value,
+                                orbits = signalCheckRepository.orbits.value,
+                                repairs = status.repairs,
+                                repairedSatellites = status.authenticatedSatellites
+                                    .filter { it.cedRepaired }.map { it.svn },
+                                verifiedUtcMillis = state.verifiedUtcMillis,
+                                phoneClockOffsetMillis = state.phoneClockOffsetMillis,
+                                issues = state.knownIssueResults
+                            ),
+                            SystemClock.elapsedRealtime(),
+                            now
+                        )
                     if (records.isNotEmpty()) {
                         GlobalScope.launch(Dispatchers.IO) {
                             initLogging()

@@ -36,6 +36,7 @@ import androidx.core.content.ContextCompat;
 import com.android.gpstest.Application;
 import com.android.gpstest.BuildConfig;
 import com.android.gpstest.R;
+import com.android.gpstest.library.signalcheck.SignalCheckCsvLog;
 import com.android.gpstest.library.model.Orientation;
 import com.android.gpstest.library.model.SatelliteStatus;
 import com.android.gpstest.library.util.FormatUtils;
@@ -198,6 +199,18 @@ public class CsvFileLogger extends BaseFileLogger implements FileLogger {
             writer.write(COMMENT_START);
             writer.write("  OSNMA_KROOT,UnixTimeMillis,NmaHeaderAndDsmKrootHex");
             writer.newLine();
+            writer.write(COMMENT_START);
+            writer.newLine();
+            writer.write(COMMENT_START);
+            writer.write("Signal check format"
+                    + " (https://github.com/isarrider/gpstest/blob/all-features/GALILEO-SERVICES.md),"
+                    + " every 30 s:");
+            writer.newLine();
+            for (String format : SignalCheckCsvLog.FORMAT) {
+                writer.write(COMMENT_START);
+                writer.write("  " + format);
+                writer.newLine();
+            }
         } catch (IOException e) {
             logException(Application.Companion.getApp().getString(R.string.could_not_initialize_file, filePath), e);
             return;
