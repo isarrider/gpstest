@@ -83,7 +83,7 @@ class Pixel10ProXlLogTest {
     /** Preserves the pre-optimization baseline behavior on the Pixel 10 Pro XL replay */
     @Test
     fun replay_fromSignal_baseline_authenticates() {
-        val r = NavLogReplay.replay(log, offsetBits = 0, config = OsnmaConfig.BASELINE)
+        val r = NavLogReplay.replay(log, config = OsnmaConfig.BASELINE)
         val status = r.engine.status()
         val stats = r.engine.statistics
         assertEquals(OsnmaStatus.Phase.AUTHENTICATING, status.phase)

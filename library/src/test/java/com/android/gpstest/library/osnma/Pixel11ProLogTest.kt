@@ -93,7 +93,7 @@ class Pixel11ProLogTest {
     /** Preserves the pre-optimization baseline behavior on the signal-only Pixel 11 Pro replay */
     @Test
     fun replay_fromSignal_baseline_noFalseResults() {
-        val r = NavLogReplay.replay(log, offsetBits = 0, config = OsnmaConfig.BASELINE)
+        val r = NavLogReplay.replay(log, config = OsnmaConfig.BASELINE)
         val status = r.engine.status()
         val stats = r.engine.statistics
         assertEquals(NmaStatus.OPERATIONAL, status.nmaHeader?.nmaStatus)

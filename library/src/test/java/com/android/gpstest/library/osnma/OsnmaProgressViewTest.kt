@@ -113,7 +113,6 @@ class OsnmaProgressViewTest {
     fun authenticatedBy_baseline() {
         val r = NavLogReplay.replay(
             "/osnma/pixel10proxl_gal_inav.txt",
-            offsetBits = 0,
             config = OsnmaConfig.BASELINE
         )
         val authenticated = r.engine.status().authenticatedSatellites

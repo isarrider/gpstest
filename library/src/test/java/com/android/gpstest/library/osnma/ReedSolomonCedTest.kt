@@ -642,8 +642,8 @@ class ReedSolomonCedTest {
         val rsOnly = OsnmaConfig.BASELINE.copy(reedSolomonRecovery = true)
 
         // 1) Unmodified real log: RS recovery authenticates E34 (not authenticated under BASELINE)
-        val fullRs = NavLogReplay.replay(log, offsetBits = 0, config = rsOnly)
-        val fullBase = NavLogReplay.replay(log, offsetBits = 0, config = OsnmaConfig.BASELINE)
+        val fullRs = NavLogReplay.replay(log, config = rsOnly)
+        val fullBase = NavLogReplay.replay(log, config = OsnmaConfig.BASELINE)
         assertTrue(fullRs.engine.optimizationStatistics.rsWordsRecovered > 0)
         assertEquals(0, fullBase.engine.optimizationStatistics.rsWordsRecovered)
         assertEquals(0, fullRs.engine.statistics.tagsFailed)
@@ -657,7 +657,6 @@ class ReedSolomonCedTest {
             var targetEverAuthenticated = false
             val res = NavLogReplay.replay(
                 log,
-                offsetBits = 0,
                 config = config,
                 pageFilter = { svn, _, page -> !(svn == targetSvn && page.wordType in 1..4) }
             ) { engine ->
@@ -734,8 +733,8 @@ class ReedSolomonCedTest {
         val filterDropSvid3Ced: (Int, Gst, InavPage) -> Boolean = { svn, _, page ->
             !(svn == 3 && page.wordType in 1..4)
         }
-        val withRsLog = NavLogReplay.replay(log, 0, config = rsOnly, pageFilter = filterDropSvid3Ced)
-        val baseLog = NavLogReplay.replay(log, 0, config = OsnmaConfig.BASELINE, pageFilter = filterDropSvid3Ced)
+        val withRsLog = NavLogReplay.replay(log, config = rsOnly, pageFilter = filterDropSvid3Ced)
+        val baseLog = NavLogReplay.replay(log, config = OsnmaConfig.BASELINE, pageFilter = filterDropSvid3Ced)
         assertEquals(0, withRsLog.engine.statistics.tagsFailed)
         assertTrue(
             "Expected RS recovery to enable ADKD 12 tags on real log " +
