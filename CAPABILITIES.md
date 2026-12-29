@@ -1,7 +1,7 @@
 # GNSS capabilities
 
-**GNSS capabilities** (in the side menu between Settings and Known Android issues; in the pull
-request to upstream, in the Help list) shows what
+**GNSS capabilities** (in the side menu between Settings and Known Android issues; in
+upstream GPSTest, in the Help list) shows what
 Android declares about the phone's GNSS chip next to what the phone actually delivered while
 GPSTest ran. Android's declarations (`LocationManager.getGnssCapabilities()`) are often wrong, so
 the comparison is the point of the screen.
