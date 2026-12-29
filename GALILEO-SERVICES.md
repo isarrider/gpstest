@@ -111,7 +111,28 @@ OSNMA makes up for missing pages with the methods of the upstream PRs [#906](htt
 
 **With and without repair.** The card compares both on the same signals: a second OSNMA engine without the repairs gets every page as well, from the first one on and with the same stored and built-in keys. It shows the satellites verified by each, which ones are only verified with repair, and how long each took to verify the first one. Its results are never used for anything else. A stored key may come from an earlier session with repair, so the difference is rather too small than too large. It takes about 60 ms of computing time for a 31-minute log on a PC. Code: `library/…/osnma/RepairComparison.kt`.
 
-Below, the card counts what was repaired: data words calculated from the Reed-Solomon error correction data, root key parts whose number was missing, root keys verified without their last part, and TESLA keys completed by trying all possible values.
+**What can be repaired**
+
+| Lost | How much can be made up for |
+| --- | --- |
+| Orbit and clock data | any 4 of the 8 blocks are enough: 4 with the data (word types 1 to 4) and 4 for the repair (17 to 20, Reed-Solomon) |
+| Number of a root key part | worked out from the parts before and after it; the part itself has to arrive |
+| Piece of a TESLA key | up to 16 bits, by trying all 65,536 values |
+| End of the root key message | not needed, it's only filler |
+
+It can't make up for a satellite with fewer than 4 blocks, or for the tags.
+
+**Orbit data.** The card shows the 8 blocks of each satellite received in the last 5 minutes: received, rebuilt or missing. Satellites repeat their data all the time, so most lost blocks arrive later anyway, and the repair mainly saves the wait. That's why the card doesn't just count rebuilt blocks, but how much earlier data sets were complete, and how many blocks never arrived. Code: `library/…/osnma/OrbitRepairTracker.kt`. In recorded logs:
+
+| Log | Complete earlier | Blocks never received | Of these rebuilt |
+| --- | --- | --- | --- |
+| Pixel 8 Pro (October) | 7 of 12 sets, typically by 50 s | 5 of 48 | 1 |
+| Pixel 8 Pro (2 minutes, December) | 1 of 5 sets, by 20 s | 0 of 20 | – |
+| Pixel 10 Pro XL | 21 of 28 sets, typically by 12 s | 13 of 112 | 1 |
+| Pixel 11 Pro | 7 of 11 sets, typically by 12 s | 3 of 44 | 0 |
+| POCO M4 Pro 5G | 3 of 6 sets, typically by 20 s | 5 of 24 | 2 |
+
+Below, the card counts the other repairs: root key parts whose number was missing, root keys verified without their last part, and TESLA keys completed by trying all possible values.
 
 With the built-in root key, as in normal use:
 
@@ -144,6 +165,7 @@ POSITION_CHECK,UnixTimeMillis,Result,Satellites,DistanceMeters,HeightDifferenceM
 ORBIT_CHECK,UnixTimeMillis,Galileo,Gps,BeiDou,Comparisons,LargestMeters,JumpsOrbitAndClockMeters
 OSNMA_REPAIRS,UnixTimeMillis,Words,RootKeyParts,TeslaKeys,RootKeysWithoutPadding,BytesDropped,VerifiedThanksTo
 REPAIR_COMPARISON,UnixTimeMillis,VerifiedWithRepair,VerifiedWithoutRepair,FirstWithRepairSeconds,FirstWithoutRepairSeconds
+ORBIT_REPAIR,UnixTimeMillis,DataSets,CompleteEarlier,TypicalSecondsEarlier,OnlyByRepair,BlocksNotReceived,BlocksRebuilt
 VERIFIED_TIME,UnixTimeMillis,UtcMillis,PhoneClockAheadMillis
 KNOWN_ISSUE,UnixTimeMillis,Issue,State,Checked,Found
 ```

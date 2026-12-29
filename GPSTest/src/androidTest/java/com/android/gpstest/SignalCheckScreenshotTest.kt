@@ -51,11 +51,14 @@ import com.android.gpstest.library.orbit.PositionCheckState
 import com.android.gpstest.library.osnma.Gst
 import com.android.gpstest.library.osnma.HashFunction
 import com.android.gpstest.library.osnma.MacFunction
+import com.android.gpstest.library.osnma.OrbitBlock
+import com.android.gpstest.library.osnma.OrbitRepairState
 import com.android.gpstest.library.osnma.OsnmaEngine
 import com.android.gpstest.library.osnma.OsnmaOptimizationStats
 import com.android.gpstest.library.osnma.OsnmaStatistics
 import com.android.gpstest.library.osnma.RepairComparisonState
 import com.android.gpstest.library.osnma.SatelliteAuthStatus
+import com.android.gpstest.library.osnma.SatelliteOrbitBlocks
 import com.android.gpstest.library.osnma.TeslaChain
 import com.android.gpstest.library.osnma.TeslaKeyInfo
 import com.android.gpstest.library.signalcheck.SignalCheckSection
@@ -202,6 +205,26 @@ class SignalCheckScreenshotTest {
     private val differing =
         PositionCheckState(PositionCheckState.Result.DIFFERS, listOf(7, 27, 29, 36), 2_986.0)
 
+    /** The results of the October log of a Pixel 8 Pro, with made-up satellites */
+    private val orbitRepair = OrbitRepairState(
+        12, 7, 50, 1, 5, 1,
+        listOf(
+            blocks(7, "RRRR", "RRMR"), blocks(27, "RBRB", "RMRM"),
+            blocks(29, "BRBB", "MRRR"), blocks(36, "MRMM", "RMMM")
+        )
+    )
+
+    private fun blocks(svn: Int, data: String, repair: String): SatelliteOrbitBlocks {
+        fun read(s: String) = s.map {
+            when (it) {
+                'R' -> OrbitBlock.RECEIVED
+                'B' -> OrbitBlock.REBUILT
+                else -> OrbitBlock.MISSING
+            }
+        }
+        return SatelliteOrbitBlocks(svn, read(data), read(repair))
+    }
+
     /** OSNMA with four verified satellites, two of them only thanks to the repair */
     private val verified: OsnmaUiState by lazy {
         val gst = Gst(1426, 226_000)
@@ -217,7 +240,9 @@ class SignalCheckScreenshotTest {
                 satellites = listOf(7, 27, 29, 36).map { satellite(it) },
                 repairs = OsnmaOptimizationStats(rsWordsRecovered = 12, dsmHeadersInferred = 5)
             ),
-            repairComparison = RepairComparisonState(listOf(7, 27, 29, 36), listOf(7, 27), 102, 318)
+            repairComparison = RepairComparisonState(
+                listOf(7, 27, 29, 36), listOf(7, 27), 102, 318, orbitRepair
+            )
         )
     }
 

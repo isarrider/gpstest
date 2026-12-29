@@ -109,10 +109,10 @@ fun RepairsCard(status: OsnmaStatus?, comparison: RepairComparisonState?) {
             )
         }
         CardNote(stringResource(R.string.repair_comparison_explanation))
+        OrbitRepair(result.orbits)
         CardSection(stringResource(R.string.osnma_repairs_since_start))
         val repairs = status?.repairs
         listOf(
-            R.string.osnma_repairs_label_words to (repairs?.rsWordsRecovered ?: 0),
             R.string.osnma_repairs_label_blocks to (repairs?.dsmHeadersInferred ?: 0),
             R.string.osnma_repairs_label_padding to (repairs?.krootVerifiedWithoutPadding ?: 0),
             R.string.osnma_repairs_label_keys to (repairs?.teslaKeysSearched ?: 0)

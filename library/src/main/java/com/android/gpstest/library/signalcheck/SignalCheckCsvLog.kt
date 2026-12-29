@@ -126,6 +126,11 @@ class SignalCheckCsvLog {
                 "REPAIR_COMPARISON", utcMillis, names(it.withRepair), names(it.withoutRepair),
                 it.firstWithSeconds, it.firstWithoutSeconds
             )
+            records += row(
+                "ORBIT_REPAIR", utcMillis, it.orbits.sets, it.orbits.earlier,
+                it.orbits.typicalSecondsEarlier, it.orbits.onlyByRepair, it.orbits.notReceived,
+                it.orbits.rebuilt
+            )
         }
         if (data.verifiedUtcMillis != null) {
             records += row(
@@ -167,6 +172,8 @@ class SignalCheckCsvLog {
                 "BytesDropped,VerifiedThanksTo",
             "REPAIR_COMPARISON,UnixTimeMillis,VerifiedWithRepair,VerifiedWithoutRepair," +
                 "FirstWithRepairSeconds,FirstWithoutRepairSeconds",
+            "ORBIT_REPAIR,UnixTimeMillis,DataSets,CompleteEarlier,TypicalSecondsEarlier," +
+                "OnlyByRepair,BlocksNotReceived,BlocksRebuilt",
             "VERIFIED_TIME,UnixTimeMillis,UtcMillis,PhoneClockAheadMillis",
             "KNOWN_ISSUE,UnixTimeMillis,Issue,State,Checked,Found"
         )

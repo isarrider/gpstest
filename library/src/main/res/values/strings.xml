@@ -1235,13 +1235,33 @@
     <string name="repair_comparison_first_value">%1$s with, %2$s without repair</string>
     <string name="repair_comparison_never">not yet</string>
     <string name="repair_comparison_explanation">The app checks the same signals twice, once with and once without repair. The app itself always uses the result with repair. With the built-in or a stored key and good reception, there\'s often no difference.</string>
-    <string name="osnma_repairs_since_start">Repaired since the start</string>
-    <string name="osnma_repairs_label_words">Orbit data words</string>
+    <string name="orbit_repair_section">Orbit data of the satellites</string>
+    <string name="orbit_repair_waiting">Waiting for orbit data</string>
+    <string name="orbit_repair_earlier">Complete earlier</string>
+    <string name="orbit_repair_only">Only by repair</string>
+    <string name="orbit_repair_lost">Lost blocks</string>
+    <string name="orbit_repair_of_sets">%1$d of %2$d data sets</string>
+    <string name="orbit_repair_of_sets_by">%1$d of %2$d data sets, typically by %3$d s</string>
+    <string name="orbit_repair_lost_none">None</string>
+    <string name="orbit_repair_lost_value">%1$d of %2$d rebuilt (%3$d%%)</string>
+    <string name="orbit_repair_data">Data</string>
+    <string name="orbit_repair_blocks">For repair</string>
+    <string name="orbit_repair_complete">Complete</string>
+    <string name="orbit_repair_by_repair">By repair</string>
+    <plurals name="orbit_repair_needed">
+        <item quantity="one">%1$d more needed</item>
+        <item quantity="other">%1$d more needed</item>
+    </plurals>
+    <string name="orbit_repair_legend_received">Received</string>
+    <string name="orbit_repair_legend_rebuilt">Rebuilt</string>
+    <string name="orbit_repair_legend_missing">Missing</string>
+    <string name="orbit_repair_explanation">Each satellite sends its orbit data in 4 blocks, and 4 more for repair (Reed-Solomon). Any 4 of the 8 are enough. Satellites repeat their data, so lost blocks often arrive later: then the repair only saves the wait.</string>
+    <string name="osnma_repairs_since_start">Root keys and TESLA keys repaired</string>
     <string name="osnma_repairs_label_blocks">Root key parts</string>
     <string name="osnma_repairs_label_keys">TESLA keys</string>
     <string name="osnma_repairs_label_padding">Root keys without their last part</string>
     <string name="osnma_repairs_credit">These repairs were written by Harvester57 for GPSTest (pull requests 906 and 907) and are already included in this fork.</string>
-    <string name="osnma_repairs_explanation">When Galileo pages are missing, the app makes up for some of them: it calculates lost orbit data words from the error correction data (Reed-Solomon), uses root key parts whose number was lost, and completes keys by trying all possible values. All of it is still verified as usual.</string>
+    <string name="osnma_repairs_explanation">The app also uses root key parts whose number was lost, starts without the last part of the root key message, which is only filler, and completes TESLA keys by trying up to 65,536 values. Everything that\'s repaired is still verified as usual.</string>
 
     <!-- Known Android issues: messages of GPS, BeiDou and GLONASS -->
     <string name="known_issues_section_other">GPS, BeiDou and GLONASS messages</string>
