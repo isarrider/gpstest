@@ -18,6 +18,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - { set: fork-signal-check, ref: integrate/2026-12-29 }
           - { set: pr890-by-satellite, ref: feature/status-layout-toggle }
           - { set: pr892-before, ref: upstream-master-for-screenshots }
           - { set: pr892-tsff, ref: feature/tsff-pr }

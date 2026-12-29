@@ -75,7 +75,7 @@ object Shots {
     private fun themes(block: (String, Boolean) -> Unit) {
         val prefs = Application.prefs
         val key = instrumentation.targetContext.getString(R.string.pref_key_dark_theme)
-        val tracking = instrumentation.targetContext.getString(R.string.pref_key_tracking_started)
+        val tracking = "tracking_foreground_location"
         for (dark in listOf(false, true)) {
             // The fix card shows the time only while tracking is on
             prefs.edit().putBoolean(key, dark).putBoolean(tracking, true).commit()
