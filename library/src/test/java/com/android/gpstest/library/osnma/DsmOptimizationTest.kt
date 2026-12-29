@@ -1109,6 +1109,43 @@ class DsmOptimizationTest {
         }
     }
 
+    /**
+     * A verified alert message can be completed by a held-back subframe while others still wait.
+     * The alert discards the held-back subframes, which must not break the loop over them.
+     */
+    @Test
+    fun engine_alertCompletedByBackwardInference_whileOthersAreHeldBack() {
+        val nmaHeader = ((NmaStatus.OPERATIONAL.ordinal shl 6) or (1 shl 4) or
+            (Cpks.NOMINAL.ordinal shl 1)).toByte()
+        val payload = ByteArray(13 * 13 - 130) { 0xA5.toByte() }
+        val (alert, root) = buildSyntheticPkr(npkt = 4, npkid = 0, keyOrPayload = payload)
+        val engine = OsnmaEngine(
+            root,
+            emptyList(),
+            config = OsnmaConfig.BASELINE.copy(dsmHeaderInference = true)
+        )
+        fun feed(svn: Int, subframe: Gst, block: Int, header: Boolean) = feedDsmBlock(
+            engine, svn, subframe, nmaHeader, dsmId = 12, blockId = block,
+            blockBytes = alert.copyOfRange(block * 13, (block + 1) * 13), includePage1 = header
+        )
+        val sf0 = Gst(1400, 0)
+        val sf1 = Gst(1400, 30)
+        // First subframe: every block but 5 arrives with its header, from E20 on
+        for (b in 0 until 13) if (b != 5) feed(svn = 20 + b, subframe = sf0, block = b, header = true)
+        // E06 sends the missing block 5 and E08 block 7 again, both without the header page
+        feed(svn = 6, subframe = sf0, block = 5, header = false)
+        feed(svn = 8, subframe = sf0, block = 7, header = false)
+        // The next subframe tells which blocks those were: block 5 completes the alert message
+        // while block 7 is still held back
+        feed(svn = 6, subframe = sf1, block = 6, header = true)
+        feed(svn = 8, subframe = sf1, block = 8, header = true)
+        engine.flushSubframe()
+
+        assertTrue(engine.status().alertMessage)
+        // Nothing is inferred any more after the alert
+        assertEquals(1, engine.optimizationStatistics.dsmHeadersInferred)
+    }
+
     @Test
     fun engine_dsmPkr_headerInference_evictions_andColdStartNonEviction() {
         val nmaHeader = ((NmaStatus.OPERATIONAL.ordinal shl 6) or (1 shl 4) or

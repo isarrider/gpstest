@@ -415,26 +415,22 @@ class OsnmaEngine internal constructor(
 
     private fun inferDsmHeadersForSubframe(endedSf: Gst) {
         // 1) Backward inference for held-back subframes from endedSf - 1
-        val heldIter = heldBackDsm.entries.iterator()
-        while (heldIter.hasNext()) {
-            val (svn, held) = heldIter.next()
-            val nextSf = held.subframe.addSubframes(1)
-            if (nextSf <= endedSf) {
-                heldIter.remove()
-                if (nextSf == endedSf && !held.pages.has(1)) {
-                    val following = confirmedDsmHeaders[endedSf]?.get(svn)
-                    if (following != null && following.first == held.dsmId) {
-                        val blockId = DsmAssembler.blockBefore(
-                            following.second,
-                            dsmAssembler.knownBlockCount(held.dsmId)
-                        )
-                        if (blockId != null) {
-                            optStats.dsmHeadersInferred++
-                            writeInferredDsmPages(held.pages, held.dsmId, blockId)
-                        }
-                    }
-                }
-            }
+        // Taken out of the map first: a byte written below can complete an alert message, which
+        // clears the map (see alertMessageReceived) and would break a loop over the map itself
+        val due = heldBackDsm.filterValues { it.subframe.addSubframes(1) <= endedSf }
+        heldBackDsm.keys.removeAll(due.keys)
+        for ((svn, held) in due) {
+            if (held.subframe.addSubframes(1) != endedSf || held.pages.has(1)) continue
+            val following = confirmedDsmHeaders[endedSf]?.get(svn) ?: continue
+            if (following.first != held.dsmId) continue
+            val blockId = DsmAssembler.blockBefore(
+                following.second,
+                dsmAssembler.knownBlockCount(held.dsmId)
+            ) ?: continue
+            optStats.dsmHeadersInferred++
+            writeInferredDsmPages(held.pages, held.dsmId, blockId)
+            // OSNMA stops after an alert message: nothing left to infer
+            if (alertReceived) return
         }
 
         // 2) Forward inference or 1-subframe hold-back for endedSf
