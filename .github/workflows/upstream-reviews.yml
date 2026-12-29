@@ -12,7 +12,7 @@ on:
   workflow_dispatch:
     inputs:
       prs:
-        description: "PR numbers, space-separated (empty: all open PRs by the author below)"
+        description: "PR or issue numbers, space-separated (empty: all open PRs by the author below)"
         required: false
         default: ""
       author:

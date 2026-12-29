@@ -144,7 +144,30 @@ def error_lines(lines):
     return picked or ["(no error lines found; last lines:)"] + lines[-20:]
 
 
+def print_issue(number, issue):
+    """An issue (not a pull request): description, comments, and what refers to it"""
+    print("=" * 100)
+    print(f"Issue #{number}: {issue['title']}")
+    labels = ", ".join(label["name"] for label in issue.get("labels", []))
+    print(f"State: {issue['state']}   by {issue['user']['login']} {issue['created_at']}   labels: {labels or '-'}   updated: {issue['updated_at']}")
+    print(issue["html_url"])
+    print("\n## Description")
+    print(block(issue.get("body") or "(none)"))
+    print_conversation(number)
+    print("## Referred to by")
+    for e in paged(f"repos/{UPSTREAM}/issues/{number}/timeline?per_page=100"):
+        source = (e.get("source") or {}).get("issue")
+        if source:
+            kind = "PR" if source.get("pull_request") else "Issue"
+            print(f"- {kind} #{source['number']} ({source['state']}): {source['title']} {source['html_url']}")
+    print()
+
+
 def print_pr(number):
+    issue = gh(f"repos/{UPSTREAM}/issues/{number}")
+    if issue and not issue.get("pull_request"):
+        print_issue(number, issue)
+        return
     pr = gh(f"repos/{UPSTREAM}/pulls/{number}")
     if not pr:
         return
@@ -176,6 +199,10 @@ def print_pr(number):
             print(f"  * {author} {c['createdAt']} {c['url']}")
             print(block(c["body"], "      "))
 
+    print_conversation(number)
+
+
+def print_conversation(number):
     print("\n## Conversation")
     for c in paged(f"repos/{UPSTREAM}/issues/{number}/comments?per_page=100"):
         if new_enough(c.get("created_at")):
