@@ -323,6 +323,7 @@
     <!-- Galileo OSNMA -->
     <string name="pref_key_osnma_category">osnma_category</string>
     <string name="pref_key_osnma_enabled">osnma_enabled</string>
+    <string name="pref_key_signal_notifications">signal_notifications</string>
     <string name="pref_key_osnma_import">osnma_import</string>
     <string name="pref_key_osnma_clear">osnma_clear</string>
     <string name="pref_key_osnma_public_keys">osnma_public_keys</string>
