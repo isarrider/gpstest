@@ -241,13 +241,50 @@ class Camf internal constructor(private val bits: ByteArray) {
     val subjectCode: Int = read(105, 2)
     val detailBits: Int = read(107, 15)
 
-    /** All bits, to recognize the same warning from several satellites */
+    /** Test messages have their own type and their own hazard type */
+    val isTest: Boolean get() = type == Type.TEST || hazardCode == HAZARD_TEST_ALERT
+
+    /**
+     * The instructions belong to the international library in the version this app knows (issue
+     * 1.1 of the specification). Otherwise the codes may mean something else.
+     */
+    val knownInstructions: Boolean get() = !nationalLibrary && libraryVersion == 1
+
+    /** Country as in ISO 3166-1 ("DE"), or null for an organization or an unknown code */
+    val countryIso: String? get() = COUNTRIES.getOrNull(countryCode)
+
+    /** From the same authority about the same hazard: an update or the all-clear of the other */
+    fun concernsSameAs(other: Camf): Boolean = countryCode == other.countryCode &&
+        providerCode == other.providerCode && hazardCode == other.hazardCode
+
     fun toByteArray(): ByteArray = bits.copyOf()
+
+    /** The same warning, e.g. from another satellite */
+    override fun equals(other: Any?): Boolean = other is Camf && bits.contentEquals(other.bits)
+
+    override fun hashCode(): Int = bits.contentHashCode()
 
     private fun read(from: Int, length: Int) = Bits.readInt(bits, from, length)
 
     companion object {
         const val SIZE_BITS = 122
+
+        /** "Other - test alert" */
+        const val HAZARD_TEST_ALERT = 113
+
+        /** Values of [countryCode] from 0 on (A2) */
+        private val COUNTRIES = (
+            "AF AL AQ DZ AS AD AO AG AZ AR AU AT BS BH BD AM BB BE BM BT BO BA BW BV BR BZ IO SB " +
+            "VG BN BG MM BI BY KH CM CA CV KY CF LK TD CL CN TW CX CC CO KM YT CG CD CK CR HR CU " +
+            "CY CZ BJ DK DM DO EC SV GQ ET ER EE FO FK GS FJ FI AX FR GF PF TF DJ GA GE GM PS DE " +
+            "GH GI KI GR GL GD GP GU GT GN GY HT HM VA HN HK HU IS IN ID IR IQ IE IL IT CI JM JP " +
+            "KZ JO KE KP KR KW KG LA LB LS LV LR LY LI LT LU MO MG MW MY MV ML MT MQ MR MU MX MC " +
+            "MN MD ME MS MA MZ OM NA NR NP NL CW AW SX BQ NC VU NZ NI NE NG NU NF NO MP UM FM MH " +
+            "PW PK PA PG PY PE PH PN PL PT GW TL PR QA RE RO RU RW BL SH KN AI LC MF PM VC SM ST " +
+            "SA SN RS SC SL SG SK VN SI SO ZA ZW ES SS SD EH SR SJ SZ SE CH SY TJ TH TG TK TO TT " +
+            "AE TN TR TM TC TV UG UA MK EG GB GG JE IM TZ US VI BF UY UZ VE WF WS YE ZM"
+        ).split(' ')
+
         private const val MINUTES_PER_WEEK = 7 * 24 * 60
         private const val MIN_AXIS_KM = 0.2162
         private const val MAX_AXIS_KM = 2500.0

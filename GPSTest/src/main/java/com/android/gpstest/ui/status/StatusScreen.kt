@@ -74,6 +74,7 @@ import com.android.gpstest.library.data.PhoneSbasStats
 import com.android.gpstest.library.data.FixState
 import com.android.gpstest.library.data.OsnmaUiState
 import com.android.gpstest.library.egnos.PhoneSbasDecoder
+import com.android.gpstest.library.galservices.GalileoServicesState
 import com.android.gpstest.library.model.DilutionOfPrecision
 import com.android.gpstest.library.model.GnssType
 import com.android.gpstest.library.model.SatelliteMetadata
@@ -96,6 +97,7 @@ fun StatusScreen(
     osnmaState: StateFlow<OsnmaUiState>,
     egnosState: StateFlow<EgnosUiState>,
     phoneSbasState: StateFlow<PhoneSbasStats>,
+    galileoServicesState: StateFlow<GalileoServicesState>,
     closeDetails: Flow<Unit> = emptyFlow()
 ) {
     //
@@ -120,6 +122,7 @@ fun StatusScreen(
     val osnma: OsnmaUiState by osnmaState.collectAsState()
     val egnos: EgnosUiState by egnosState.collectAsState()
     val phoneSbas: PhoneSbasStats by phoneSbasState.collectAsState()
+    val galileoServices: GalileoServicesState by galileoServicesState.collectAsState()
     // Layout chosen in the sort dialog: the classic table (one row per signal) or the grouped list
     val classicList: Boolean by preferenceState(R.string.pref_key_classic_status_list) { p, key ->
         p.getBoolean(key, app.resources.getBoolean(R.bool.classic_status_list_default))
@@ -180,6 +183,9 @@ fun StatusScreen(
             }
             item(key = "osnma") {
                 OsnmaCard(osnma)
+            }
+            item(key = "galileo_services") {
+                GalileoServicesCard(galileoServices, osnma.enabled, location)
             }
             item(key = "egnos") {
                 // All SBAS signals, not just the filtered ones, so the card doesn't depend on the filter

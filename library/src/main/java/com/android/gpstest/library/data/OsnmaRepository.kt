@@ -23,6 +23,8 @@ import android.os.Build
 import android.os.SystemClock
 import android.util.Log
 import com.android.gpstest.library.R
+import com.android.gpstest.library.galservices.GalileoServicesState
+import com.android.gpstest.library.galservices.GalileoServicesTracker
 import com.android.gpstest.library.osnma.BuiltInKroot
 import com.android.gpstest.library.osnma.GalileoKeys
 import com.android.gpstest.library.osnma.InavLayout
@@ -213,11 +215,20 @@ class OsnmaRepository @Inject constructor(
     )
     val state: StateFlow<OsnmaUiState> = _state
 
+    private val _galileoServices = MutableStateFlow(GalileoServicesState())
+
+    /**
+     * Rescue replies and emergency warnings, and how many pages arrive. Here because they're in
+     * the same pages as OSNMA and need the same page times.
+     */
+    val galileoServices: StateFlow<GalileoServicesState> = _galileoServices
+
     // Only accessed from the executor thread
     private var engine: OsnmaEngine? = null
     private val timeTracker = InavTimeTracker()
     private val assembler = InavPageAssembler()
     private val layout = InavLayoutDetector()
+    private val servicesTracker = GalileoServicesTracker()
     private var lastArrivalMillis = 0L
     private var lastPublishMillis = 0L
     private var inavPages = 0L
@@ -468,6 +479,10 @@ class OsnmaRepository @Inject constructor(
                 timeCertain = timeTracker.lastTimeCertain
             )
             saveDsm(e, force = false)
+            // The page time must be certain: the parts of a message are in consecutive pages
+            if (timeTracker.lastTimeCertain) {
+                servicesTracker.onPage(svid, gst, page, pageArrival)
+            }
         } else {
             pagesWithoutTime++
         }
@@ -594,6 +609,7 @@ class OsnmaRepository @Inject constructor(
         engine?.let { saveDsm(it, force = true) }
         engine = null
         estimator.reset()
+        servicesTracker.onGap()
         timeTracker.reset()
         assembler.reset()
         if (layout.layout == null) layout.reset()
@@ -616,6 +632,7 @@ class OsnmaRepository @Inject constructor(
         lastPublishMillis = now
         val status = engine?.status()
         checkKnownIssues(status)
+        _galileoServices.value = servicesTracker.state(now)
         _state.value = OsnmaUiState(
             enabled = isEnabled(),
             status = status,

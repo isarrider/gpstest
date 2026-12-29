@@ -238,6 +238,88 @@ class GalileoServicesTest {
         assertEquals(0, decoder.rejected)
     }
 
+    /** Feeds one warning to [tracker] through complete pages */
+    private fun warn(tracker: GalileoServicesTracker, camf: ByteArray, svn: Int, at: Int) =
+        warningParts(camf).forEachIndexed { i, p ->
+            val field = ((if (i == 0) 1 else 0) shl 21) or (1 shl 20) or p
+            tracker.onPage(svn, Gst(1400, at + 2 * i), page(field), at * 1000L)
+        }
+
+    /** The example with another type (A1) */
+    private fun ofType(type: Camf.Type) =
+        example.copyOf().also { Bits.write(it, 0, 2, type.ordinal.toLong()) }
+
+    @Test
+    fun tracker_mergesUpdatesAndEndsWarnings() {
+        val tracker = GalileoServicesTracker()
+        warn(tracker, example, svn = 5, at = 0)
+        warn(tracker, example, svn = 7, at = 30)
+        val warning = tracker.state(60_000).warnings.single()
+        assertEquals(setOf(5, 7), warning.satellites)
+        assertEquals(30_000L, warning.lastElapsedMillis)
+        assertEquals(1, tracker.state(60_000).activeWarnings.size)
+
+        // The all-clear takes the place of the warning and isn't active itself
+        warn(tracker, ofType(Camf.Type.ALL_CLEAR), svn = 5, at = 60)
+        val state = tracker.state(90_000)
+        assertEquals(Camf.Type.ALL_CLEAR, state.warnings.single().camf.type)
+        assertTrue(state.activeWarnings.isEmpty())
+
+        // A test never counts as a warning
+        warn(tracker, ofType(Camf.Type.TEST), svn = 5, at = 90)
+        assertTrue(tracker.state(120_000).activeWarnings.isEmpty())
+
+        // Dropped a day after the last reception
+        assertTrue(tracker.state(120_000 + 24 * 3600 * 1000L).warnings.isEmpty())
+    }
+
+    @Test
+    fun camf_countriesAndInstructions() {
+        fun withCountry(code: Int) =
+            Camf(example.copyOf().also { Bits.write(it, 2, 9, code.toLong()) })
+        assertEquals("AF", withCountry(0).countryIso)
+        assertEquals("AT", withCountry(11).countryIso)
+        assertEquals("FR", withCountry(74).countryIso)
+        assertEquals("DE", withCountry(83).countryIso)
+        assertEquals("IT", withCountry(108).countryIso)
+        assertEquals("ZM", withCountry(248).countryIso)
+        assertNull(withCountry(249).countryIso)
+        assertNull(withCountry(500).countryIso)
+        // National library in the example: the international texts don't apply
+        assertEquals(false, Camf(example).knownInstructions)
+        val international = example.copyOf().also { Bits.write(it, 42, 4, 0) }
+        assertEquals(true, Camf(international).knownInstructions)
+    }
+
+    @Test
+    fun pageReception_countsPerSatellite() {
+        val reception = PageReception()
+        // E05 sends every page for 10 minutes, E07 every fourth one for the last 4 minutes
+        for (i in 0 until 300) {
+            reception.add(5, Gst(1400, 2 * i))
+            // Delivered twice: counted once
+            reception.add(5, Gst(1400, 2 * i))
+            if (i >= 180 && i % 4 == 0) reception.add(7, Gst(1400, 2 * i))
+        }
+        val (first, second) = reception.satellites()
+        assertEquals(SatelliteReception(5, 150, 150), first)
+        assertEquals(7, second.svn)
+        assertEquals(25, second.percent)
+        assertEquals(120, second.expected)
+        // A satellite that's gone for 5 minutes is no longer listed
+        for (i in 300 until 460) reception.add(5, Gst(1400, 2 * i))
+        assertEquals(listOf(5), reception.satellites().map { it.svn })
+    }
+
+    @Test
+    fun receptionPercent_needsEnoughPages() {
+        fun state(expected: Int) = GalileoServicesState(
+            reception = listOf(SatelliteReception(5, expected / 2, expected))
+        )
+        assertNull(state(58).receptionPercent)
+        assertEquals(50, state(60).receptionPercent)
+    }
+
     private companion object {
         const val PIXEL8_TEST = 3
         const val PIXEL10_TEST = 22

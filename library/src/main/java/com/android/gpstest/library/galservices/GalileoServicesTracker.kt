@@ -1,0 +1,188 @@
+/*
+ * Copyright (C) 2026 The GPSTest contributors
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.android.gpstest.library.galservices
+
+import com.android.gpstest.library.osnma.Gst
+import com.android.gpstest.library.osnma.InavPage
+
+/** How many of the I/NAV pages sent by a satellite arrive, over the last few minutes */
+data class SatelliteReception(val svn: Int, val received: Int, val expected: Int) {
+    val percent: Int get() = if (expected == 0) 0 else (received * 100 / expected).coerceAtMost(100)
+}
+
+/**
+ * Counts how many navigation pages arrive. Every Galileo satellite sends one page every
+ * 2 seconds, so the number to expect is known. Phones lose pages when they save power or follow
+ * the signal without data (the E1-C pilot).
+ */
+class PageReception {
+
+    private class Track(val first: Long) {
+        // Start times of the pages received within the window, oldest first
+        val times = ArrayDeque<Long>()
+    }
+
+    private val tracks = HashMap<Int, Track>()
+    private var newest = 0L
+
+    /** Notes the page of satellite [svn] starting at [gst]; a repeated page counts once */
+    fun add(svn: Int, gst: Gst) {
+        val t = gst.totalSeconds
+        // The odd page placed far ahead or behind would spoil the count of all satellites
+        if (newest != 0L && t > newest + MAX_JUMP_SECONDS) {
+            tracks.clear()
+        } else if (t < newest - WINDOW_SECONDS) {
+            return
+        }
+        newest = maxOf(newest, t)
+        val track = tracks.getOrPut(svn) { Track(t) }
+        if (t !in track.times) track.times.addLast(t)
+        val oldest = newest - WINDOW_SECONDS
+        tracks.values.forEach { other -> other.times.removeAll { it <= oldest } }
+        // A satellite without a single page in the window has probably set
+        tracks.entries.removeAll { it.value.times.isEmpty() }
+    }
+
+    /** Best received satellite first */
+    fun satellites(): List<SatelliteReception> = tracks.map { (svn, track) ->
+        val from = maxOf(track.first, newest - WINDOW_SECONDS + PAGE_SECONDS)
+        SatelliteReception(
+            svn = svn,
+            received = track.times.size,
+            expected = maxOf(((newest - from) / PAGE_SECONDS + 1).toInt(), track.times.size)
+        )
+    }.sortedWith(compareByDescending<SatelliteReception> { it.percent }.thenBy { it.svn })
+
+    fun reset() {
+        tracks.clear()
+        newest = 0
+    }
+
+    companion object {
+        const val WINDOW_SECONDS = 300L
+        private const val PAGE_SECONDS = 2L
+        private const val MAX_JUMP_SECONDS = 600L
+    }
+}
+
+/** A warning as shown in the app, received from one or more satellites */
+data class ReceivedWarning(
+    val camf: Camf,
+    val satellites: Set<Int>,
+    /** SystemClock.elapsedRealtime() of the last reception */
+    val lastElapsedMillis: Long
+)
+
+data class GalileoServicesState(
+    /** Pages searched for messages since the start */
+    val pagesRead: Long = 0,
+    val reception: List<SatelliteReception> = emptyList(),
+    /** Complete rescue replies, by kind; each one is repeated and sent by two satellites */
+    val replies: Map<RescueReply.Service, Int> = emptyMap(),
+    /** Different beacons whose distress call was acknowledged */
+    val beaconsAnswered: Int = 0,
+    val lastReplySvn: Int? = null,
+    val lastReplyElapsedMillis: Long? = null,
+    /** Newest first */
+    val warnings: List<ReceivedWarning> = emptyList()
+) {
+    /** Share of the pages that arrived from all satellites together, or null if it's too early */
+    val receptionPercent: Int?
+        get() {
+            val expected = reception.sumOf { it.expected }
+            if (expected < MIN_EXPECTED_PAGES) return null
+            return (reception.sumOf { it.received } * 100 / expected).coerceAtMost(100)
+        }
+
+    /** Warnings that are neither a test nor an all-clear */
+    val activeWarnings: List<ReceivedWarning>
+        get() = warnings.filter {
+            !it.camf.isTest && it.camf.type != Camf.Type.ALL_CLEAR
+        }
+
+    private companion object {
+        /** Two satellites for a minute, or one for two */
+        const val MIN_EXPECTED_PAGES = 60
+    }
+}
+
+/**
+ * Collects what the Galileo services card shows. Not thread safe: called from the OSNMA thread,
+ * which has the pages with their Galileo time.
+ */
+class GalileoServicesTracker {
+
+    private var decoder = GalileoServicesDecoder()
+    private val reception = PageReception()
+    private val replies = HashMap<RescueReply.Service, Int>()
+    private val answered = HashSet<Int>()
+    private var lastReplySvn: Int? = null
+    private var lastReplyElapsedMillis: Long? = null
+    private val warnings = ArrayList<ReceivedWarning>()
+
+    /** Reads a valid page of satellite [svn] that started at [gst] and arrived [elapsedMillis] */
+    fun onPage(svn: Int, gst: Gst, page: InavPage, elapsedMillis: Long) {
+        reception.add(svn, gst)
+        when (val message = decoder.feed(svn, gst, page)) {
+            null -> return
+            is RescueReply -> {
+                replies.merge(message.service, 1, Int::plus)
+                if (message.service == RescueReply.Service.ACKNOWLEDGEMENT) answered += message.key
+                lastReplySvn = svn
+                lastReplyElapsedMillis = elapsedMillis
+            }
+            is EmergencyWarning -> onWarning(svn, message.camf, elapsedMillis)
+        }
+    }
+
+    private fun onWarning(svn: Int, camf: Camf, elapsedMillis: Long) {
+        val same = warnings.indexOfFirst { it.camf == camf }
+        val satellites = if (same >= 0) warnings.removeAt(same).satellites + svn else setOf(svn)
+        // An update or all-clear replaces the earlier warning of the same authority and hazard
+        if (camf.type == Camf.Type.UPDATE || camf.type == Camf.Type.ALL_CLEAR) {
+            warnings.removeAll { it.camf.concernsSameAs(camf) }
+        }
+        warnings.add(0, ReceivedWarning(camf, satellites, elapsedMillis))
+        while (warnings.size > MAX_WARNINGS) warnings.removeAt(warnings.lastIndex)
+    }
+
+    /** The state to show; warnings not repeated for a day are dropped */
+    fun state(elapsedMillis: Long): GalileoServicesState {
+        warnings.removeAll { elapsedMillis - it.lastElapsedMillis > WARNING_MAX_AGE_MILLIS }
+        return GalileoServicesState(
+            pagesRead = decoder.pagesRead,
+            reception = reception.satellites(),
+            replies = replies.toMap(),
+            beaconsAnswered = answered.size,
+            lastReplySvn = lastReplySvn,
+            lastReplyElapsedMillis = lastReplyElapsedMillis,
+            warnings = warnings.toList()
+        )
+    }
+
+    /**
+     * After a long gap without pages: the reception starts over. Messages received earlier stay,
+     * a warning doesn't end because the phone was off for a while.
+     */
+    fun onGap() = reception.reset()
+
+    private companion object {
+        const val MAX_WARNINGS = 10
+
+        /** The longest duration a warning can give (12 to 24 hours) */
+        const val WARNING_MAX_AGE_MILLIS = 24 * 3600 * 1000L
+    }
+}

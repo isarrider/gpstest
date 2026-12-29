@@ -72,6 +72,7 @@ class StatusFragment : Fragment() {
                         osnmaState = osnmaRepository.state,
                         egnosState = egnosRepository.state,
                         phoneSbasState = egnosRepository.phoneSbas,
+                        galileoServicesState = osnmaRepository.galileoServices,
                         closeDetails = closeDetails
                     )
                 }
