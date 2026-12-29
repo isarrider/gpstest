@@ -26,7 +26,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -55,6 +54,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -84,11 +84,6 @@ import com.android.gpstest.library.osnma.OsnmaStatistics
 import com.android.gpstest.library.osnma.OsnmaStatus
 import com.android.gpstest.library.osnma.OsnmaStatus.Phase
 import com.android.gpstest.library.util.SatelliteUtils
-import com.android.gpstest.library.orbit.OrbitCheckState
-import com.android.gpstest.library.orbit.OrbitSystem
-import com.android.gpstest.ui.components.CardRow
-import com.android.gpstest.ui.components.CardSection
-import com.android.gpstest.ui.components.CardTextColors
 import com.android.gpstest.ui.components.ChipColors
 import com.android.gpstest.ui.components.ChipFlow
 import com.android.gpstest.ui.components.StatusChip
@@ -96,11 +91,6 @@ import com.android.gpstest.library.osnma.OsnmaWarning
 import com.android.gpstest.library.osnma.SatelliteAuthStatus
 import com.android.gpstest.library.osnma.SubframePageView
 import com.android.gpstest.library.osnma.TimeSync
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
-import java.util.TimeZone
-import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.roundToInt
 
@@ -119,19 +109,8 @@ private val amberText: Color
  * details. Hidden on devices that have never delivered Galileo I/NAV pages.
  */
 @Composable
-fun OsnmaCard(state: OsnmaUiState, orbits: OrbitCheckState) {
-    // Only show the card on devices that provide (or have provided) Galileo I/NAV messages, or
-    // that say they provide navigation messages (Android 12 and up)
-    val context = LocalContext.current
-    val navMessagesSupported = remember {
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
-                SatelliteUtils.isNavMessagesSupported(
-                    context.getSystemService(LocationManager::class.java)
-                )
-    }
-    val known = navMessagesSupported || state.inavSeenBefore || state.inavPagesReceived > 0 ||
-            state.status != null || state.keysRevoked
-    if (!state.enabled || !known) return
+fun OsnmaCard(state: OsnmaUiState) {
+    if (!osnmaShown(state)) return
     var expanded by remember { mutableStateOf(osnmaCardExpanded) }
     val status = state.status
 
@@ -186,17 +165,61 @@ fun OsnmaCard(state: OsnmaUiState, orbits: OrbitCheckState) {
                     )
                 }
                 Details(status, cardState.main, state.estimate)
-                Repairs(status)
-                VerifiedTime(state)
-                OrbitCheck(orbits)
-                Expanded(state)
+                TechnicalDetails(state)
             }
         }
     }
 }
 
+/**
+ * Whether there's anything to show: OSNMA is on, and the phone provides (or has provided) Galileo
+ * I/NAV messages, or says it provides navigation messages (Android 12 and up)
+ */
+@Composable
+internal fun osnmaShown(state: OsnmaUiState): Boolean {
+    val context = LocalContext.current
+    val navMessagesSupported = remember {
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+                SatelliteUtils.isNavMessagesSupported(
+                    context.getSystemService(LocationManager::class.java)
+                )
+    }
+    val known = navMessagesSupported || state.inavSeenBefore || state.inavPagesReceived > 0 ||
+            state.status != null || state.keysRevoked
+    return state.enabled && known
+}
+
 /** Remembers whether the card is expanded while the app runs (e.g. when switching screens) */
-private var osnmaCardExpanded = false
+private var osnmaCardExpanded = true
+
+/** The same for the technical details in it */
+private var osnmaTechnicalExpanded = false
+
+/** The diagnostic part of the card, behind a line of its own: only few need it */
+@Composable
+private fun TechnicalDetails(state: OsnmaUiState) {
+    var expanded by remember { mutableStateOf(osnmaTechnicalExpanded) }
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(role = Role.Button) {
+                expanded = !expanded
+                osnmaTechnicalExpanded = expanded
+            }
+            // The minimum height of a touch target
+            .defaultMinSize(minHeight = 48.dp)
+    ) {
+        Text(
+            text = stringResource(R.string.signal_check_technical) +
+                if (expanded) "  ▴" else "  ▾",
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colors.onSurface.copy(alpha = 0.7f)
+        )
+    }
+    if (expanded) Expanded(state)
+}
 
 /**
  * The header row: title, main state chip, the number of authenticated (green seal) and failing
@@ -604,104 +627,6 @@ private fun Expanded(state: OsnmaUiState) {
         }
         SmallText(stringResource(R.string.osnma_explanation), FontStyle.Italic)
     }
-}
-
-/** The time from Galileo and how the phone's clock compares. Hidden until it's authenticated */
-@Composable
-private fun VerifiedTime(state: OsnmaUiState) {
-    val utc = state.verifiedUtcMillis ?: return
-    CardSection(stringResource(R.string.verified_time_section))
-    val format = remember {
-        SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.ROOT).apply {
-            timeZone = TimeZone.getTimeZone("UTC")
-        }
-    }
-    CardRow(
-        stringResource(R.string.verified_time_label_utc),
-        format.format(Date(utc)),
-        color = CardTextColors.Green
-    )
-    val offset = state.phoneClockOffsetMillis ?: return
-    CardRow(
-        stringResource(R.string.verified_time_label_phone),
-        stringResource(R.string.verified_time_phone_value, offset / 1000.0),
-        color = when {
-            abs(offset) <= PHONE_CLOCK_OK_MILLIS -> CardTextColors.Green
-            else -> CardTextColors.Amber
-        }
-    )
-}
-
-/** The delay of a page (some tenths of a second) is part of the difference */
-private const val PHONE_CLOCK_OK_MILLIS = 2_000L
-
-/**
- * Whether new orbit data continues the earlier one, for all systems (see OrbitMonitor). Hidden
- * until there's any data.
- */
-@Composable
-private fun OrbitCheck(orbits: OrbitCheckState) {
-    if (orbits.satellites.isEmpty()) return
-    CardSection(stringResource(R.string.orbit_check_section))
-    CardRow(
-        stringResource(R.string.orbit_check_label_satellites),
-        listOf(
-            OrbitSystem.GALILEO to R.string.orbit_check_galileo,
-            OrbitSystem.GPS to R.string.orbit_check_gps,
-            OrbitSystem.BEIDOU to R.string.orbit_check_beidou
-        ).mapNotNull { (system, text) ->
-            orbits.satellites[system]?.let { stringResource(text, it) }
-        }.joinToString(" · ")
-    )
-    val largest = orbits.largestMeters
-    val jump = orbits.jumps.firstOrNull()
-    CardRow(
-        stringResource(R.string.orbit_check_label_jumps),
-        when {
-            jump != null -> stringResource(
-                R.string.orbit_check_jump,
-                orbits.jumps.size,
-                jump.system.letter + "%02d".format(jump.svid),
-                maxOf(jump.orbitMeters, jump.clockMeters).roundToInt()
-            )
-            largest == null -> stringResource(R.string.orbit_check_waiting)
-            else -> stringResource(R.string.orbit_check_none, orbits.comparisons, largest)
-        },
-        color = when {
-            jump != null -> CardTextColors.Red
-            largest == null -> Color.Unspecified
-            else -> CardTextColors.Green
-        }
-    )
-}
-
-/** What could be made up for although pages were missing. Hidden until there's anything */
-@Composable
-private fun Repairs(status: OsnmaStatus?) {
-    val repairs = status?.repairs ?: return
-    val rows = listOf(
-        R.string.osnma_repairs_label_words to repairs.rsWordsRecovered,
-        R.string.osnma_repairs_label_blocks to repairs.dsmHeadersInferred,
-        R.string.osnma_repairs_label_keys to repairs.teslaKeysSearched
-    ).filter { it.second > 0 }
-    if (rows.isEmpty()) return
-    Text(
-        text = stringResource(R.string.osnma_repairs_section),
-        fontWeight = FontWeight.Bold,
-        fontSize = 13.sp,
-        color = MaterialTheme.colors.onSurface.copy(alpha = 0.7f),
-        modifier = Modifier.padding(top = 8.dp)
-    )
-    rows.forEach { (label, count) -> DetailRow(label, count.toString()) }
-    val satellites = status.authenticatedSatellites.filter { it.cedRepaired }
-    if (satellites.isNotEmpty()) {
-        DetailRow(
-            R.string.osnma_repairs_label_verified,
-            satellites.joinToString(", ") { "E%02d".format(it.svn) },
-            color = greenText
-        )
-    }
-    SmallText(stringResource(R.string.osnma_repairs_explanation), FontStyle.Italic)
 }
 
 /** Why the receiver clock isn't used for page timing, or null if it is (or nearly) */

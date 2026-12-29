@@ -38,6 +38,7 @@ import com.android.gpstest.library.ui.SignalInfoViewModel
 import com.android.gpstest.library.util.PreferenceUtil.darkTheme
 import com.android.gpstest.ui.theme.AppTheme
 import com.android.gpstest.util.UIUtils.isStatusLayoutNew
+import com.android.gpstest.ui.MainActivity
 import com.android.gpstest.util.UIUtils.setStatusLayoutSeen
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -79,7 +80,8 @@ class StatusFragment : Fragment() {
                         galileoServicesState = osnmaRepository.galileoServices,
                         orbitCheckState = signalCheckRepository.orbits,
                         positionCheckState = signalCheckRepository.position,
-                        closeDetails = closeDetails
+                        closeDetails = closeDetails,
+                        onOpenSignalCheck = { (activity as? MainActivity)?.openSignalCheck() }
                     )
                 }
             }

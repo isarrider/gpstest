@@ -32,7 +32,7 @@ import com.android.gpstest.ui.components.ChipColors
 import com.android.gpstest.ui.components.FoldableCard
 
 /** Remembers whether the card is expanded while the app runs */
-private var positionCheckExpanded = false
+private var positionCheckExpanded = true
 
 /**
  * Whether the phone's position matches one calculated only from Galileo satellites whose data

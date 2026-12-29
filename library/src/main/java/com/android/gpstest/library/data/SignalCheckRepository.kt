@@ -21,6 +21,8 @@ import android.location.GnssNavigationMessage
 import android.location.GnssStatus
 import android.location.Location
 import android.os.SystemClock
+import com.android.gpstest.library.model.GnssType
+import com.android.gpstest.library.model.SatelliteStatus
 import com.android.gpstest.library.orbit.BeidouOrbitReader
 import com.android.gpstest.library.orbit.GalileoOrbitReader
 import com.android.gpstest.library.orbit.GpsOrbitReader
@@ -57,8 +59,16 @@ class SignalCheckRepository @Inject constructor(private val osnmaRepository: Osn
     private val _position = MutableStateFlow(PositionCheckState())
     val position: StateFlow<PositionCheckState> = _position
 
-    @Volatile
-    private var phoneLocation: Location? = null
+    private val _location = MutableStateFlow<Location?>(null)
+
+    /** The phone's latest position */
+    val location: StateFlow<Location?> = _location
+
+    private val _sbasSatellites = MutableStateFlow<List<SatelliteStatus>>(emptyList())
+
+    /** The signals of all SBAS satellites the phone receives */
+    val sbasSatellites: StateFlow<List<SatelliteStatus>> = _sbasSatellites
+
     private var lastPositionCheckMillis = 0L
 
     // Only accessed from the executor thread
@@ -94,7 +104,11 @@ class SignalCheckRepository @Inject constructor(private val osnmaRepository: Osn
     }
 
     fun onLocation(location: Location) {
-        phoneLocation = location
+        _location.value = location
+    }
+
+    fun onSatellites(satellites: List<SatelliteStatus>) {
+        _sbasSatellites.value = satellites.filter { it.gnssType == GnssType.SBAS }
     }
 
     /** Called for every set of raw measurements, usually once a second */
@@ -110,7 +124,7 @@ class SignalCheckRepository @Inject constructor(private val osnmaRepository: Osn
         // Read here: Android may reuse the event's objects after the callback
         val ranges = ranges(event, authenticated)
         // Only a position from the same moment can be compared
-        val phone = phoneLocation?.takeIf {
+        val phone = _location.value?.takeIf {
             abs(it.elapsedRealtimeNanos / 1_000_000 - now) < MAX_LOCATION_AGE_MILLIS &&
                 it.hasAccuracy()
         }?.let {

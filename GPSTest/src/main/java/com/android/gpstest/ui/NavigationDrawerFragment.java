@@ -109,6 +109,9 @@ public class NavigationDrawerFragment extends Fragment {
     // Fork only: what the phone's GNSS declares and delivers (KnownIssuesActivity, capabilities)
     protected static final int NAVDRAWER_ITEM_CAPABILITIES = 15;
 
+    // Fork only: OSNMA, SBAS and the other checks (KnownIssuesActivity, signal check)
+    protected static final int NAVDRAWER_ITEM_SIGNAL_CHECK = 16;
+
     protected static final int NAVDRAWER_ITEM_INVALID = -1;
 
     protected static final int NAVDRAWER_ITEM_SEPARATOR = -2;
@@ -135,7 +138,8 @@ public class NavigationDrawerFragment extends Fragment {
             R.string.gps_track_title,
             R.string.navdrawer_item_known_issues,
             R.string.navdrawer_item_check_updates,
-            R.string.navdrawer_item_capabilities
+            R.string.navdrawer_item_capabilities,
+            R.string.signal_check_title
     };
 
     // icons for navdrawer items (indices must correspond to above array)
@@ -155,7 +159,8 @@ public class NavigationDrawerFragment extends Fragment {
             R.drawable.ic_track, // Track
             0, // Known Android issues
             0, // Check for updates
-            0 // GNSS capabilities
+            0, // GNSS capabilities
+            0 // Signal check
     };
 
     // Secondary navdrawer item icons that appear align to right of list item layout
@@ -175,7 +180,8 @@ public class NavigationDrawerFragment extends Fragment {
             0,  // Track
             0,  // Known Android issues
             0,  // Check for updates
-            0  // GNSS capabilities
+            0,  // GNSS capabilities
+            0  // Signal check
     };
 
     // list of navdrawer items that were actually added to the navdrawer, in order
@@ -474,6 +480,7 @@ public class NavigationDrawerFragment extends Fragment {
 
         mNavDrawerItems.add(NAVDRAWER_ITEM_SETTINGS);
         // Fork only: between Settings and Known Android issues
+        mNavDrawerItems.add(NAVDRAWER_ITEM_SIGNAL_CHECK);
         mNavDrawerItems.add(NAVDRAWER_ITEM_CAPABILITIES);
         mNavDrawerItems.add(NAVDRAWER_ITEM_KNOWN_ISSUES);
         // Fork only: below Known Android issues, above Help
@@ -680,6 +687,7 @@ public class NavigationDrawerFragment extends Fragment {
         return itemId == NAVDRAWER_ITEM_SETTINGS ||
                 itemId == NAVDRAWER_ITEM_KNOWN_ISSUES ||
                 itemId == NAVDRAWER_ITEM_CAPABILITIES ||
+                itemId == NAVDRAWER_ITEM_SIGNAL_CHECK ||
                 itemId == NAVDRAWER_ITEM_CHECK_UPDATES ||
                 itemId == NAVDRAWER_ITEM_HELP ||
                 itemId == NAVDRAWER_ITEM_OPEN_SOURCE ||
