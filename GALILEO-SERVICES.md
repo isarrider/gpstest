@@ -122,6 +122,7 @@ EWSS_WARNING,UnixTimeMillis,Satellites,CamfHex
 POSITION_CHECK,UnixTimeMillis,Result,Satellites,DistanceMeters,HeightDifferenceMeters,ExpectedErrorMeters
 ORBIT_CHECK,UnixTimeMillis,Galileo,Gps,BeiDou,Comparisons,LargestMeters,JumpsOrbitAndClockMeters
 OSNMA_REPAIRS,UnixTimeMillis,Words,RootKeyParts,TeslaKeys,RootKeysWithoutPadding,BytesDropped,VerifiedThanksTo
+REPAIR_COMPARISON,UnixTimeMillis,VerifiedWithRepair,VerifiedWithoutRepair,FirstWithRepairSeconds,FirstWithoutRepairSeconds
 VERIFIED_TIME,UnixTimeMillis,UtcMillis,PhoneClockAheadMillis
 KNOWN_ISSUE,UnixTimeMillis,Issue,State,Checked,Found
 ```

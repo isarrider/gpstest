@@ -721,6 +721,7 @@ class ForegroundOnlyLocationService : LifecycleService() {
                                 repairs = status.repairs,
                                 repairedSatellites = status.authenticatedSatellites
                                     .filter { it.cedRepaired }.map { it.svn },
+                                comparison = state.repairComparison,
                                 verifiedUtcMillis = state.verifiedUtcMillis,
                                 phoneClockOffsetMillis = state.phoneClockOffsetMillis,
                                 issues = state.knownIssueResults

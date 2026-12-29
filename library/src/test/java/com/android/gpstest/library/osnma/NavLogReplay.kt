@@ -96,6 +96,7 @@ object NavLogReplay {
         builtInKroots: List<BuiltInKroot> = emptyList(),
         config: OsnmaConfig = OsnmaConfig(),
         pageFilter: (svn: Int, gst: Gst, page: InavPage) -> Boolean = { _, _, _ -> true },
+        comparison: RepairComparison? = null,
         onPage: (OsnmaEngine) -> Unit = {}
     ): Result {
         val messages = messages(resource)
@@ -121,6 +122,9 @@ object NavLogReplay {
             if (tracker.lastWasExact) stamped++
             if (!pageFilter(m.svid, gst, assembled.page)) return@forEachIndexed
             engine.feedPage(m.svid, gst, assembled.page, timeCertain = tracker.lastTimeCertain)
+            comparison?.feedPage(
+                m.svid, gst, assembled.page, true, tracker.lastTimeCertain, TimeSync.FULL
+            )
             used++
             onPage(engine)
         }
