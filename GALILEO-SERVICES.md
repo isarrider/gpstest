@@ -1,16 +1,18 @@
-# Galileo services, position check, verified time and orbit check
+# Signal check
 
-Fork only. These cards and rows on the Status screen read more from the navigation messages the phone delivers. They need a phone that delivers Galileo I/NAV messages (as for [OSNMA](OSNMA.md)) and OSNMA turned on in Settings.
+Fork only. What the app finds out about the signals beyond the position: whether they're genuine, whether they're corrected, what else they carry, and how well they're received. Most of it needs a phone that delivers Galileo I/NAV messages (as for [OSNMA](OSNMA.md)) and OSNMA turned on in Settings.
 
-| What | Where | Answers |
+- The **short card** on the Status screen shows one line per topic. Problems turn red and move to the top: a failed OSNMA check, a position that differs, an orbit jump, or an emergency warning. Lines that don't apply are left out, e.g. SBAS without an SBAS satellite in view. Code: `library/…/signalcheck/SignalCheckSummary.kt`.
+- The **Signal check screen** (tap on the card, or in the side menu) has the details, ordered by question. GNSS keeps running while it's open. Code: `GPSTest/…/ui/signalcheck/`.
+
+| Question | Card | Answers |
 | --- | --- | --- |
-| Emergency warnings (EWSS) | Galileo services card | Is there a public warning on air? |
-| Rescue replies (SAR) | Galileo services card | Is Galileo answering emergency beacons? |
-| Page reception | Galileo services card | How many of the Galileo pages does the phone receive? |
-| Position check | Position check card | Does the phone's position fit the verified satellites? |
-| Repaired reception | OSNMA card | What could be made up for although pages were missing? |
-| Verified time | OSNMA card | What time does Galileo send, and is the phone's clock right? |
-| Orbit data check | OSNMA card | Does new orbit data fit the previous one? |
+| Is the signal genuine? | [Galileo OSNMA](OSNMA.md) | Is the orbit data of the satellites signed by Galileo? |
+| | Position check | Does the phone's position fit the verified satellites? |
+| | Time and orbits | Is the phone's clock right, and does new orbit data fit the previous one? |
+| Is it corrected? | [SBAS](SBAS.md) | Does the phone receive EGNOS, WAAS or another system, and use it? |
+| What else does Galileo send? | Galileo services | Is there a public warning (EWSS)? Is Galileo answering emergency beacons (SAR)? |
+| How good is the reception? | Galileo pages | How many pages arrive, over time and per satellite, and what could be made up for? |
 
 ## Emergency warnings and rescue replies
 
@@ -42,6 +44,8 @@ Each satellite sends a page every 2 seconds, so the app knows how many to expect
 | Pixel 11 Pro | 33 to 74 % |
 
 A satellite close to the horizon counts as well, so 100 % isn't to be expected.
+
+The chart below shows each of the last 30 minutes. A line under the bars marks the minutes with the screen off, so it's easy to see whether the phone then loses more pages. A minute without any page counts as 0 %; after 10 minutes without pages the chart starts over.
 
 ## Position check
 
@@ -78,3 +82,24 @@ The Pixel 8 Pro also fills BeiDou words it didn't receive with `0x0BADC0DE`. Suc
 ## Repaired reception
 
 Shows what the methods of the upstream PRs [#906](https://github.com/barbeau/gpstest/pull/906) and [#907](https://github.com/barbeau/gpstest/pull/907) by Harvester57 achieve: data words calculated from the Reed-Solomon error correction data, root key parts whose number was missing, and TESLA keys completed by trying all possible values. It also names the satellites that could be verified thanks to repaired words. The PRs themselves only count this for their tests.
+
+## Log file
+
+With **Galileo OSNMA and Signal check** turned on under Settings → file output, the CSV log contains the results of all checks every 30 seconds, new warnings right away, and the [known issues](OSNMA.md#known-android-issues-screen) whenever a state changes. So a log alone shows what the app showed. Fields that aren't known are empty. Code: `library/…/signalcheck/SignalCheckCsvLog.kt`.
+
+```
+GALILEO_PAGES,UnixTimeMillis,Percent5Min,ReceivedOfExpectedPerSatellite,PercentLastMinute,ScreenOffLastMinute
+RESCUE_REPLIES,UnixTimeMillis,Tests,Acknowledgements,Other,BeaconsAnswered
+EWSS_WARNING,UnixTimeMillis,Satellites,CamfHex
+POSITION_CHECK,UnixTimeMillis,Result,Satellites,DistanceMeters,HeightDifferenceMeters,ExpectedErrorMeters
+ORBIT_CHECK,UnixTimeMillis,Galileo,Gps,BeiDou,Comparisons,LargestMeters,JumpsOrbitAndClockMeters
+OSNMA_REPAIRS,UnixTimeMillis,Words,RootKeyParts,TeslaKeys,RootKeysWithoutPadding,BytesDropped,VerifiedThanksTo
+VERIFIED_TIME,UnixTimeMillis,UtcMillis,PhoneClockAheadMillis
+KNOWN_ISSUE,UnixTimeMillis,Issue,State,Checked,Found
+```
+
+These records contain neither positions nor beacon IDs. The log as a whole does contain positions if location, NMEA or raw measurements are logged too.
+
+## Screenshots from CI
+
+`SignalCheckScreenshotTest` draws the card and the screen with made-up data on an emulator, in the light and dark theme. The run's artifact `screenshots` has the pictures.
