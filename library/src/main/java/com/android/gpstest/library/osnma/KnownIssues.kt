@@ -72,13 +72,13 @@ enum class KnownIssue(
      * GPS and BeiDou messages with 0x0BADC0DE in place of words that weren't received, although
      * they're marked as "parity passed" (Pixel 8 Pro)
      */
-    FILLER_WORDS(null),
+    FILLER_WORDS(601265741),
 
     /** GPS words not as sent, but with bits turned over (Pixel 8 Pro and 11 Pro) */
-    GPS_WORDS_CHANGED(null),
+    GPS_WORDS_CHANGED(601492757),
 
     /** Message IDs of GPS subframes 4 and 5 above 25, the last page (Pixel 10 Pro XL) */
-    GPS_MESSAGE_IDS(null),
+    GPS_MESSAGE_IDS(601492758),
 
     /** GPS, BeiDou and GLONASS messages delivered twice, as [REPEATED_PAGES] (Pixel 11 Pro) */
     REPEATED_MESSAGES(583449761);
