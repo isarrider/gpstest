@@ -161,6 +161,21 @@ class SignalOverviewTest {
     }
 
     @Test
+    fun l1cIsASignalOfItsOwnButNotASecondBand() {
+        // Android 17 names L1C separately from L1, both on 1575.42 MHz (#690)
+        val statuses = arrayOf(
+            signal(GnssType.NAVSTAR, 3, frequencyHz = l1).apply { hasCodeType = true; codeType = "C" },
+            signal(GnssType.NAVSTAR, 3, frequencyHz = l1).apply { hasCodeType = true; codeType = "L" },
+        )
+        val l1cLabeler: SignalLabeler = { if (it.codeType == "L") "L1C" else labeler(it) }
+        val group = group(*statuses)
+        assertEquals(listOf("L1", "L1C"), signalTable(group, l1cLabeler).columns.map { it.label }.sorted())
+        val summary = signalSummary(listOf(group), l1cLabeler)
+        assertEquals(2, summary.signals)
+        assertEquals(0, summary.multiBandSatellites)
+    }
+
+    @Test
     fun averagePerBandOrderedByFrequency() {
         val groups = groupSatellites(
             listOf(

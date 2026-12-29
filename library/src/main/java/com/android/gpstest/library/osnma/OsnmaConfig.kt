@@ -34,6 +34,9 @@ internal data class OsnmaConfig(
     /** Recover missing CED words (WT 1-4) from Reed-Solomon parity words (WT 17-20) */
     val reedSolomonRecovery: Boolean = true
 ) {
+    /** True when all optimization toggles are disabled to reproduce pre-optimization behavior */
+    val isBaseline: Boolean get() = this == BASELINE
+
     companion object {
         val BASELINE = OsnmaConfig(
             mackFieldExtraction = false,

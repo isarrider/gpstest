@@ -201,7 +201,12 @@ class SignalInfoViewModel @Inject constructor(
                     is FirstFixState.Acquired -> {
                         onGnssFirstFix(it.ttffMillis, it.elapsedRealtimeMillis)
                     }
-                    is FirstFixState.NotAcquired -> if (PreferenceUtils.isTrackingStarted(prefs)) onGnssFixLost()
+                    is FirstFixState.NotAcquired -> {
+                        // Also while tracking stays on, e.g. when Location is turned off
+                        _ttff.value = ""
+                        _firstFixElapsedMillis.value = null
+                        if (PreferenceUtils.isTrackingStarted(prefs)) onGnssFixLost()
+                    }
                 }
             }
             .launchIn(viewModelScope)
@@ -297,19 +302,27 @@ class SignalInfoViewModel @Inject constructor(
                 // Sort by Constellation, Carrier Frequency
                 if (isGnss) {
                     status.sortedWith(
-                        compareBy(
-                            SatelliteStatus::gnssType,
-                            SatelliteStatus::carrierFrequencyHz,
-                            SatelliteStatus::svid
-                        )
+                        compareBy<SatelliteStatus> {
+                            it.gnssType
+                        }.thenBy {
+                            it.carrierFrequencyHz
+                        }.thenBy {
+                            getCarrierFrequencyLabel(it)
+                        }.thenBy {
+                            it.svid
+                        }
                     )
                 } else {
                     status.sortedWith(
-                        compareBy(
-                            SatelliteStatus::sbasType,
-                            SatelliteStatus::carrierFrequencyHz,
-                            SatelliteStatus::svid
-                        )
+                        compareBy<SatelliteStatus> {
+                            it.sbasType
+                        }.thenBy {
+                            it.carrierFrequencyHz
+                        }.thenBy {
+                            getCarrierFrequencyLabel(it)
+                        }.thenBy {
+                            it.svid
+                        }
                     )
                 }
             }
@@ -575,6 +588,13 @@ class SignalInfoViewModel @Inject constructor(
         cn0History.clear()
         _cn0HistoryVersion.value = cn0History.version
     }
+
+    /**
+     * Forgets the first fix for all observers, e.g. for a cold start after the assistance data was
+     * deleted. Not part of [reset], which also runs when the Activity is closed while tracking
+     * continues in the background.
+     */
+    fun clearFirstFix() = repository.clearFirstFix()
 
     /**
      * Called when the lifecycle of the observer is ended

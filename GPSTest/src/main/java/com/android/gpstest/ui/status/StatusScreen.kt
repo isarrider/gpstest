@@ -96,6 +96,7 @@ import kotlinx.coroutines.flow.emptyFlow
 /**
  * @param closeDetails closes the open signal details of the grouped list with every value
  * @param onOpenSignalCheck opens the Signal check screen
+ * @param visible false while another screen covers this one, so nothing needs to count up
  */
 @Composable
 fun StatusScreen(
@@ -107,6 +108,7 @@ fun StatusScreen(
     orbitCheckState: StateFlow<OrbitCheckState>,
     positionCheckState: StateFlow<PositionCheckState>,
     closeDetails: Flow<Unit> = emptyFlow(),
+    visible: Boolean = true,
     onOpenSignalCheck: () -> Unit = {}
 ) {
     //
@@ -190,7 +192,8 @@ fun StatusScreen(
                     dop,
                     satelliteMetadata,
                     fixState,
-                    firstFixElapsedMillis)
+                    firstFixElapsedMillis,
+                    visible)
             }
             item(key = "signal_check") {
                 // All SBAS signals, not just the filtered ones, so the card doesn't depend on the filter

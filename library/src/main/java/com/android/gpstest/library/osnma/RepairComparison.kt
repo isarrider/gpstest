@@ -23,7 +23,9 @@ data class RepairComparisonState(
     val withoutRepair: List<Int> = emptyList(),
     /** Seconds from the first page until the first satellite was verified, or null if none was */
     val firstWithSeconds: Long? = null,
-    val firstWithoutSeconds: Long? = null
+    val firstWithoutSeconds: Long? = null,
+    /** Which orbit data was received and which was rebuilt */
+    val orbits: OrbitRepairState = OrbitRepairState()
 ) {
     /** Verified only thanks to the repair */
     val gained: List<Int> get() = withRepair - withoutRepair.toSet()
@@ -66,6 +68,7 @@ class RepairComparison internal constructor(private val without: OsnmaEngine) {
         )
     )
 
+    private val orbits = OrbitRepairTracker()
     private var start: Gst? = null
     private var firstWith: Long? = null
     private var firstWithout: Long? = null
@@ -82,6 +85,7 @@ class RepairComparison internal constructor(private val without: OsnmaEngine) {
         if (start == null) start = gst
         without.timeSync = timeSync
         without.feedPage(svn, gst, page, checkCrc = checkCrc, timeCertain = timeCertain)
+        if (page.crcOk || !checkCrc) orbits.feed(svn, gst, page.word)
     }
 
     fun setMerkleRoot(root: ByteArray) = without.setMerkleRoot(root)
@@ -95,6 +99,6 @@ class RepairComparison internal constructor(private val without: OsnmaEngine) {
         val seconds = start?.let { s -> status.gst?.let { it.totalSeconds - s.totalSeconds } }
         if (firstWith == null && with.isNotEmpty()) firstWith = seconds
         if (firstWithout == null && without.isNotEmpty()) firstWithout = seconds
-        return RepairComparisonState(with, without, firstWith, firstWithout)
+        return RepairComparisonState(with, without, firstWith, firstWithout, orbits.state())
     }
 }

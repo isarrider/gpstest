@@ -18,8 +18,8 @@ package com.android.gpstest.ui.status
 import android.annotation.SuppressLint
 import android.content.Context
 import android.location.Location
-import android.os.SystemClock
 import android.os.Build
+import android.os.SystemClock
 import android.text.TextUtils
 import android.text.format.DateFormat
 import androidx.annotation.StringRes
@@ -63,6 +63,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontStyle
@@ -74,6 +75,8 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import com.android.gpstest.Application
 import com.android.gpstest.Application.Companion.app
 import com.android.gpstest.Application.Companion.prefs
@@ -113,7 +116,7 @@ fun LocationCardPreview(
 ) {
     LocationCard(
         location,
-        "5 sec",
+        "5s",
         1.4,
         DilutionOfPrecision(1.0, 2.0, 3.0),
         SatelliteMetadata(),
@@ -150,6 +153,7 @@ fun LocationCard(
     satelliteMetadata: SatelliteMetadata,
     fixState: FixState,
     firstFixElapsedMillis: Long? = null,
+    visible: Boolean = true,
 ) {
     val context = LocalContext.current
     Card(
@@ -173,7 +177,7 @@ fun LocationCard(
                 }
                 Row {
                     LabelColumn2(location)
-                    ValueColumn2(location, ttff, dop, satelliteMetadata, firstFixElapsedMillis)
+                    ValueColumn2(location, ttff, dop, satelliteMetadata, firstFixElapsedMillis, visible)
                 }
             }
             LockIcon(fixState)
@@ -277,6 +281,7 @@ fun ValueColumn2(
     dop: DilutionOfPrecision,
     satelliteMetadata: SatelliteMetadata,
     firstFixElapsedMillis: Long? = null,
+    visible: Boolean = true,
 ) {
     Column(
         modifier = Modifier
@@ -287,7 +292,7 @@ fun ValueColumn2(
         horizontalAlignment = Alignment.Start
     ) {
         Time(location)
-        TTFF(ttff, firstFixElapsedMillis)
+        TTFF(ttff, firstFixElapsedMillis, visible)
         Accuracy(location)
         NumSats(satelliteMetadata)
         Bearing(location)
@@ -348,25 +353,33 @@ private fun String.trimZeros(): String {
 }
 
 /**
- * Time to first fix and time since first fix (TSFF), e.g. "12 sec / 13 min 45 sec". The TSFF
- * counts up every second. Before the first fix the row stays empty as before. If the platform
- * reported a TTFF of 0 (shown as no text by formatTtff), a dash stands in for it, so the TSFF is
- * still shown.
+ * Time to first fix and time since first fix (TSFF), e.g. "12s / 13m 45s". The TSFF counts up every
+ * second, but only while it can be seen. Before the first fix the row stays empty as before.
+ *
+ * @param visible false while another screen (e.g. Map) covers the Status screen
  */
 @Composable
-fun TTFF(ttff: String, firstFixElapsedMillis: Long? = null) {
+fun TTFF(ttff: String, firstFixElapsedMillis: Long? = null, visible: Boolean = true) {
     if (firstFixElapsedMillis == null) {
         LocationValue(ttff)
         return
     }
     var now by remember { mutableStateOf(SystemClock.elapsedRealtime()) }
-    LaunchedEffect(firstFixElapsedMillis) {
-        while (true) {
-            now = SystemClock.elapsedRealtime()
-            delay(1_000)
+    val lifecycleOwner = LocalLifecycleOwner.current
+    LaunchedEffect(firstFixElapsedMillis, lifecycleOwner, visible) {
+        if (!visible) return@LaunchedEffect
+        // Not in the background or with the screen off, where the composition is kept
+        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                val current = SystemClock.elapsedRealtime()
+                now = current
+                // Up to the next full second, so none is skipped or shown for too long
+                val elapsed = (current - firstFixElapsedMillis).coerceAtLeast(0L)
+                delay(1_000L - elapsed % 1_000L)
+            }
         }
     }
-    LocationValue(ttff.ifEmpty { "-" } + " / " + formatDuration(now - firstFixElapsedMillis))
+    LocationValue(ttff + " / " + formatDuration(now - firstFixElapsedMillis))
 }
 
 /**

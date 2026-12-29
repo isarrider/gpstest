@@ -262,8 +262,8 @@ OSNMA messages page by page instead of waiting for complete 30 s subframes:
   the other satellites agree on the DSM ID. Inferred bytes are never saved between sessions and are
   dropped if verification fails. Verification starts as soon as all bytes through the ECDSA
   signature have arrived, without waiting for the trailing padding bytes (any padding already
-  received at verification time is still checked). Incomplete DSM buffers expire after 1 hour for DSM-KROOT and 13 hours
-  for DSM-PKR.
+  received at verification time is still checked). Incomplete in-memory DSM buffers expire after
+  1 hour for DSM-KROOT and 13 hours for DSM-PKR within a session.
 - **TESLA keys from several satellites, with 16-bit key search.** All satellites transmit the same
   TESLA key in a subframe, so it's put together from the pages of any of them. When a subframe ends
   with a single key page missing across all satellites and that page carries at most 16 bits of the
@@ -449,7 +449,7 @@ The IDs are used while no more than 1 in 10 of the matching ones is wrong.
 
 ### Known Android issues screen
 
-**Known Android issues** (in the navigation drawer, Help → Known Android issues; in this fork also its own entry between GNSS capabilities and Check for updates) shows which of
+**Known Android issues** (in this fork in the side menu, between GNSS capabilities and Check for updates; in upstream GPSTest in the Help list) shows which of
 these bugs the phone has. The checks run on the Galileo pages GPSTest receives anyway, so the
 result is for this phone and this Android build, not from a list of devices:
 

@@ -25,6 +25,7 @@ import com.android.gpstest.library.orbit.PositionCheckState
 import com.android.gpstest.library.osnma.IssueResult
 import com.android.gpstest.library.osnma.IssueState
 import com.android.gpstest.library.osnma.KnownIssue
+import com.android.gpstest.library.osnma.OrbitRepairState
 import com.android.gpstest.library.osnma.OsnmaOptimizationStats
 import com.android.gpstest.library.osnma.RepairComparisonState
 import org.junit.Assert.assertEquals
@@ -47,7 +48,9 @@ class SignalCheckCsvLogTest {
         orbits = OrbitCheckState(mapOf(OrbitSystem.GALILEO to 6), 4, 0.081),
         repairs = OsnmaOptimizationStats(rsWordsRecovered = 12, dsmHeadersInferred = 7),
         repairedSatellites = listOf(34),
-        comparison = RepairComparisonState(listOf(7, 34), listOf(7), 95, 340),
+        comparison = RepairComparisonState(
+            listOf(7, 34), listOf(7), 95, 340, OrbitRepairState(12, 7, 50, 1, 5, 1)
+        ),
         verifiedUtcMillis = 1_000_000L,
         phoneClockOffsetMillis = 230L,
         issues = mapOf(KnownIssue.FILLER_WORDS to IssueResult(issue, 40, 5))
@@ -65,6 +68,7 @@ class SignalCheckCsvLogTest {
         assertEquals("ORBIT_CHECK,99,6,0,0,4,0.08,", records.of("ORBIT_CHECK"))
         assertEquals("OSNMA_REPAIRS,99,12,7,0,0,0,E34", records.of("OSNMA_REPAIRS"))
         assertEquals("REPAIR_COMPARISON,99,E07;E34,E07,95,340", records.of("REPAIR_COMPARISON"))
+        assertEquals("ORBIT_REPAIR,99,12,7,50,1,5,1", records.of("ORBIT_REPAIR"))
         assertEquals("VERIFIED_TIME,99,1000000,230", records.of("VERIFIED_TIME"))
         assertEquals("KNOWN_ISSUE,99,FILLER_WORDS,NOT_CHECKED,40,5", records.of("KNOWN_ISSUE"))
         // As many fields as the description in the head of the file says

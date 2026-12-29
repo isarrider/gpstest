@@ -292,7 +292,7 @@ Extensions in `<extensions>`:
     * `pressure` - air pressure from the barometer, averaged since the previous point (hPa); only on devices with a barometer
     * `constellations` - per constellation `<gpstest:c sys="GALILEO" used="7" view="9"/>`, satellites used in the fix / in view
     * `cn0` - `avg` and `max` C/N0 (dB-Hz) of the signals used in the fix
-    * `bands` - bands used in the fix, e.g. `<gpstest:bands dual="true">E1,E5a,L1,L5</gpstest:bands>`
+    * `bands` - bands used in the fix, e.g. `<gpstest:bands dual="true">E1,E5a,L1,L5</gpstest:bands>`. `dual` is true if at least one satellite is used on two frequencies (L1, L1C and E1 are the same one)
     * `sbas` - whether SBAS corrections were used, with system and PRNs, e.g. `<gpstest:sbas used="true" system="EGNOS" prn="123,136"/>`
     * `osnma` - Galileo [OSNMA](https://www.gsc-europa.eu/galileo/services/galileo-open-service-navigation-message-authentication-osnma) at the time of the fix, when OSNMA is turned on, e.g. `<gpstest:osnma phase="AUTHENTICATING" auth="6" failed="0" galileo="7" time="network"/>`:
         * `phase` - OSNMA state (`NO_OSNMA`, `WAITING_FOR_PUBLIC_KEY`, `WAITING_FOR_KROOT`, `WAITING_FOR_TAGS`, `AUTHENTICATING`, `DONT_USE`, `ALERT`, ...)

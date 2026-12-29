@@ -117,6 +117,12 @@ data class SignalSummary(
     val multiBandSatellites: Int,
 )
 
+/**
+ * The band of a signal label. Android 17 names L1C separately from L1 (#690), but both are on
+ * 1575.42 MHz: they are two signals and get a column each, but don't make a satellite dual-band.
+ */
+private fun bandOf(label: String): String = if (label == "L1C") "L1" else label
+
 fun signalSummary(
     groups: List<ConstellationGroup>,
     labeler: SignalLabeler = ::defaultSignalLabel
@@ -128,7 +134,7 @@ fun signalSummary(
         signals = signals.size,
         signalsUsed = signals.count { it.usedInFix },
         multiBandSatellites = satellites.count { satellite ->
-            satellite.signals.filter { it.hasCn0 }.map(labeler).distinct().size >= 2
+            satellite.signals.filter { it.hasCn0 }.map { bandOf(labeler(it)) }.distinct().size >= 2
         },
     )
 }
