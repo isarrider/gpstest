@@ -51,6 +51,7 @@ import com.android.gpstest.ui.status.GalileoServicesCard
 import com.android.gpstest.ui.status.OsnmaCard
 import com.android.gpstest.ui.status.PositionCheckCard
 import com.android.gpstest.ui.status.ReceptionCard
+import com.android.gpstest.ui.status.RepairsCard
 import com.android.gpstest.ui.status.SbasCard
 import com.android.gpstest.ui.status.TimeAndOrbitsCard
 import com.android.gpstest.ui.status.osnmaShown
@@ -112,7 +113,8 @@ internal fun SignalCheckContent(
                 GalileoServicesCard(services, osnma.enabled, location ?: Location("default"))
             }
             section(R.string.signal_check_section_reception)
-            item(key = "reception") { ReceptionCard(services, osnma.status) }
+            item(key = "reception") { ReceptionCard(services) }
+            item(key = "repairs") { RepairsCard(osnma.status) }
         }
     }
 }

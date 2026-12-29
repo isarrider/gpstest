@@ -24,7 +24,7 @@ import kotlin.math.abs
 /** A line of the short Signal check card on the Status screen */
 data class SignalCheckLine(val topic: Topic, val level: Level) {
 
-    enum class Topic { OSNMA, POSITION, TIME, ORBITS, SBAS, WARNINGS, PAGES }
+    enum class Topic { OSNMA, POSITION, TIME, ORBITS, SBAS, WARNINGS, PAGES, REPAIRS }
 
     enum class Level {
         /** Needs the user's attention now; shown first */
@@ -55,6 +55,7 @@ object SignalCheckSummary {
      * @param osnma state of OSNMA, or null if it's turned off or the phone doesn't deliver
      * Galileo pages
      * @param failedSatellites satellites whose data recently failed the OSNMA check
+     * @param repairs how often OSNMA made up for missing pages
      * @param sbasInView whether the phone receives an SBAS satellite
      * @param sbasUsed whether it's used in the fix
      */
@@ -65,6 +66,7 @@ object SignalCheckSummary {
         services: GalileoServicesState,
         position: PositionCheckState,
         orbits: OrbitCheckState,
+        repairs: Int,
         sbasInView: Boolean,
         sbasUsed: Boolean
     ): List<SignalCheckLine> {
@@ -125,6 +127,10 @@ object SignalCheckSummary {
                     }
                 )
             }
+            add(
+                SignalCheckLine.Topic.REPAIRS,
+                if (repairs > 0) SignalCheckLine.Level.GOOD else SignalCheckLine.Level.NEUTRAL
+            )
         }
         return lines.sortedBy { it.level != SignalCheckLine.Level.PROBLEM }
     }

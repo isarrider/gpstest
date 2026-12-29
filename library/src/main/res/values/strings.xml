@@ -1214,11 +1214,17 @@
 
     <!-- Repaired reception in the OSNMA card -->
     <string name="osnma_repairs_section">Repaired reception</string>
-    <string name="osnma_repairs_label_words">Data words</string>
+    <string name="osnma_repairs_chip">%1$d repaired</string>
+    <string name="osnma_repairs_chip_none">Nothing yet</string>
+    <string name="osnma_repairs_since_start">Repaired since the start</string>
+    <string name="osnma_repairs_verified_none">No satellite right now</string>
+    <string name="osnma_repairs_label_words">Orbit data words</string>
     <string name="osnma_repairs_label_blocks">Root key parts</string>
     <string name="osnma_repairs_label_keys">TESLA keys</string>
-    <string name="osnma_repairs_label_verified">Thanks to this</string>
-    <string name="osnma_repairs_explanation">Missing pages made up for: orbit data words calculated from the error correction data, root key parts whose number was missing, and keys completed by trying all possible values. All of it is still verified as usual.</string>
+    <string name="osnma_repairs_label_padding">Root keys without their last part</string>
+    <string name="osnma_repairs_label_verified">Verified only thanks to this</string>
+    <string name="osnma_repairs_credit">These repairs were written by Harvester57 for GPSTest (pull requests 906 and 907) and are already included in this fork.</string>
+    <string name="osnma_repairs_explanation">When Galileo pages are missing, the app makes up for some of them: it calculates lost orbit data words from the error correction data (Reed-Solomon), uses root key parts whose number was lost, and completes keys by trying all possible values. All of it is still verified as usual.</string>
 
     <!-- Known Android issues: messages of GPS, BeiDou and GLONASS -->
     <string name="known_issues_section_other">GPS, BeiDou and GLONASS messages</string>
@@ -1252,6 +1258,8 @@
     <string name="signal_check_line_position">Position</string>
     <string name="signal_check_line_sbas">Correction (%1$s)</string>
     <string name="signal_check_line_warnings">Emergency warnings</string>
+    <string name="signal_check_line_repairs">Missing pages repaired</string>
+    <string name="signal_check_repairs_verified">+%1$d verified by it</string>
     <string name="signal_check_line_pages">Galileo pages received</string>
     <string name="signal_check_satellites">%1$d verified</string>
     <string name="signal_check_osnma_failed">%1$d failed</string>

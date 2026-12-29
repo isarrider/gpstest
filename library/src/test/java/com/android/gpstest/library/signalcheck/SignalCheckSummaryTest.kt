@@ -38,11 +38,13 @@ class SignalCheckSummaryTest {
         position: PositionCheckState.Result = PositionCheckState.Result.MATCHES,
         jumps: List<OrbitJump> = emptyList(),
         sbasInView: Boolean = true,
-        sbasUsed: Boolean = false
+        sbasUsed: Boolean = false,
+        repairs: Int = 0
     ) = SignalCheckSummary.lines(
         osnma, failed, clock,
         GalileoServicesState(reception = listOf(SatelliteReception(7, percent, 100))),
-        PositionCheckState(position), OrbitCheckState(jumps = jumps), sbasInView, sbasUsed
+        PositionCheckState(position), OrbitCheckState(jumps = jumps), repairs,
+        sbasInView, sbasUsed
     )
 
     @Test
@@ -53,10 +55,17 @@ class SignalCheckSummaryTest {
                 SignalCheckLine(Topic.POSITION, Level.GOOD),
                 SignalCheckLine(Topic.SBAS, Level.NEUTRAL),
                 SignalCheckLine(Topic.WARNINGS, Level.NEUTRAL),
-                SignalCheckLine(Topic.PAGES, Level.ATTENTION)
+                SignalCheckLine(Topic.PAGES, Level.ATTENTION),
+                // Also without any repair, so one sees that the app looks after it
+                SignalCheckLine(Topic.REPAIRS, Level.NEUTRAL)
             ),
             lines()
         )
+    }
+
+    @Test
+    fun repairsAreShown() {
+        assertEquals(SignalCheckLine(Topic.REPAIRS, Level.GOOD), lines(repairs = 2).last())
     }
 
     @Test
