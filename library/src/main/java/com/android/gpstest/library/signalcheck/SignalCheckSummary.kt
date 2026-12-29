@@ -1,0 +1,137 @@
+/*
+ * Copyright (C) 2026 The GPSTest contributors
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.android.gpstest.library.signalcheck
+
+import com.android.gpstest.library.galservices.GalileoServicesState
+import com.android.gpstest.library.orbit.OrbitCheckState
+import com.android.gpstest.library.orbit.PositionCheckState
+import com.android.gpstest.library.osnma.OsnmaMainState
+import kotlin.math.abs
+
+/** A line of the short Signal check card on the Status screen */
+data class SignalCheckLine(val topic: Topic, val level: Level) {
+
+    enum class Topic { OSNMA, POSITION, TIME, ORBITS, SBAS, WARNINGS, PAGES, REPAIRS }
+
+    enum class Level {
+        /** Needs the user's attention now; shown first */
+        PROBLEM,
+
+        /** Worth a look, but nothing is wrong with the signals */
+        ATTENTION,
+        GOOD,
+
+        /** Nothing to judge (yet) */
+        NEUTRAL
+    }
+}
+
+/** Decides which lines the short card shows, and in which order */
+object SignalCheckSummary {
+
+    /** The delay of a page (some tenths of a second) is part of the difference */
+    const val PHONE_CLOCK_OK_MILLIS = 2_000L
+
+    /** At least this share of the pages: messages of several pages usually arrive complete */
+    const val GOOD_RECEPTION_PERCENT = 80
+
+    /**
+     * Only what applies: no SBAS line without an SBAS satellite, and time and orbits only if
+     * there's something to say about them. Problems come first, the rest keeps its place.
+     *
+     * @param osnma state of OSNMA, or null if it's turned off or the phone doesn't deliver
+     * Galileo pages
+     * @param failedSatellites satellites whose data recently failed the OSNMA check
+     * @param repairs how often OSNMA made up for missing pages
+     * @param sbasInView whether the phone receives an SBAS satellite
+     * @param sbasUsed whether it's used in the fix
+     */
+    fun lines(
+        osnma: OsnmaMainState?,
+        failedSatellites: Int,
+        phoneClockOffsetMillis: Long?,
+        services: GalileoServicesState,
+        position: PositionCheckState,
+        orbits: OrbitCheckState,
+        repairs: Int,
+        sbasInView: Boolean,
+        sbasUsed: Boolean
+    ): List<SignalCheckLine> {
+        val lines = ArrayList<SignalCheckLine>()
+        fun add(topic: SignalCheckLine.Topic, level: SignalCheckLine.Level) {
+            lines += SignalCheckLine(topic, level)
+        }
+        if (osnma != null) {
+            add(
+                SignalCheckLine.Topic.OSNMA,
+                when {
+                    failedSatellites > 0 || osnma == OsnmaMainState.ALERT ||
+                        osnma == OsnmaMainState.DONT_USE -> SignalCheckLine.Level.PROBLEM
+                    osnma == OsnmaMainState.TIME_NOT_VERIFIED -> SignalCheckLine.Level.ATTENTION
+                    osnma == OsnmaMainState.AUTHENTICATED -> SignalCheckLine.Level.GOOD
+                    else -> SignalCheckLine.Level.NEUTRAL
+                }
+            )
+            add(
+                SignalCheckLine.Topic.POSITION,
+                when (position.result) {
+                    PositionCheckState.Result.DIFFERS -> SignalCheckLine.Level.PROBLEM
+                    PositionCheckState.Result.MATCHES -> SignalCheckLine.Level.GOOD
+                    else -> SignalCheckLine.Level.NEUTRAL
+                }
+            )
+            if (phoneClockOffsetMillis != null &&
+                abs(phoneClockOffsetMillis) > PHONE_CLOCK_OK_MILLIS
+            ) {
+                add(SignalCheckLine.Topic.TIME, SignalCheckLine.Level.ATTENTION)
+            }
+        }
+        if (orbits.jumps.isNotEmpty()) {
+            add(SignalCheckLine.Topic.ORBITS, SignalCheckLine.Level.PROBLEM)
+        }
+        if (sbasInView) {
+            add(
+                SignalCheckLine.Topic.SBAS,
+                if (sbasUsed) SignalCheckLine.Level.GOOD else SignalCheckLine.Level.NEUTRAL
+            )
+        }
+        if (osnma != null) {
+            add(
+                SignalCheckLine.Topic.WARNINGS,
+                if (services.activeWarnings.isNotEmpty()) {
+                    SignalCheckLine.Level.PROBLEM
+                } else {
+                    SignalCheckLine.Level.NEUTRAL
+                }
+            )
+            services.receptionPercent?.let {
+                add(
+                    SignalCheckLine.Topic.PAGES,
+                    if (it >= GOOD_RECEPTION_PERCENT) {
+                        SignalCheckLine.Level.GOOD
+                    } else {
+                        SignalCheckLine.Level.ATTENTION
+                    }
+                )
+            }
+            add(
+                SignalCheckLine.Topic.REPAIRS,
+                if (repairs > 0) SignalCheckLine.Level.GOOD else SignalCheckLine.Level.NEUTRAL
+            )
+        }
+        return lines.sortedBy { it.level != SignalCheckLine.Level.PROBLEM }
+    }
+}

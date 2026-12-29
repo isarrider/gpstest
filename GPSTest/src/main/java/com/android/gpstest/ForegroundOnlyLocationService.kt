@@ -55,11 +55,13 @@ import com.android.gpstest.io.CsvFileLogger
 import com.android.gpstest.io.GpxFixContextCollector
 import com.android.gpstest.io.GpxTrackRecorder
 import com.android.gpstest.io.JsonFileLogger
+import com.android.gpstest.library.galservices.Camf
 import com.android.gpstest.library.util.CarrierFreqUtils
 import com.android.gpstest.library.capabilities.SeenCapabilitiesTracker
 import com.android.gpstest.library.data.LocationRepository
 import com.android.gpstest.library.data.EgnosRepository
 import com.android.gpstest.library.data.OsnmaRepository
+import com.android.gpstest.library.data.SignalCheckRepository
 import com.android.gpstest.library.model.SatelliteGroup
 import com.android.gpstest.library.model.SatelliteMetadata
 import com.android.gpstest.library.osnma.OsnmaCsvLog
@@ -86,6 +88,9 @@ import com.android.gpstest.library.util.PreferenceUtil.writeNmeaTimestampToLogca
 import com.android.gpstest.library.util.PreferenceUtil.writeNmeaToAndroidMonitor
 import com.android.gpstest.library.util.PreferenceUtil.writeNmeaToFile
 import com.android.gpstest.library.util.PreferenceUtil.writeOrientationToFile
+import com.android.gpstest.library.signalcheck.SignalAlertMonitor
+import com.android.gpstest.library.signalcheck.SignalCheckCsvLog
+import com.android.gpstest.library.signalcheck.SignalCheckData
 import com.android.gpstest.library.util.PreferenceUtil.writeOsnmaToFile
 import com.android.gpstest.library.util.PreferenceUtil.writeStatusToFile
 import com.android.gpstest.library.util.PreferenceUtils
@@ -108,6 +113,7 @@ import kotlinx.coroutines.launch
 import java.io.File
 import java.util.Date
 import javax.inject.Inject
+import java.util.Locale
 
 /**
  * Service tracks location, logs to files, and shows a notification to the user.
@@ -182,6 +188,10 @@ class ForegroundOnlyLocationService : LifecycleService() {
     @Inject
     lateinit var egnosRepository: EgnosRepository
 
+    // Checks of the orbit data and the position (fork only), injected via Hilt
+    @Inject
+    lateinit var signalCheckRepository: SignalCheckRepository
+
     // What the phone delivers, for the GNSS capabilities screen, injected via Hilt. The screen
     // needs Android 14, and what was seen is kept per Android build, so nothing recorded before
     // would ever be shown: null (and never created) below
@@ -204,9 +214,13 @@ class ForegroundOnlyLocationService : LifecycleService() {
     private var gnssFlow: Job? = null
     private var sensorFlow: Job? = null
     private var osnmaFlow: Job? = null
+    private var warningsFlow: Job? = null
+    private var positionCheckFlow: Job? = null
 
     private val osnmaCsvLog = OsnmaCsvLog()
+    private val signalCheckCsvLog = SignalCheckCsvLog()
     private val osnmaFailureMonitor = OsnmaFailureMonitor()
+    private val signalAlertMonitor = SignalAlertMonitor()
 
     lateinit var csvFileLogger: CsvFileLogger
     lateinit var jsonFileLogger: JsonFileLogger
@@ -495,6 +509,7 @@ class ForegroundOnlyLocationService : LifecycleService() {
         observeMeasurementsFlow()
         observeSensorFlow()
         observeOsnmaFlow()
+        observeSignalAlerts()
         egnosRepository.start()
         // Whatever GnssCapabilities.hasAntennaInfo() says, like the measurements and navigation
         // messages: some phones don't declare what they deliver, and Android can report the
@@ -513,6 +528,8 @@ class ForegroundOnlyLocationService : LifecycleService() {
         antennaFlow?.cancel()
         sensorFlow?.cancel()
         osnmaFlow?.cancel()
+        warningsFlow?.cancel()
+        positionCheckFlow?.cancel()
         egnosRepository.stop()
     }
 
@@ -528,6 +545,7 @@ class ForegroundOnlyLocationService : LifecycleService() {
             .onEach {
                 //Log.d(TAG, "Service location: ${it.toNotificationTitle()}")
                 currentLocation = it
+                signalCheckRepository.onLocation(it)
 
                 gpxTrackRecorder.onLocation(it, gpxFixContext.snapshot())
 
@@ -563,6 +581,7 @@ class ForegroundOnlyLocationService : LifecycleService() {
                 // when it's created while the service is running in the background
                 currentSatellites = it.toSatelliteGroup()
                 gpxFixContext.onSatellites(it)
+                signalCheckRepository.onSatellites(it)
                 // The signals tracked and used in the fix, for the GNSS capabilities screen
                 seenCapabilities?.onSatellites(it)
 
@@ -625,6 +644,7 @@ class ForegroundOnlyLocationService : LifecycleService() {
                 // Hand Galileo I/NAV pages to OSNMA right away: it uses the arrival time to work
                 // out the Galileo System Time of each page
                 osnmaRepository.onNavigationMessage(it)
+                signalCheckRepository.onNavigationMessage(it)
                 // Fork only: counts SBAS messages from the phone for the EGNOS card
                 egnosRepository.onNavigationMessage(it)
                 seenCapabilities?.onNavigationMessage(it.type)
@@ -654,6 +674,7 @@ class ForegroundOnlyLocationService : LifecycleService() {
                 //Log.d(TAG, "Service measurement: $it")
                 // The receiver clock helps OSNMA time the Galileo pages
                 osnmaRepository.onMeasurements(it)
+                signalCheckRepository.onMeasurements(it)
                 // Carrier phase, AGC etc., for the GNSS capabilities screen
                 seenCapabilities?.onMeasurements(it)
                 GlobalScope.launch(Dispatchers.IO) {
@@ -684,13 +705,29 @@ class ForegroundOnlyLocationService : LifecycleService() {
                 gpxFixContext.onOsnma(state)
                 val status = if (state.enabled) state.status else null
                 val failed = osnmaFailureMonitor.check(status, SystemClock.elapsedRealtime())
-                if (failed.isNotEmpty()) notifyOsnmaFailure(failed)
+                if (failed.isNotEmpty() && signalNotificationsEnabled()) notifyOsnmaFailure(failed)
                 if (status == null) {
                     osnmaCsvLog.reset()
+                    signalCheckCsvLog.reset()
                 } else if (writeOsnmaToFile(app, prefs)) {
                     val now = System.currentTimeMillis()
                     val records = osnmaCsvLog.records(status, now) +
-                        listOfNotNull(osnmaCsvLog.krootRecord(state.lastVerifiedKroot, now))
+                        listOfNotNull(osnmaCsvLog.krootRecord(state.lastVerifiedKroot, now)) +
+                        signalCheckCsvLog.records(
+                            SignalCheckData(
+                                services = osnmaRepository.galileoServices.value,
+                                position = signalCheckRepository.position.value,
+                                orbits = signalCheckRepository.orbits.value,
+                                repairs = status.repairs,
+                                repairedSatellites = status.authenticatedSatellites
+                                    .filter { it.cedRepaired }.map { it.svn },
+                                verifiedUtcMillis = state.verifiedUtcMillis,
+                                phoneClockOffsetMillis = state.phoneClockOffsetMillis,
+                                issues = state.knownIssueResults
+                            ),
+                            SystemClock.elapsedRealtime(),
+                            now
+                        )
                     if (records.isNotEmpty()) {
                         GlobalScope.launch(Dispatchers.IO) {
                             initLogging()
@@ -700,6 +737,101 @@ class ForegroundOnlyLocationService : LifecycleService() {
                 }
             }
             .launchIn(lifecycleScope)
+    }
+
+    /**
+     * Notifications for an emergency warning and for a position that differs from the one of the
+     * authenticated satellites, also while the app is in the background (with "Run in background").
+     * [SignalAlertMonitor] decides when.
+     */
+    private fun observeSignalAlerts() {
+        if (warningsFlow?.isActive != true) {
+            warningsFlow = osnmaRepository.galileoServices
+                .onEach { state ->
+                    if (!signalNotificationsEnabled()) return@onEach
+                    signalAlertMonitor.onWarnings(state.activeWarnings, ::distanceKm)
+                        .forEach { notifyEmergency(it.camf) }
+                }
+                .launchIn(lifecycleScope)
+        }
+        if (positionCheckFlow?.isActive != true) {
+            positionCheckFlow = signalCheckRepository.position
+                .onEach { state ->
+                    val alert = signalAlertMonitor.onPosition(state, SystemClock.elapsedRealtime())
+                    if (alert != null && signalNotificationsEnabled()) {
+                        val meters = alert.distanceMeters
+                        notifySignalAlert(
+                            POSITION_NOTIFICATION_ID,
+                            getString(R.string.signal_notification_position_title),
+                            getString(
+                                R.string.signal_notification_position_text,
+                                if (meters < 10_000) {
+                                    getString(R.string.signal_notification_meters, meters)
+                                } else {
+                                    getString(R.string.signal_notification_kilometers, meters / 1000)
+                                }
+                            )
+                        )
+                    }
+                }
+                .launchIn(lifecycleScope)
+        }
+    }
+
+    private fun signalNotificationsEnabled(): Boolean =
+        prefs.getBoolean(getString(R.string.pref_key_signal_notifications), true)
+
+    /** From the user to the center of the area of [camf], or null without a position */
+    private fun distanceKm(camf: Camf): Double? = currentLocation?.let {
+        val result = FloatArray(1)
+        Location.distanceBetween(
+            it.latitude, it.longitude, camf.latitude, camf.longitude, result
+        )
+        result[0] / 1000.0
+    }
+
+    private fun notifyEmergency(camf: Camf) {
+        val hazard = resources.getStringArray(R.array.ewss_hazards).getOrNull(camf.hazardCode - 1)
+            ?: getString(R.string.galserv_hazard_unknown, camf.hazardCode)
+        val country = camf.countryIso?.let { Locale("", it).displayCountry }
+            ?: getString(R.string.galserv_country_code, camf.countryCode)
+        // One per authority and hazard: an update replaces the notification of the warning
+        val id = EMERGENCY_NOTIFICATION_ID_BASE +
+            (camf.countryCode shl 12) + (camf.providerCode shl 7) + camf.hazardCode
+        notifySignalAlert(
+            id,
+            getString(R.string.signal_notification_emergency_title, hazard),
+            getString(R.string.signal_notification_emergency_text, country)
+        )
+    }
+
+    private fun notifySignalAlert(id: Int, title: String, text: String) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val channel = NotificationChannel(
+                SIGNAL_NOTIFICATION_CHANNEL,
+                getString(R.string.signal_notification_channel_name),
+                NotificationManager.IMPORTANCE_HIGH
+            ).apply { description = getString(R.string.signal_notification_channel_description) }
+            notificationManager.createNotificationChannel(channel)
+        }
+        val notification =
+            NotificationCompat.Builder(applicationContext, SIGNAL_NOTIFICATION_CHANNEL)
+                .setContentTitle(title)
+                .setContentText(text)
+                .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+                .setSmallIcon(R.drawable.ic_sat_notification)
+                .setColor(ContextCompat.getColor(this, R.color.colorPrimary))
+                .setPriority(NotificationCompat.PRIORITY_HIGH) // For < API 26
+                .setCategory(NotificationCompat.CATEGORY_ALARM)
+                .setAutoCancel(true)
+                .setContentIntent(openActivityPendingIntent)
+                .build()
+        try {
+            notificationManager.notify(id, notification)
+        } catch (e: SecurityException) {
+            // Notification permission not granted (Android 13 and later)
+            Log.w(TAG, "Can't post signal notification: $e")
+        }
     }
 
     private fun notifyOsnmaFailure(svns: List<Int>) {
@@ -1001,6 +1133,13 @@ class ForegroundOnlyLocationService : LifecycleService() {
         private const val OSNMA_NOTIFICATION_ID = 12345679
 
         private const val OSNMA_NOTIFICATION_CHANNEL = "gpstest_osnma_warnings"
+
+        private const val POSITION_NOTIFICATION_ID = 12345680
+
+        /** Country, authority and hazard of the warning (21 bits) are added */
+        private const val EMERGENCY_NOTIFICATION_ID_BASE = 20_000_000
+
+        private const val SIGNAL_NOTIFICATION_CHANNEL = "gpstest_signal_alerts"
 
         private const val UNBIND_DELAY_MILLIS = 3_000L
 

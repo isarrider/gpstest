@@ -553,6 +553,9 @@ class MainActivity : AppCompatActivity(), NavigationDrawerCallbacks,
         navDrawerFragment?.setUpdateBuild(ForkUpdateChecker.availableBuild(this, prefs)?.number ?: 0)
     }
 
+    /** Opens the Signal check screen, keeping GNSS running while it's open */
+    fun openSignalCheck() = openKnownIssues(KnownIssuesActivity.SCREEN_SIGNAL_CHECK)
+
     /** Opens the Known issues screen, keeping GNSS running while it's open (see onPause) */
     private fun openKnownIssues(screen: String? = null) {
         knownIssuesOpen = true
@@ -651,6 +654,7 @@ class MainActivity : AppCompatActivity(), NavigationDrawerCallbacks,
             // Fork only: shown by the same activity, so GNSS keeps running there too
             NavigationDrawerFragment.NAVDRAWER_ITEM_CAPABILITIES ->
                 openKnownIssues(KnownIssuesActivity.SCREEN_CAPABILITIES)
+            NavigationDrawerFragment.NAVDRAWER_ITEM_SIGNAL_CHECK -> openSignalCheck()
             // Fork only: the "New build available" dialog for a build found earlier (the green
             // dot), or else a check right away with the dialog or a short message as result
             NavigationDrawerFragment.NAVDRAWER_ITEM_CHECK_UPDATES ->

@@ -26,7 +26,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -55,6 +54,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -110,18 +110,7 @@ private val amberText: Color
  */
 @Composable
 fun OsnmaCard(state: OsnmaUiState) {
-    // Only show the card on devices that provide (or have provided) Galileo I/NAV messages, or
-    // that say they provide navigation messages (Android 12 and up)
-    val context = LocalContext.current
-    val navMessagesSupported = remember {
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
-                SatelliteUtils.isNavMessagesSupported(
-                    context.getSystemService(LocationManager::class.java)
-                )
-    }
-    val known = navMessagesSupported || state.inavSeenBefore || state.inavPagesReceived > 0 ||
-            state.status != null || state.keysRevoked
-    if (!state.enabled || !known) return
+    if (!osnmaShown(state)) return
     var expanded by remember { mutableStateOf(osnmaCardExpanded) }
     val status = state.status
 
@@ -176,14 +165,61 @@ fun OsnmaCard(state: OsnmaUiState) {
                     )
                 }
                 Details(status, cardState.main, state.estimate)
-                Expanded(state)
+                TechnicalDetails(state)
             }
         }
     }
 }
 
+/**
+ * Whether there's anything to show: OSNMA is on, and the phone provides (or has provided) Galileo
+ * I/NAV messages, or says it provides navigation messages (Android 12 and up)
+ */
+@Composable
+internal fun osnmaShown(state: OsnmaUiState): Boolean {
+    val context = LocalContext.current
+    val navMessagesSupported = remember {
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+                SatelliteUtils.isNavMessagesSupported(
+                    context.getSystemService(LocationManager::class.java)
+                )
+    }
+    val known = navMessagesSupported || state.inavSeenBefore || state.inavPagesReceived > 0 ||
+            state.status != null || state.keysRevoked
+    return state.enabled && known
+}
+
 /** Remembers whether the card is expanded while the app runs (e.g. when switching screens) */
-private var osnmaCardExpanded = false
+private var osnmaCardExpanded = true
+
+/** The same for the technical details in it */
+private var osnmaTechnicalExpanded = false
+
+/** The diagnostic part of the card, behind a line of its own: only few need it */
+@Composable
+private fun TechnicalDetails(state: OsnmaUiState) {
+    var expanded by remember { mutableStateOf(osnmaTechnicalExpanded) }
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(role = Role.Button) {
+                expanded = !expanded
+                osnmaTechnicalExpanded = expanded
+            }
+            // The minimum height of a touch target
+            .defaultMinSize(minHeight = 48.dp)
+    ) {
+        Text(
+            text = stringResource(R.string.signal_check_technical) +
+                if (expanded) "  ▴" else "  ▾",
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colors.onSurface.copy(alpha = 0.7f)
+        )
+    }
+    if (expanded) Expanded(state)
+}
 
 /**
  * The header row: title, main state chip, the number of authenticated (green seal) and failing

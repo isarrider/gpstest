@@ -20,11 +20,16 @@ import android.content.SharedPreferences
 import android.location.GnssMeasurementsEvent
 import android.location.GnssNavigationMessage
 import android.os.Build
+import android.os.PowerManager
 import android.os.SystemClock
 import android.util.Log
 import com.android.gpstest.library.R
+import com.android.gpstest.library.galservices.GalileoServicesState
+import com.android.gpstest.library.galservices.GalileoServicesTracker
 import com.android.gpstest.library.osnma.BuiltInKroot
+import com.android.gpstest.library.orbit.NavMessageChecks
 import com.android.gpstest.library.osnma.GalileoKeys
+import com.android.gpstest.library.osnma.Gst
 import com.android.gpstest.library.osnma.InavLayout
 import com.android.gpstest.library.osnma.InavLayoutDetector
 import com.android.gpstest.library.osnma.InavPage
@@ -76,6 +81,13 @@ data class OsnmaUiState(
      * Guidelines sections 2.1 and 5.3.1); see TimeSync.
      */
     val clockOffsetSeconds: Long? = null,
+    /** UTC of the last page, if OSNMA authenticated the difference between Galileo time and UTC */
+    val verifiedUtcMillis: Long? = null,
+    /**
+     * How far the phone's clock is ahead of [verifiedUtcMillis], incl. the time a page needs from
+     * its end until the app gets it (some tenths of a second)
+     */
+    val phoneClockOffsetMillis: Long? = null,
     /** Where the reference time for [clockOffsetSeconds] comes from */
     val timeSource: TimeSource = TimeSource.DEVICE_CLOCK,
     /** Galileo pages were being received but stopped arriving while tracking continued */
@@ -213,11 +225,22 @@ class OsnmaRepository @Inject constructor(
     )
     val state: StateFlow<OsnmaUiState> = _state
 
+    private val _galileoServices = MutableStateFlow(GalileoServicesState())
+
+    /**
+     * Rescue replies and emergency warnings, and how many pages arrive. Here because they're in
+     * the same pages as OSNMA and need the same page times.
+     */
+    val galileoServices: StateFlow<GalileoServicesState> = _galileoServices
+
     // Only accessed from the executor thread
     private var engine: OsnmaEngine? = null
     private val timeTracker = InavTimeTracker()
     private val assembler = InavPageAssembler()
     private val layout = InavLayoutDetector()
+    private val powerManager = context.getSystemService(PowerManager::class.java)
+    private val servicesTracker = GalileoServicesTracker()
+    private val otherChecks = NavMessageChecks()
     private var lastArrivalMillis = 0L
     private var lastPublishMillis = 0L
     private var inavPages = 0L
@@ -228,6 +251,10 @@ class OsnmaRepository @Inject constructor(
     private var clockOffsetSeconds: Long? = null
     private var timeSource = TimeSource.DEVICE_CLOCK
 
+    // Phone clock minus GST at the end of the last pages with their own time stamp, in ms. The
+    // smallest one had the shortest way to the app
+    private val phoneClockOffsets = ArrayDeque<Long>()
+
     /**
      * Independent time source to check the Galileo time against, set by the app when one is
      * available (e.g. TrustedTime in the google build flavor). Network time and then the device
@@ -235,6 +262,21 @@ class OsnmaRepository @Inject constructor(
      */
     @Volatile
     var trustedTimeSource: TrustedTimeSource? = null
+
+    /** Orbit and clock data of the satellites authenticated now (see OsnmaEngine) */
+    @Volatile
+    var authenticatedCed: Map<Int, ByteArray> = emptyMap()
+        private set
+
+    /** Gets every valid Galileo page with its certain time, on the OSNMA thread */
+    fun interface PageListener {
+        /** Page of satellite [svid] starting at [gst] */
+        fun onPage(svid: Int, gst: Gst, page: InavPage)
+    }
+
+    @Volatile
+    var pageListener: PageListener? = null
+
     @Volatile
     private var receiverClockStatus = ReceiverClockStatus.NO_MEASUREMENTS
 
@@ -347,11 +389,14 @@ class OsnmaRepository @Inject constructor(
         prefs.getBoolean(context.getString(R.string.pref_key_osnma_enabled), true)
 
     /**
-     * Called for every navigation message received from the platform. Only Galileo E1-B I/NAV
-     * pages are used.
+     * Called for every navigation message received from the platform. OSNMA only uses Galileo
+     * E1-B I/NAV pages; the others are checked for known issues.
      */
     fun onNavigationMessage(message: GnssNavigationMessage) {
-        if (message.type != GnssNavigationMessage.TYPE_GAL_I) return
+        if (message.type != GnssNavigationMessage.TYPE_GAL_I) {
+            checkOther(message)
+            return
+        }
         val arrival = SystemClock.elapsedRealtime()
         val wallClock = System.currentTimeMillis()
         val svid = message.svid
@@ -362,6 +407,26 @@ class OsnmaRepository @Inject constructor(
         val submessageId = message.submessageId
         executor.execute {
             process(svid, data, parityPassed, arrival, wallClock, subframeNumber, submessageId)
+        }
+    }
+
+    /** Looks for the known issues in the messages of GPS, BeiDou and GLONASS */
+    private fun checkOther(message: GnssNavigationMessage) {
+        val type = when (message.type) {
+            GnssNavigationMessage.TYPE_GPS_L1CA -> NavMessageChecks.Type.GPS
+            GnssNavigationMessage.TYPE_BDS_D1 -> NavMessageChecks.Type.BEIDOU_D1
+            GnssNavigationMessage.TYPE_GLO_L1CA -> NavMessageChecks.Type.GLONASS
+            else -> return
+        }
+        val data = message.data ?: return
+        val svid = message.svid
+        val messageId = message.messageId
+        val submessageId = message.submessageId
+        val parityPassed = (message.status and GnssNavigationMessage.STATUS_PARITY_PASSED) != 0
+        executor.execute {
+            if (!isEnabled()) return@execute
+            otherChecks.add(type, svid, messageId, submessageId, parityPassed, data)
+            publish(force = false)
         }
     }
 
@@ -455,6 +520,8 @@ class OsnmaRepository @Inject constructor(
                     networkUtc != null -> TimeSource.NETWORK_TIME
                     else -> TimeSource.DEVICE_CLOCK
                 }
+                phoneClockOffsets.addLast(pageWallClock - (gst.totalSeconds + 2) * 1000)
+                while (phoneClockOffsets.size > PHONE_CLOCK_PAGES) phoneClockOffsets.removeFirst()
                 val referenceUtc = trustedUtc ?: networkUtc ?: pageWallClock
                 clockOffsetSeconds = deviceGstSeconds(referenceUtc) - 2 - gst.totalSeconds
             }
@@ -468,6 +535,13 @@ class OsnmaRepository @Inject constructor(
                 timeCertain = timeTracker.lastTimeCertain
             )
             saveDsm(e, force = false)
+            // The page time must be certain: the parts of a message are in consecutive pages
+            if (timeTracker.lastTimeCertain) {
+                servicesTracker.onPage(
+                    svid, gst, page, pageArrival, screenOff = !powerManager.isInteractive
+                )
+                pageListener?.onPage(svid, gst, page)
+            }
         } else {
             pagesWithoutTime++
         }
@@ -594,6 +668,8 @@ class OsnmaRepository @Inject constructor(
         engine?.let { saveDsm(it, force = true) }
         engine = null
         estimator.reset()
+        servicesTracker.onGap()
+        otherChecks.reset()
         timeTracker.reset()
         assembler.reset()
         if (layout.layout == null) layout.reset()
@@ -603,6 +679,7 @@ class OsnmaRepository @Inject constructor(
         crcZeroFailures = 0
         trustPlatformParity = false
         clockOffsetSeconds = null
+        phoneClockOffsets.clear()
         pagesWithoutTime = 0
         pagesWrongSize = 0
         pagesParityPassed = 0
@@ -615,7 +692,11 @@ class OsnmaRepository @Inject constructor(
         if (!force && now - lastPublishMillis < PUBLISH_INTERVAL_MILLIS) return
         lastPublishMillis = now
         val status = engine?.status()
+        authenticatedCed = engine?.authenticatedCed().orEmpty()
         checkKnownIssues(status)
+        val gst = status?.gst
+        val verifiedUtc = if (gst == null) null else engine?.authenticatedUtc()?.unixMillis(gst)
+        _galileoServices.value = servicesTracker.state(now)
         _state.value = OsnmaUiState(
             enabled = isEnabled(),
             status = status,
@@ -624,6 +705,14 @@ class OsnmaRepository @Inject constructor(
             keysRevoked = OsnmaKeyStore.isRevoked(context, prefs),
             clockOffsetSeconds = clockOffsetSeconds,
             timeSource = timeSource,
+            verifiedUtcMillis = verifiedUtc,
+            phoneClockOffsetMillis = if (verifiedUtc == null || gst == null) {
+                null
+            } else {
+                // Both relative to the same GST
+                phoneClockOffsets.minOrNull()
+                    ?.let { it - (verifiedUtc - gst.totalSeconds * 1000) }
+            },
             pagesStalled = pagesStalled(),
             timingUsesSubframeNumbers = timeTracker.usingSubframeNumbers,
             timingCorrections = timeTracker.corrections,
@@ -662,7 +751,8 @@ class OsnmaRepository @Inject constructor(
                 subframeNumbersNext = timeTracker.subframeNumbersNext,
                 // Only subframes that ended: one still being received isn't missing pages
                 subframesStarted = stats?.subframesEnded ?: 0,
-                subframesComplete = stats?.subframesCompletedCounted ?: 0
+                subframesComplete = stats?.subframesCompletedCounted ?: 0,
+                other = otherChecks.counts
             ),
             previous = knownIssueResults
         )
@@ -678,6 +768,7 @@ class OsnmaRepository @Inject constructor(
         private const val RESET_GAP_MILLIS = 10 * 60 * 1000L
         private const val STALL_MILLIS = 30 * 1000L
         private const val KEY_SAVE_INTERVAL_MILLIS = 60 * 1000L
+        private const val PHONE_CLOCK_PAGES = 30
         private const val NETWORK_TIME_CHECK_MILLIS = 60 * 1000L
         private const val STALL_CHECK_MILLIS = 5 * 1000L
 

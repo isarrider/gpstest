@@ -94,6 +94,12 @@
             android:title="@string/pref_osnma_enabled_title"
             android:summary="@string/pref_osnma_enabled_summary"
             android:defaultValue="true" />
+        <CheckBoxPreference
+            android:key="@string/pref_key_signal_notifications"
+            android:title="@string/pref_signal_notifications_title"
+            android:summary="@string/pref_signal_notifications_summary"
+            android:dependency="@string/pref_key_osnma_enabled"
+            android:defaultValue="true" />
         <Preference
             android:key="@string/pref_key_osnma_import"
             android:title="@string/pref_osnma_import_title"

@@ -1,0 +1,193 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Codes of the emergency warnings sent by Galileo (EWSS), after issue 1.1 of the Common Alert
+  Message Format specification (© European Union/Japan Cabinet Office, 2025), in short, own words.
+-->
+<resources>
+    <!-- Hazard types (A4), from code 1 on -->
+    <string-array name="ewss_hazards" translatable="false">
+        <item>Air strike</item>
+        <item>Attack on IT systems</item>
+        <item>Attack with nuclear weapons</item>
+        <item>Biological hazard</item>
+        <item>Chemical hazard</item>
+        <item>Explosive hazard</item>
+        <item>Meteorite impact</item>
+        <item>Missile attack</item>
+        <item>Nuclear hazard</item>
+        <item>Nuclear power station accident</item>
+        <item>Radiological hazard</item>
+        <item>Re-entry of space debris</item>
+        <item>Siren test</item>
+        <item>Acid rain</item>
+        <item>Air pollution</item>
+        <item>Contaminated drinking water</item>
+        <item>Gas leak</item>
+        <item>Marine pollution</item>
+        <item>Noise pollution</item>
+        <item>Plague of insects</item>
+        <item>River pollution</item>
+        <item>Suspended dust</item>
+        <item>UV radiation</item>
+        <item>Large fire</item>
+        <item>Fire brigade operation</item>
+        <item>Fire gases</item>
+        <item>Forest fire</item>
+        <item>Fumes</item>
+        <item>Odor nuisance</item>
+        <item>Risk of fire</item>
+        <item>Building or industrial fire</item>
+        <item>Ash fall</item>
+        <item>Avalanche risk</item>
+        <item>Sinkhole or crack in the ground</item>
+        <item>Debris flow</item>
+        <item>Earthquake</item>
+        <item>Geomagnetic or solar storm</item>
+        <item>Glacier ice avalanche</item>
+        <item>Landslide</item>
+        <item>Lava flow</item>
+        <item>Pyroclastic flow</item>
+        <item>Snowdrifts</item>
+        <item>Tidal wave</item>
+        <item>Tsunami</item>
+        <item>Volcanic mud flow</item>
+        <item>Volcanic eruption</item>
+        <item>Storm surge</item>
+        <item>Animal epidemic</item>
+        <item>Food safety alert</item>
+        <item>Health hazard</item>
+        <item>Pandemic</item>
+        <item>Pest infestation</item>
+        <item>Risk of infection</item>
+        <item>Building collapse</item>
+        <item>Emergency number outage</item>
+        <item>Gas supply outage</item>
+        <item>Outage of IT systems</item>
+        <item>Power outage</item>
+        <item>Raw sewage</item>
+        <item>Telephone outage</item>
+        <item>Black ice</item>
+        <item>Coastal flooding</item>
+        <item>Cold wave</item>
+        <item>Derecho</item>
+        <item>Drought</item>
+        <item>Dust storm</item>
+        <item>Icebergs or floating ice</item>
+        <item>Flood</item>
+        <item>Fog</item>
+        <item>Hail</item>
+        <item>Heat wave</item>
+        <item>Lightning</item>
+        <item>Pollen</item>
+        <item>Rainfall</item>
+        <item>Snow storm</item>
+        <item>Snowfall</item>
+        <item>Storm or thunderstorm</item>
+        <item>Thaw</item>
+        <item>Tornado</item>
+        <item>Tropical cyclone (hurricane)</item>
+        <item>Wind chill or frost</item>
+        <item>Tropical cyclone (typhoon)</item>
+        <item>Dam failure</item>
+        <item>Dike failure</item>
+        <item>Disposal of explosives</item>
+        <item>Factory accident</item>
+        <item>Mine hazard</item>
+        <item>Discovery of a bomb or ammunition</item>
+        <item>Demonstration</item>
+        <item>Accident with hazardous material</item>
+        <item>Life-threatening situation</item>
+        <item>Major event</item>
+        <item>Missing person or abduction</item>
+        <item>Risk of explosion</item>
+        <item>Safety warning</item>
+        <item>Unidentified flying object</item>
+        <item>Unidentified animal</item>
+        <item>Chemical attack</item>
+        <item>Guerrilla attack</item>
+        <item>Hijacking</item>
+        <item>Shooting or danger from weapons</item>
+        <item>Attack by special forces</item>
+        <item>Terrorism</item>
+        <item>Aircraft crash</item>
+        <item>Bridge collapse</item>
+        <item>Accident with dangerous goods</item>
+        <item>Accident on an inland waterway</item>
+        <item>Accident at sea</item>
+        <item>Oil spill</item>
+        <item>Road accident</item>
+        <item>Train accident</item>
+        <item>Accident in a tunnel</item>
+        <item>Test alert</item>
+    </string-array>
+    <!-- What to do (A11), international library version 1: list A, from code 0 on -->
+    <string-array name="ewss_instructions_a" translatable="false">
+        <item></item>
+        <item>Leave the danger area now.</item>
+        <item>Leave the danger area and go to the evacuation point.</item>
+        <item>Take shelter in a building now.</item>
+        <item>Go to a cellar or a room inside a lower floor.</item>
+        <item>In the mountains: go down now and find shelter.</item>
+        <item>Go indoors. If you are driving, stop at the roadside.</item>
+        <item>If there is no shelter: lie face down and protect your head.</item>
+        <item>Get ready to leave. Take only the essentials.</item>
+        <item>Have food, water, medicine, cash and batteries ready.</item>
+        <item>Stay away from windows and glass doors.</item>
+        <item>Use as little electricity as possible.</item>
+        <item>Use as little water as possible.</item>
+        <item>Boil water before you drink it or cook with it.</item>
+        <item>Keep your distance from others and wash your hands often.</item>
+        <item>Do not drink tap water.</item>
+        <item>Watch out for leaking gas. No open flames.</item>
+        <item>Stay indoors and do not use your car.</item>
+        <item>Do not touch suspicious objects. Report damage.</item>
+        <item>Do not enter rooms filled with smoke.</item>
+        <item>Stay out of cellars and underground car parks.</item>
+        <item>Do not leave animals outside.</item>
+        <item>Do not touch dead animals. Report dead wild animals.</item>
+        <item>Avoid driving.</item>
+        <item>Thunderstorm: do not touch metal objects and do not shower.</item>
+        <item>Avoid rooms right under the roof and large halls.</item>
+        <item>Avoid the outdoors. Keep away from trees and power lines.</item>
+        <item>Avoid the danger area.</item>
+        <item>Go out only if necessary.</item>
+        <item>This is a test. You do not need to do anything.</item>
+        <item>This replaces the earlier warning for this area.</item>
+        <item>The situation has improved.</item>
+    </string-array>
+    <!-- List B -->
+    <string-array name="ewss_instructions_b" translatable="false">
+        <item></item>
+        <item>Check the weather service and the local authorities.</item>
+        <item>Look for official information points.</item>
+        <item>Vulnerable people should stay indoors.</item>
+        <item>Rescue work is under way: avoid moving around.</item>
+        <item>Look after vulnerable people.</item>
+        <item>Follow the police, the fire brigade and official announcements.</item>
+        <item>Keep listening to official instructions.</item>
+        <item>If you need help to leave your home, call the emergency services.</item>
+        <item>Use the phone only in serious emergencies.</item>
+        <item>Extreme, life-threatening weather is expected.</item>
+        <item>Severe weather is expected: take precautions.</item>
+        <item>Moderate weather is expected: stay aware.</item>
+        <item>Prepare for flooding, outages and a possible evacuation.</item>
+        <item>Stay away from floodwater and flooded roads.</item>
+        <item>Take shelter in a sturdy building, away from windows.</item>
+        <item>Heat: protect yourself and drink water.</item>
+        <item>Danger of forest fires: no open fires or fireworks.</item>
+        <item>Risk of fire: use only permanent fireplaces.</item>
+        <item>Move away from the coast and rivers to high ground.</item>
+        <item>Stay away from the coast. Do not return to port.</item>
+        <item>Leave the affected area and go to higher ground.</item>
+        <item>Earthquake: take cover and keep away from anything that may collapse.</item>
+        <item>Leave the place of impact. Cover your nose and mouth.</item>
+        <item>Turn off the ventilation. Close windows and doors.</item>
+        <item>Have iodine tablets ready, but do not take them yet.</item>
+        <item>Take iodine tablets now, as the package leaflet says.</item>
+        <item>Do not water plants in the hottest hours.</item>
+        <item>Find shelter if you cannot leave now.</item>
+        <item></item>
+        <item></item>
+        <item>This replaces the earlier warning for this area.</item>
+    </string-array>
+</resources>
