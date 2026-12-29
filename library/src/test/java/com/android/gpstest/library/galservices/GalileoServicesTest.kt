@@ -312,6 +312,38 @@ class GalileoServicesTest {
     }
 
     @Test
+    fun receptionHistory_minuteByMinute() {
+        val history = ReceptionHistory()
+        // Minute 0: E05 only in its second half; it isn't shown, as it's incomplete
+        for (t in 30 until 60 step 2) history.add(5, Gst(1400, t), false)
+        // Minute 1: all pages of E05. Minute 2: every second one, with the screen off
+        for (t in 60 until 120 step 2) history.add(5, Gst(1400, t), false)
+        for (t in 120 until 180 step 4) history.add(5, Gst(1400, t), true)
+        // Nothing in minute 3; from minute 4 on E07 is received too
+        for (t in 240 until 300 step 2) for (svn in listOf(5, 7)) {
+            history.add(svn, Gst(1400, t), false)
+            // Twice the same: counted once
+            history.add(svn, Gst(1400, t), false)
+        }
+        history.add(5, Gst(1400, 300), false)
+        val minutes = history.minutes()
+        assertEquals(listOf(100, 50, 0, 100), minutes.map { it.percent })
+        assertEquals(listOf(false, true, false, false), minutes.map { it.screenOff })
+        assertEquals(3L, minutes.last().minute - minutes.first().minute)
+        // After a long break it starts over
+        history.add(5, Gst(1400, 3000), false)
+        assertTrue(history.minutes().isEmpty())
+    }
+
+    @Test
+    fun receptionHistory_keepsThirtyMinutes() {
+        val history = ReceptionHistory()
+        for (t in 0 until 60 * 60 step 2) history.add(5, Gst(1400, t), false)
+        assertEquals(ReceptionHistory.MINUTES, history.minutes().size)
+        assertTrue(history.minutes().all { it.percent == 100 })
+    }
+
+    @Test
     fun receptionPercent_needsEnoughPages() {
         fun state(expected: Int) = GalileoServicesState(
             reception = listOf(SatelliteReception(5, expected / 2, expected))

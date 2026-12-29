@@ -54,12 +54,6 @@ import kotlinx.coroutines.delay
 /** Remembers whether the card is expanded while the app runs */
 private var servicesCardExpanded = false
 
-/** At least this share of the pages: messages of several pages usually arrive complete */
-private const val GOOD_RECEPTION_PERCENT = 80
-
-/** Below this share, most messages are lost */
-private const val POOR_RECEPTION_PERCENT = 40
-
 /**
  * Two services Galileo sends besides navigation, in every page of the E1-B signal, and how many
  * of these pages the phone receives:
@@ -229,18 +223,14 @@ private fun Reception(state: GalileoServicesState) {
         stringResource(R.string.galserv_label_pages),
         percent?.let { stringResource(R.string.galserv_pages_value, it) }
             ?: stringResource(R.string.galserv_pages_early),
-        color = when {
-            percent == null -> Color.Unspecified
-            percent >= GOOD_RECEPTION_PERCENT -> CardTextColors.Green
-            percent >= POOR_RECEPTION_PERCENT -> CardTextColors.Amber
-            else -> CardTextColors.Red
-        }
+        color = percent?.let { receptionColor(it) } ?: Color.Unspecified
     )
     if (percent == null) return
     CardRow(
         stringResource(R.string.galserv_label_per_satellite),
         state.reception.joinToString(" · ") { "E%02d %d%%".format(it.svn, it.percent) }
     )
+    ReceptionChart(state.receptionHistory, modifier = Modifier.padding(top = 8.dp))
     if (percent < GOOD_RECEPTION_PERCENT) {
         CardNote(stringResource(R.string.galserv_pages_missing_hint))
     }

@@ -20,6 +20,7 @@ import android.content.SharedPreferences
 import android.location.GnssMeasurementsEvent
 import android.location.GnssNavigationMessage
 import android.os.Build
+import android.os.PowerManager
 import android.os.SystemClock
 import android.util.Log
 import com.android.gpstest.library.R
@@ -237,6 +238,7 @@ class OsnmaRepository @Inject constructor(
     private val timeTracker = InavTimeTracker()
     private val assembler = InavPageAssembler()
     private val layout = InavLayoutDetector()
+    private val powerManager = context.getSystemService(PowerManager::class.java)
     private val servicesTracker = GalileoServicesTracker()
     private val otherChecks = NavMessageChecks()
     private var lastArrivalMillis = 0L
@@ -535,7 +537,9 @@ class OsnmaRepository @Inject constructor(
             saveDsm(e, force = false)
             // The page time must be certain: the parts of a message are in consecutive pages
             if (timeTracker.lastTimeCertain) {
-                servicesTracker.onPage(svid, gst, page, pageArrival)
+                servicesTracker.onPage(
+                    svid, gst, page, pageArrival, screenOff = !powerManager.isInteractive
+                )
                 pageListener?.onPage(svid, gst, page)
             }
         } else {
