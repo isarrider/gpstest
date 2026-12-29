@@ -41,14 +41,17 @@ jobs:
           cache-read-only: ${{ github.ref != 'refs/heads/master' && github.ref != 'refs/heads/all-features' }}
 
       - name: Run checks
-        run: ./gradlew check
+        # Fork only: just the osmdroid debug variant, the only one this fork publishes. The google
+        # flavor and the watch app are checked on the upstream PR branches, which use upstream's
+        # workflow
+        run: ./gradlew :GPSTest:testOsmdroidDebugUnitTest :GPSTest:lintOsmdroidDebug :library:testDebugUnitTest :library:lintDebug
 
       - name: Upload SARIF report
         uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v3.29.5
         # Code scanning upload needs write access the fork's build runs don't have
         if: (success() || failure()) && github.ref == 'refs/heads/master'
         with:
-          sarif_file: GPSTest/build/reports/lint-results-googleDebug.sarif
+          sarif_file: GPSTest/build/reports/lint-results-osmdroidDebug.sarif
           category: lint
 
   build:
@@ -89,19 +92,19 @@ jobs:
 
       - name: Build app
         # Fork only: the run number is the app's build number (BuildConfig.FORK_BUILD), which the
-        # update check compares with the newest published build
-        run: ./gradlew assembleDebug --stacktrace -PforkBuild=${{ github.run_number }}
+        # update check compares with the newest published build. Only GPSTest-osmdroid-debug.apk
+        # is built (no google flavor, no watch app)
+        run: ./gradlew :GPSTest:assembleOsmdroidDebug --stacktrace -PforkBuild=${{ github.run_number }}
 
       - name: Upload APKs
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: apks
-          path: |
-            GPSTest/build/outputs/apk/
-            wear/build/outputs/apk/
+          path: GPSTest/build/outputs/apk/osmdroid/debug/GPSTest-osmdroid-debug.apk
+          if-no-files-found: error
 
       # Fork only: every push to all-features becomes a pre-release "Build <run number>" with tag
-      # build-<run number>, the phone APK of each map flavor attached, and the commit titles since
+      # build-<run number>, the osmdroid debug APK attached, and the commit titles since
       # the previous build as description. The app's update check (ForkUpdateChecker) reads
       # these releases and offers the APK's link. Re-running a run keeps its run number, so an
       # existing release is left alone.
@@ -118,12 +121,10 @@ jobs:
             exit 0
           fi
 
-          # The APKs, named as the app looks for them: gpstest-<flavor>-build-<number>.apk
+          # The APK, named as the app looks for it: gpstest-<flavor>-build-<number>.apk
           mkdir -p release
-          for flavor in osmdroid google; do
-            apk=$(find "GPSTest/build/outputs/apk/$flavor/debug" -name '*.apk' | head -n 1)
-            cp "$apk" "release/gpstest-$flavor-build-$BUILD.apk"
-          done
+          cp GPSTest/build/outputs/apk/osmdroid/debug/GPSTest-osmdroid-debug.apk \
+            "release/gpstest-osmdroid-build-$BUILD.apk"
 
           # Commit titles since the previous published build (merge commits left out); the app
           # shows the lines starting with "- " under "What's new"
@@ -164,7 +165,8 @@ jobs:
         # an emulator with (tried December 2026)
         api-level: [35, 36]
         target: [default, google_apis]
-        tasks: [connectedGoogleDebugAndroidTest, connectedOsmdroidDebugAndroidTest]
+        # Only the osmdroid flavor, as that's the one this fork publishes
+        tasks: [connectedOsmdroidDebugAndroidTest]
     steps:
       - name: Harden the runner (audit mode)
         uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1

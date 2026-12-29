@@ -23,8 +23,8 @@ import org.json.JSONArray
  *
  * Every push to all-features builds the app with the GitHub Actions run number as its build number
  * ([com.android.gpstest.BuildConfig.FORK_BUILD]) and publishes it as a pre-release tagged
- * `build-<number>`, with one APK per map flavor attached (`gpstest-<flavor>-build-<number>.apk`)
- * and the commit titles since the previous build as its description (one `- title` line each).
+ * `build-<number>`, with the APK attached (`gpstest-<flavor>-build-<number>.apk`,
+ * after build 278 only for the osmdroid flavor) and the commit titles since the previous build as its description (one `- title` line each).
  * See the "Publish the build as a pre-release" step in .github/workflows/android.yml.
  *
  * This file has no Android dependencies apart from org.json, so it's covered by unit tests
