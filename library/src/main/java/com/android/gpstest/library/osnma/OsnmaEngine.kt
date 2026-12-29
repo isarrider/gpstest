@@ -106,6 +106,8 @@ class OsnmaEngine internal constructor(
     private val dsmAssembler = DsmAssembler()
     private val navData = NavDataStore()
     private val rsCed = ReedSolomonCedStore()
+    /** Latest recovered word by satellite and word type (svn * 8 + type), to tell refreshes from repairs */
+    private val lastRecovered = HashMap<Int, ByteArray>()
 
     // Attempts to assemble and verify the TESLA key of each subframe
     private val keyAttempts = HashMap<Gst, Int>()
@@ -293,9 +295,23 @@ class OsnmaEngine internal constructor(
 
         navData.feed(svn, gst.subframe(), page.word)
         if (config.reedSolomonRecovery) {
-            for ((_, recoveredWord) in rsCed.feed(svn, gst, page.word)) {
-                navData.feed(svn, gst.subframe(), recoveredWord, repaired = true)
-                optStats.rsWordsRecovered++
+            val recovered = rsCed.feedRecovered(svn, gst, page.word)
+            if (recovered.isNotEmpty()) {
+                val sf = gst.subframe()
+                val currentDirectIod = navData.directCedIod(svn, sf)
+                for (rec in recovered) {
+                    val recIod = Bits.readInt(rec.word, 6, 10)
+                    if (currentDirectIod != null && recIod != currentDirectIod) continue
+                    val targetDirectIod = navData.directCedIod(svn, rec.subframe)
+                    if (targetDirectIod != null && recIod != targetDirectIod) continue
+                    if (navData.feed(svn, rec.subframe, rec.word, direct = false)) {
+                        optStats.rsWordsRecovered++
+                        // Fork: the same word is recovered again whenever newer blocks arrive, to
+                        // keep it fresh. That isn't another repair, so the app doesn't count it
+                        val previous = lastRecovered.put(svn * 8 + rec.wordType, rec.word)
+                        if (previous?.contentEquals(rec.word) == true) optStats.rsWordsRefreshed++
+                    }
+                }
             }
         }
 
@@ -645,7 +661,7 @@ class OsnmaEngine internal constructor(
                 val sameSnapshot = !config.isBaseline &&
                     existing != null &&
                     existing.generation == generation &&
-                    existing.dsm.data.contentEquals(dsm.data)
+                    sameKrootSignedPrefix(existing.dsm, dsm)
                 pendingKroots[dsmId] = if (sameSnapshot) {
                     PendingKroot(
                         dsm,
@@ -786,6 +802,16 @@ class OsnmaEngine internal constructor(
             val current = currentKey() ?: return
             tryTeslaKey(subframe, current.chain.keyFirstPage)
         }
+    }
+
+    private fun sameKrootSignedPrefix(a: DsmKroot, b: DsmKroot): Boolean {
+        val sigEndA = a.signatureEndByte ?: a.data.size
+        val sigEndB = b.signatureEndByte ?: b.data.size
+        if (sigEndA != sigEndB || a.data.size != b.data.size) return false
+        for (i in 0 until sigEndA) {
+            if (a.data[i] != b.data[i]) return false
+        }
+        return true
     }
 
     private fun retryPendingKroot() {
@@ -1558,12 +1584,17 @@ data class OsnmaOptimizationStats(
     var dsmHeadersInferred: Int = 0,
     var krootVerifiedWithoutPadding: Int = 0,
     var dsmBytesEvicted: Int = 0,
-    var rsWordsRecovered: Int = 0
-)
+    var rsWordsRecovered: Int = 0,
+    /** Fork: how many of [rsWordsRecovered] were the same word again, only to keep it fresh */
+    var rsWordsRefreshed: Int = 0
+) {
+    /** Orbit data words repaired, each counted once */
+    val rsWordsRepaired: Int get() = rsWordsRecovered - rsWordsRefreshed
+}
 
 /** Everything made up for together; dropped bytes aren't a repair */
 val OsnmaOptimizationStats.totalRepairs: Int
-    get() = teslaKeysSearched + dsmHeadersInferred + krootVerifiedWithoutPadding + rsWordsRecovered
+    get() = teslaKeysSearched + dsmHeadersInferred + krootVerifiedWithoutPadding + rsWordsRepaired
 
 /**
  * The pages received in one subframe, per satellite sending OSNMA

@@ -116,7 +116,7 @@ class SignalCheckCsvLog {
         )
         data.repairs?.let {
             records += row(
-                "OSNMA_REPAIRS", utcMillis, it.rsWordsRecovered, it.dsmHeadersInferred,
+                "OSNMA_REPAIRS", utcMillis, it.rsWordsRepaired, it.dsmHeadersInferred,
                 it.teslaKeysSearched, it.krootVerifiedWithoutPadding, it.dsmBytesEvicted,
                 names(data.repairedSatellites)
             )
