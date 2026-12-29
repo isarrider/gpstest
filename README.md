@@ -12,12 +12,15 @@ This is [isarrider/gpstest](https://github.com/isarrider/gpstest), a fork of [ba
 
 ### Pull requests to upstream
 
-What was offered to [barbeau/gpstest](https://github.com/barbeau/gpstest/pulls?q=is%3Apr+author%3Aisarrider), and what wasn't. 🟢 merged: in upstream `master`, in a release where one is named, otherwise in the next one after 3.11.0. 🟡 open: offered, not merged yet. ⚪ not offered yet. 🔒 only useful in this fork, so it won't be offered.
+What was offered to [barbeau/gpstest](https://github.com/barbeau/gpstest/pulls?q=is%3Apr+author%3Aisarrider), and what wasn't. 🟢 merged: in upstream `master`, in a release where one is named, otherwise in the next one after 3.11.0. 🟡 open: offered, not merged yet. 🔵 ready: the branch is finished, the PR isn't opened yet. ⚪ could be offered. 🚫 the review of a PR decided against it. 🔒 only useful in this fork, so it won't be offered.
 
-**Offered: 9 merged, 1 open**
+When a feature that was already offered changes in this fork, its PR is updated, or gets a new PR if it's merged.
+
+**Offered: 9 merged, 1 open, 1 ready**
 
 | Status | PR | What | Merged | In this fork | Branch |
 | --- | --- | --- | --- | --- | --- |
+| 🔵 ready | to be opened | Known Android issues: four more bugs, of GPS, BeiDou and GLONASS messages (addition to #894) | – | already in | [`feature/known-issues-gps-beidou-glonass`](https://github.com/isarrider/gpstest/tree/feature/known-issues-gps-beidou-glonass) |
 | 🟡 open | [#893](https://github.com/barbeau/gpstest/pull/893) | Target Android 17 (API 37) | – | already in | [`feature/target-sdk-37`](https://github.com/isarrider/gpstest/tree/feature/target-sdk-37) |
 | 🟢 merged | [#899](https://github.com/barbeau/gpstest/pull/899) | GNSS capabilities screen (declared vs. seen) | 2026-12-29 | in the side menu instead of the Help list | [`feature/gnss-capabilities-pr`](https://github.com/isarrider/gpstest/tree/feature/gnss-capabilities-pr) |
 | 🟢 merged | [#892](https://github.com/barbeau/gpstest/pull/892) | Time since first fix (TSFF) next to the TTFF | 2026-12-29 | same; the card's second column is at the right edge | [`feature/tsff-pr`](https://github.com/isarrider/gpstest/tree/feature/tsff-pr) |
@@ -36,24 +39,31 @@ What was offered to [barbeau/gpstest](https://github.com/barbeau/gpstest/pulls?q
 | 🟡 open | [#907](https://github.com/barbeau/gpstest/pull/907) | Repair of missing orbit data words with the Reed-Solomon error correction | [Harvester57](https://github.com/Harvester57) |
 | 🟡 open | [#906](https://github.com/barbeau/gpstest/pull/906) | Repair of missing root key and TESLA key parts | [Harvester57](https://github.com/Harvester57) |
 
-**Not offered: 8 could be, 4 only useful here**
+**Not offered: 12 could be, 3 decided against in a review, 4 only useful here**
 
-| Status | Change | What | Lines of code | Lines of tests |
-| --- | --- | --- | --- | --- |
-| ⚪ could be offered | Signal check | OSNMA, position, orbits, SBAS, warnings and page reception in one answer | 🔴 5,200 | 1,650 |
-| ⚪ could be offered | SBAS card (EGNOS and others) | GEOs of every SBAS system and their corrections | 🔴 2,800 | 860 |
-| ⚪ could be offered, after the GPX recording | Track screen | Speed, elevation, splits and more, in cards you can arrange | 🔴 2,500 | 530 |
-| ⚪ could be offered | Signals screen | C/N0 of every signal as bars, table and history | 🟡 1,500 | 360 |
-| ⚪ could be offered | GPX track recording | GPX track with GNSS details per point | 🟡 1,500 | 80 |
-| ⚪ could be offered | Constellation order | Drag the constellations into your own order | 🟢 320 | 50 |
-| ⚪ could be offered | Background switch | GNSS keeps running after closing the app only if you want | 🟢 75 | – |
-| ⚪ could be offered | Black top bar | for AMOLED screens, in the dark theme | 🟢 13 | – |
-| 🔒 fork only | Android 15 or newer | upstream supports Android 7 and newer | 🟢 230 new, 710 removed | included |
-| 🔒 fork only | Updates | The app offers new builds of this fork | 🟢 610 | 130 |
-| 🔒 fork only | Acknowledgment | This fork in the About screen | 🟢 12 | – |
-| 🔒 fork only | CI and Upstream reviews workflow | Builds of `all-features`, and a log of the upstream reviews | 🟢 360 | – |
+| | Change | What | Lines of code | Lines of tests | Can be offered |
+| --- | --- | --- | --- | --- | --- |
+| ⚪ | Location turned off: no "have a fix" after a rotation | Suggested by the maintainer in the review of #892 | 🟢 3 | – | alone |
+| ⚪ | SBAS systems by PRN | The current gps.gov list: e.g. PRN 121 is EGNOS (unknown upstream), 139 is MSAS (GAGAN upstream); five new systems, e.g. KASS | 🟢 130 | 70 | alone |
+| ⚪ | Average C/N0 in the satellite details | As a value and a dashed line in the chart | 🟢 40 | 40 | alone |
+| ⚪ | Fix card: second column at the right edge | Uses the free space on wide screens | 🟢 45 | – | alone |
+| ⚪ | Black top bar | For AMOLED screens, in the dark theme | 🟢 13 | – | alone |
+| ⚪ | Constellation order | Drag the constellations into your own order | 🟢 320 | 50 | alone |
+| ⚪ | Background switch | GNSS keeps running after closing the app only if you want | 🟢 75 | – | changes what the toolbar switch does, so ask first |
+| ⚪ | Signals screen | C/N0 of every signal as bars, table and history | 🟡 1,500 | 360 | alone |
+| ⚪ | GPX track recording | GPX track with GNSS details per point | 🟡 1,500 | 80 | alone |
+| ⚪ | Track screen | Speed, elevation, splits and more, in cards you can arrange | 🔴 2,500 | 530 | after the GPX recording |
+| ⚪ | SBAS card (EGNOS and others) | GEOs of every SBAS system and their corrections | 🔴 2,700 | 790 | after the SBAS systems; the EDAS login could be left out |
+| ⚪ | Signal check | OSNMA, position, orbits, SBAS, warnings and page reception in one answer | 🔴 5,200 | 1,650 | in several PRs; the views of the repairs after #906 and #907 |
+| 🚫 | Size of the constellation | "8/12 in view of 31" | 🟢 25 | – | the numbers change too often for an app release (#890) |
+| 🚫 | "By satellite" as the default, OSNMA card open at the start | – | 🟢 2 | – | the classic list stays the default (#890) |
+| 🚫 | Known Android issues and GNSS capabilities in the side menu | – | 🟢 20 | – | they belong in the Help list (#894) |
+| 🔒 | Android 15 or newer | Upstream supports Android 7 and newer | 🟢 230 new, 710 removed | included | – |
+| 🔒 | Updates | The app offers new builds of this fork | 🟢 610 | 130 | – |
+| 🔒 | CI and Upstream reviews workflow | Builds of `all-features`, and a log of the upstream reviews | 🟢 360 | – | – |
+| 🔒 | Acknowledgment | This fork in the About screen | 🟢 12 | – | – |
 
-Lines added compared with upstream `master` (30 December 2026, rounded), with texts and layouts, without documentation and recorded test data. 🟢 small, 🟡 medium, 🔴 large: to be split into several pull requests. The Signal check includes the views of the repairs from #906 and #907, so it needs those first.
+Checked against the whole difference to upstream `master` on 30 December 2026. The lines are those added, rounded, with texts and layouts, without documentation and recorded test data. 🟢 small, 🟡 medium, 🔴 large. This fork needs Android 15, upstream runs from Android 7 on, so each change has to be adapted and tested for older versions first.
 
 Details of each change are in [What the changes do](#what-the-changes-do). The [Upstream reviews workflow](https://github.com/isarrider/gpstest/actions/workflows/upstream-reviews.yml) shows the current checks and review threads of the PRs. UI changes need before/after screenshots in light and dark theme (upstream AGENTS.md, #901).
 
