@@ -106,8 +106,6 @@ class SharedGnssStatusManager constructor(
             override fun onReceive(context: Context, intent: Intent) {
                 if (!locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
                     _firstFixState.value = FirstFixState.NotAcquired
-                    // Also the ongoing fix, or a rotated screen shows the lock icon again
-                    _fixState.value = FixState.NotAcquired
                     // Otherwise a screen created while Location is off, e.g. after a rotation,
                     // would get the old "have a fix" (suggested in the review of #892)
                     _fixState.value = FixState.NotAcquired
