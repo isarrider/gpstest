@@ -57,7 +57,24 @@ Calculates a position from the raw measurements of Galileo satellites whose orbi
 - It's a strong hint, but no proof: OSNMA verifies the data, not the measured distances. Genuine signals repeated with a delay would pass.
 - Only differences are shown, never the position.
 
-Tested with calculated measurements. **Not yet tested with real ones**, as no recorded log contains raw measurements.
+Tested with calculated measurements and with real ones: two minutes of raw measurements of a Pixel 8 Pro standing still, once per second, with all received orbit data (also unverified). The distance to the phone's own position:
+
+| System | Comparisons | Match | Median | Largest |
+| --- | --- | --- | --- | --- |
+| Galileo (4 to 5 satellites) | 109 | all | 19 m | 116 m |
+| GPS | 113 | all | 14 m | – |
+| BeiDou | 111 | all | 7 m | – |
+
+In the app only Galileo counts, and only satellites whose data OSNMA verified: at least four at once, which takes some minutes.
+
+## Notifications
+
+Code: `library/…/signalcheck/SignalAlertMonitor.kt`. Also in the background, while GPSTest runs there. The switch "Notify me about serious problems" in the OSNMA settings turns them off, together with the one for failed OSNMA checks.
+
+| Notification | When | Not |
+| --- | --- | --- |
+| Your position may be wrong | "Differs" in every comparison for 30 seconds | again before the position matched for a minute |
+| Emergency warning | an alert or update for an area the user may be in (or without a position) | for tests, an all-clear, other areas, or a repetition |
 
 ## Verified time
 
@@ -81,7 +98,18 @@ The Pixel 8 Pro also fills BeiDou words it didn't receive with `0x0BADC0DE`. Suc
 
 ## Repaired reception
 
-Shows what the methods of the upstream PRs [#906](https://github.com/barbeau/gpstest/pull/906) and [#907](https://github.com/barbeau/gpstest/pull/907) by Harvester57 achieve: data words calculated from the Reed-Solomon error correction data, root key parts whose number was missing, and TESLA keys completed by trying all possible values. It also names the satellites that could be verified thanks to repaired words. The PRs themselves only count this for their tests.
+Always shown on the Signal check screen, also with zeros, and as a line of the short card. These repairs were written by Harvester57 for GPSTest; this fork includes them already, before upstream does, because it's a good feature. The card shows what the methods of the upstream PRs [#906](https://github.com/barbeau/gpstest/pull/906) and [#907](https://github.com/barbeau/gpstest/pull/907) by Harvester57 achieve: data words calculated from the Reed-Solomon error correction data, root key parts whose number was missing, and TESLA keys completed by trying all possible values. It also names the satellites that could be verified thanks to repaired words. The PRs themselves only count this for their tests.
+
+What they changed in recorded logs, starting without a stored root key:
+
+| Log | Satellites verified without / with | What helped |
+| --- | --- | --- |
+| Pixel 11 Pro | 0 / 4 | root key parts whose number was lost |
+| Pixel 10 Pro XL | 5 / 6 | data words from the error correction data |
+| Pixel 8 Pro (October) | 0 / 0 | 12 words repaired, one more part of the root key |
+| Pixel 8 Pro (2 minutes, December) | 0 / 0 | 2 words repaired, too short for more |
+
+The fork also fixes a crash of these PRs: after an OSNMA alert, root key parts were moved while going through them.
 
 ## Log file
 
