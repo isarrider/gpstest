@@ -198,7 +198,7 @@ class EmergencyWarning internal constructor(
  * Common Alert Message Format (EWSS CAMF specification), 122 bits. The numbers A1 to A18 are
  * those of the specification.
  */
-class Camf internal constructor(private val bits: ByteArray) {
+class Camf(private val bits: ByteArray) {
 
     /** A1 */
     enum class Type { TEST, ALERT, UPDATE, ALL_CLEAR }

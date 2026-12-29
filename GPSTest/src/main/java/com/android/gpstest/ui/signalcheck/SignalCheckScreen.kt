@@ -23,6 +23,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.Card
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
@@ -35,8 +37,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.android.gpstest.R
 import com.android.gpstest.library.data.EgnosRepository
+import com.android.gpstest.library.data.EgnosUiState
 import com.android.gpstest.library.data.OsnmaRepository
+import com.android.gpstest.library.data.OsnmaUiState
+import com.android.gpstest.library.data.PhoneSbasStats
 import com.android.gpstest.library.data.SignalCheckRepository
+import com.android.gpstest.library.galservices.GalileoServicesState
+import com.android.gpstest.library.model.SatelliteStatus
+import com.android.gpstest.library.orbit.OrbitCheckState
+import com.android.gpstest.library.orbit.PositionCheckState
 import com.android.gpstest.ui.knownissues.accentText
 import com.android.gpstest.ui.status.GalileoServicesCard
 import com.android.gpstest.ui.status.OsnmaCard
@@ -67,9 +76,27 @@ fun SignalCheckScreen(
     val sbas by signalCheckRepository.sbasSatellites.collectAsState()
     val egnos by egnosRepository.state.collectAsState()
     val phoneSbas by egnosRepository.phoneSbas.collectAsState()
-    val shown = osnmaShown(osnma)
+    SignalCheckContent(
+        osnma, services, orbits, position, location, sbas, egnos, phoneSbas, onOpenSettings
+    )
+}
 
-    LazyColumn(modifier = Modifier.fillMaxWidth()) {
+/** The screen with the given states, also drawn by the screenshot test */
+@Composable
+internal fun SignalCheckContent(
+    osnma: OsnmaUiState,
+    services: GalileoServicesState,
+    orbits: OrbitCheckState,
+    position: PositionCheckState,
+    location: Location?,
+    sbas: List<SatelliteStatus>,
+    egnos: EgnosUiState,
+    phoneSbas: PhoneSbasStats,
+    onOpenSettings: () -> Unit,
+    listState: LazyListState = rememberLazyListState()
+) {
+    val shown = osnmaShown(osnma)
+    LazyColumn(state = listState, modifier = Modifier.fillMaxWidth()) {
         section(R.string.signal_check_section_genuine)
         if (!osnma.enabled) item(key = "osnma_off") { OsnmaOff(onOpenSettings) }
         if (shown) {
