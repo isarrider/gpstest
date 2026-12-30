@@ -307,10 +307,10 @@ Extensions in `<extensions>`:
 Example track point:
 
 ~~~
-<trkpt lat="48.13712345" lon="11.57534567">
-  <ele>519.40</ele>
+<trkpt lat="30.00012345" lon="-40.00034567">
+  <ele>12.40</ele>
   <time>2026-11-02T09:15:30.000Z</time>
-  <geoidheight>47.62</geoidheight>
+  <geoidheight>32.62</geoidheight>
   <fix>dgps</fix>
   <sat>22</sat>
   <hdop>0.7</hdop>
