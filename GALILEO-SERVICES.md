@@ -1,8 +1,8 @@
 # Signal check
 
-Fork only. What the app finds out about the signals beyond the position: whether they're genuine, whether they're corrected, what else they carry, and how well they're received. Most of it needs a phone that delivers Galileo I/NAV messages (as for [OSNMA](OSNMA.md)) and OSNMA turned on in Settings.
+Fork only. What the app finds out about the signals beyond the position: whether they're genuine, whether they're corrected, what else they carry, and how well they're received. The Galileo and warnings rows need a phone that delivers Galileo I/NAV messages (as for [OSNMA](OSNMA.md)) and OSNMA turned on in Settings; the cross-check and SBAS rows work on every phone.
 
-- The **short card** on the Status screen shows one line per topic. Problems turn red and move to the top: a failed OSNMA check, a position that differs, an orbit jump, or an emergency warning. Lines that don't apply are left out, e.g. SBAS without an SBAS satellite in view. Code: `library/…/signalcheck/SignalCheckSummary.kt`.
+- The **short card** on the Status screen shows one line per topic. Problems turn red and move to the top: a failed OSNMA check, a position that differs, an orbit jump, a cross-check with two differences, or an emergency warning. Lines that don't apply are left out, e.g. SBAS without an SBAS satellite in view; the other systems only show up if something is wrong with them, and the cross-check only if it's a problem. Code: `library/…/signalcheck/SignalCheckSummary.kt`.
 - The **Signal check screen** (tap on the card, or in the side menu) starts with one answer, e.g. "No problem found", and a row per topic with its result. A tap on a row opens the details; back returns. GNSS keeps running while it's open. Code: `library/…/signalcheck/SignalCheckOverview.kt` (which answer, which color), `GPSTest/…/ui/signalcheck/SignalCheckScreen.kt`.
 
 | The answer | When |
@@ -11,7 +11,7 @@ Fork only. What the app finds out about the signals beyond the position: whether
 | 🔴 Emergency warning received | the signals are fine, but there's a public warning |
 | 🟢 No problem found | no problem, and OSNMA verified at least one satellite |
 | ⚪ Not verified yet | no problem so far, but nothing is verified |
-| ⚪ Only a few checks possible | no Galileo pages, or OSNMA is turned off |
+| ⚪ Only a few checks possible | no Galileo pages, or OSNMA is turned off; the rows below still show what the other checks found |
 
 | Row | Details | Answers |
 | --- | --- | --- |

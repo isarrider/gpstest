@@ -300,7 +300,7 @@ OSNMA messages page by page instead of waiting for complete 30 s subframes:
   key, and the same rules as for the warm start drop it. The details then show "(built-in root
   key)". When the chain changes, the app simply falls back to the signal until the built-in
   message is updated. Each root key GPSTest verifies is written to Logcat ("Verified
-  DSM-KROOT") and, with OSNMA file logging on, to the CSV file (see [LOGGING.md](LOGGING.md)),
+  DSM-KROOT") and, with OSNMA file logging on, to the log file (see [LOGGING.md](LOGGING.md)),
   so it can be built into a later version (`GalileoKeys.kt`).
 - **Root key parts kept between sessions.** The parts of the TESLA root key (DSM-KROOT) and of
   public key messages received so far are saved every minute and when tracking stops. The next
@@ -510,5 +510,5 @@ Pro and POCO M4 Pro 5G (in `library/src/test/resources/osnma`), and each shows t
 
 ## Logging
 
-GPSTest can write the OSNMA result to its CSV log file (off by default). The format is described
+GPSTest can write the OSNMA result to its log file (off by default). The format is described
 in [LOGGING.md](LOGGING.md).

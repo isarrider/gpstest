@@ -28,7 +28,7 @@ The switches under "Log file" and the lines they add. The sizes are from logs of
 
 | Switch | Lines | Size per hour |
 | --- | --- | --- |
-| Galileo OSNMA and Signal check | `OSNMA`, `OSNMA_KROOT`, `GALILEO_PAGES`, `POSITION_CHECK`, `KNOWN_ISSUE` and [more](GALILEO-SERVICES.md#log-file) | under 1 MB |
+| Galileo OSNMA and Signal check | `OSNMA`, `OSNMA_KROOT`, `GALILEO_PAGES`, `POSITION_CHECK`, `CROSS_CHECK`, `KNOWN_ISSUE` and [more](GALILEO-SERVICES.md#log-file) | under 1 MB |
 | Location | `Fix` | under 1 MB |
 | Satellite status (GnssStatus) | `Status` | 13 MB |
 | GNSS Measurements | `Raw` | 60 MB |
