@@ -144,15 +144,18 @@ fun GalileoRepairedCard(status: OsnmaStatus?, comparison: RepairComparisonState?
         subtitle = stringResource(R.string.galileo_repaired_subtitle)
     ) {
         val rebuilt = orbits.satellites.count { OrbitBlock.REBUILT in it.data }
-        Text(
-            when {
-                orbits.satellites.isEmpty() -> stringResource(R.string.orbit_repair_waiting)
-                rebuilt == 0 -> stringResource(R.string.galileo_repaired_none)
-                else -> quantity(R.plurals.galileo_repaired_satellites, rebuilt)
-            },
-            fontSize = 14.sp,
-            color = if (rebuilt > 0) CardTextColors.Green else Color.Unspecified
-        )
+        // Without any orbit data yet, OrbitRepair says that it's waiting
+        if (orbits.satellites.isNotEmpty()) {
+            Text(
+                if (rebuilt == 0) {
+                    stringResource(R.string.galileo_repaired_none)
+                } else {
+                    quantity(R.plurals.galileo_repaired_satellites, rebuilt)
+                },
+                fontSize = 14.sp,
+                color = if (rebuilt > 0) CardTextColors.Green else Color.Unspecified
+            )
+        }
         OrbitRepair(orbits)
         CardSection(stringResource(R.string.osnma_repairs_since_start))
         val repairs = status?.repairs
