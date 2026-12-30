@@ -18,6 +18,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - { set: themes-before, ref: upstream-master-for-screenshots, own: true }
+          - { set: themes, ref: feature/themes-pr, own: true }
           # - { set: fork-signal-check, ref: feature/orbit-repair-details }
           # - { set: pr890-by-satellite, ref: feature/status-layout-toggle }
           # - { set: pr892-before, ref: upstream-master-for-screenshots }
@@ -29,9 +31,9 @@ jobs:
           # - { set: status-average, ref: feature/status-cn0-average-and-fix-card }
           # - { set: sbas-prn-before, ref: upstream-master-for-screenshots }
           # - { set: sbas-prn, ref: fix/sbas-prn-assignments }
-          - { set: fork-dark-gaps, ref: integrate/2026-12-30-3, own: true }
-          - { set: flags-before, ref: upstream-master-for-screenshots }
-          - { set: flags, ref: fix/flag-icon-size }
+          # - { set: fork-dark-gaps, ref: integrate/2026-12-30-3, own: true }
+          # - { set: flags-before, ref: upstream-master-for-screenshots }
+          # - { set: flags, ref: fix/flag-icon-size }
           # - { set: fork-dark-map, ref: feature/dark-map, own: true }
           # - { set: fork-black-theme, ref: feature/black-theme, own: true }
           # - { set: gnss-order-before, ref: upstream-master-for-screenshots }
