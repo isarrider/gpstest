@@ -68,7 +68,7 @@ class SignalCheckOverviewTest {
     fun level_isTheMostSeriousOfTheSection() {
         val lines = good + SignalCheckLine(Topic.TIME, Level.ATTENTION)
         assertEquals(Level.ATTENTION, SignalCheckOverview.level(SignalCheckSection.POSITION_TIME, lines))
-        assertEquals(Level.GOOD, SignalCheckOverview.level(SignalCheckSection.GALILEO, lines))
+        assertEquals(Level.ATTENTION, SignalCheckOverview.level(SignalCheckSection.GALILEO, lines))
         assertEquals(Level.NEUTRAL, SignalCheckOverview.level(SignalCheckSection.CORRECTION, lines))
     }
 
@@ -82,7 +82,10 @@ class SignalCheckOverviewTest {
                 SignalCheckLine(Topic.REPAIRS, Level.GOOD)
             )
         )
-        assertEquals(Level.GOOD, level(Level.GOOD, Level.ATTENTION))
+        assertEquals(Level.GOOD, level(Level.GOOD, Level.GOOD))
+        // Missing pages are worth a look, also while satellites are verified
+        assertEquals(Level.ATTENTION, level(Level.GOOD, Level.ATTENTION))
+        assertEquals(Level.PROBLEM, level(Level.PROBLEM, Level.ATTENTION))
         assertEquals(Level.NEUTRAL, level(Level.NEUTRAL, Level.GOOD))
         assertEquals(Level.ATTENTION, level(Level.NEUTRAL, Level.ATTENTION))
         assertEquals(Level.PROBLEM, level(Level.PROBLEM, Level.GOOD))
