@@ -21,6 +21,8 @@ import com.android.gpstest.library.orbit.OrbitCheckState
 import com.android.gpstest.library.orbit.OrbitJump
 import com.android.gpstest.library.orbit.OrbitSystem
 import com.android.gpstest.library.orbit.PositionCheckState
+import com.android.gpstest.library.orbit.PositionReference
+import com.android.gpstest.library.orbit.SystemPositionsState
 import com.android.gpstest.library.osnma.OsnmaMainState
 import com.android.gpstest.library.signalcheck.SignalCheckLine.Level
 import com.android.gpstest.library.signalcheck.SignalCheckLine.Topic
@@ -87,5 +89,47 @@ class SignalCheckSummaryTest {
         // OSNMA off, or no Galileo pages from this phone: only SBAS is left
         assertEquals(listOf(Topic.SBAS), lines(osnma = null, sbasUsed = true).map { it.topic })
         assertTrue(lines(osnma = null, sbasInView = false).isEmpty())
+    }
+
+    private fun others(
+        gps: PositionCheckState.Result,
+        beidou: PositionCheckState.Result = PositionCheckState.Result.MATCHES,
+        strength: SignalStrengthState = SignalStrengthState(gainChangeDb = 1.0)
+    ) = SignalCheckSummary.lines(
+        null, 0, null, GalileoServicesState(), PositionCheckState(),
+        OrbitCheckState(comparisons = 3, largestMeters = 2.0), 0, false, false,
+        SystemPositionsState(
+            PositionReference.PHONE,
+            mapOf(
+                OrbitSystem.GPS to PositionCheckState(gps),
+                OrbitSystem.BEIDOU to PositionCheckState(beidou)
+            )
+        ),
+        strength
+    )
+
+    @Test
+    fun otherSystems() {
+        val fine = others(PositionCheckState.Result.MATCHES)
+        assertEquals(
+            listOf(Topic.SYSTEMS, Topic.ORBITS, Topic.STRENGTH), fine.map { it.topic }
+        )
+        assertTrue(fine.all { it.level == Level.GOOD })
+        // Good news stays on the Signal check screen
+        assertTrue(SignalCheckSummary.short(fine).isEmpty())
+
+        val forged = others(PositionCheckState.Result.DIFFERS)
+        assertEquals(
+            listOf(SignalCheckLine(Topic.SYSTEMS, Level.PROBLEM)), SignalCheckSummary.short(forged)
+        )
+        // The strength alone never makes a problem
+        val even = others(
+            PositionCheckState.Result.TOO_FEW_SATELLITES, PositionCheckState.Result.INCONCLUSIVE,
+            SignalStrengthState(spreadDb = 0.5, satellites = 9, tooEven = true)
+        )
+        assertEquals(SignalCheckLine(Topic.SYSTEMS, Level.NEUTRAL), even.first())
+        assertEquals(
+            listOf(SignalCheckLine(Topic.STRENGTH, Level.ATTENTION)), SignalCheckSummary.short(even)
+        )
     }
 }

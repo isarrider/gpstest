@@ -53,6 +53,7 @@ class PositionCheckTest {
      */
     private fun ranges(
         receiverClock: Double = 1e-4,
+        latitude: Double = this.latitude,
         error: (Int) -> Double = { 0.0 }
     ): List<Range> {
         val here = Wgs84.toEcef(latitude, longitude, height)
@@ -167,5 +168,76 @@ class PositionCheckTest {
             assertEquals(-70.0, back[1], 1e-9)
             assertEquals(1_234.0, back[2], 1e-3)
         }
+    }
+
+    /** GPS signals that pretend to be 3 km away, next to genuine Galileo and BeiDou signals */
+    @Test
+    fun systems_findTheForgedOne() {
+        val genuine = ranges { (it * 7 % 11 - 5) * 3.0 }
+        val check = SystemPositions()
+        fun check(gps: List<Range>, galileo: List<Range>, phone: PhonePosition?, seconds: Int) =
+            check.check(
+                galileo, mapOf(OrbitSystem.GPS to gps, OrbitSystem.BEIDOU to genuine), phone,
+                seconds * 1_000L
+            )
+
+        val fine = check(genuine, genuine, null, 0)
+        assertEquals(PositionReference.GALILEO, fine.reference)
+        assertEquals(
+            listOf(Result.MATCHES, Result.MATCHES),
+            SystemPositions.SYSTEMS.map { fine.systems[it]!!.result }
+        )
+
+        // The phone follows the forged signals, Galileo doesn't
+        val forged = ranges(latitude = latitude + 0.027)
+        var state = fine
+        for (t in 2..40 step 2) {
+            state = check(forged, genuine, phone(lat = latitude + 0.027), t)
+            // A short difference may be a reflection
+            val expected = if (t < 32) Result.INCONCLUSIVE else Result.DIFFERS
+            assertEquals("$t s", expected, state.systems[OrbitSystem.GPS]!!.result)
+        }
+        assertEquals(2_986.0, state.systems[OrbitSystem.GPS]!!.distanceMeters!!, 80.0)
+        assertEquals(Result.MATCHES, state.systems[OrbitSystem.BEIDOU]!!.result)
+
+        // One match, and the waiting starts anew. So it does after a break
+        check(genuine, genuine, null, 42)
+        assertEquals(
+            Result.INCONCLUSIVE,
+            check(forged, genuine, null, 44).systems[OrbitSystem.GPS]!!.result
+        )
+        assertEquals(
+            Result.INCONCLUSIVE,
+            check(forged, genuine, null, 100).systems[OrbitSystem.GPS]!!.result
+        )
+    }
+
+    @Test
+    fun systems_withoutGalileo() {
+        val check = SystemPositions()
+        val others = mapOf(OrbitSystem.GPS to ranges())
+        val state = check.check(ranges().take(3), others, phone(), 0)
+        assertEquals(PositionReference.PHONE, state.reference)
+        assertEquals(Result.MATCHES, state.systems[OrbitSystem.GPS]!!.result)
+        assertEquals(Result.TOO_FEW_SATELLITES, state.systems[OrbitSystem.BEIDOU]!!.result)
+        assertEquals(PositionReference.NONE, check.check(emptyList(), others, null, 2).reference)
+    }
+
+    @Test
+    fun range_beidouTravelsLonger() {
+        val week = 604_800_000_000_000L
+        val received = 50_000_000_000_000L
+        val sent = received - 130_000_000L
+        assertNull(PositionCheck.range(received, 0.0, sent, week))
+        val far = PositionCheck.range(
+            received, 0.0, sent, week, PositionCheck.MAX_TRAVEL_BEIDOU_NANOS
+        )!!
+        assertEquals(0.13 * OrbitData.LIGHT_SPEED, far.second, 1e-3)
+        // A period shorter than the travel time gives no distance
+        assertNull(
+            PositionCheck.range(
+                received, 0.0, 0, 100_000_000L, PositionCheck.MAX_TRAVEL_BEIDOU_NANOS
+            )
+        )
     }
 }

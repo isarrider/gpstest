@@ -18,13 +18,22 @@ package com.android.gpstest.library.signalcheck
 import com.android.gpstest.library.galservices.GalileoServicesState
 import com.android.gpstest.library.orbit.OrbitCheckState
 import com.android.gpstest.library.orbit.PositionCheckState
+import com.android.gpstest.library.orbit.SystemPositionsState
 import com.android.gpstest.library.osnma.OsnmaMainState
 import kotlin.math.abs
 
 /** A line of the short Signal check card on the Status screen */
 data class SignalCheckLine(val topic: Topic, val level: Level) {
 
-    enum class Topic { OSNMA, POSITION, TIME, ORBITS, SBAS, WARNINGS, PAGES, REPAIRS }
+    enum class Topic {
+        OSNMA, POSITION, TIME,
+
+        /** The positions from GPS alone and BeiDou alone */
+        SYSTEMS, ORBITS,
+
+        /** The receiver's gain, and how evenly strong the signals are */
+        STRENGTH, SBAS, WARNINGS, PAGES, REPAIRS
+    }
 
     enum class Level {
         /** Needs the user's attention now; shown first */
@@ -52,8 +61,8 @@ object SignalCheckSummary {
     const val GOOD_RECEPTION_PERCENT = 80
 
     /**
-     * Only what applies: no SBAS line without an SBAS satellite, and time and orbits only if
-     * there's something to say about them. Problems come first, the rest keeps its place.
+     * Only what applies: no SBAS line without an SBAS satellite, and the time only if there's
+     * something to say about it. Problems come first, the rest keeps its place.
      *
      * @param osnma state of OSNMA, or null if it's turned off or the phone doesn't deliver
      * Galileo pages
@@ -71,7 +80,9 @@ object SignalCheckSummary {
         orbits: OrbitCheckState,
         repairs: Int,
         sbasInView: Boolean,
-        sbasUsed: Boolean
+        sbasUsed: Boolean,
+        systems: SystemPositionsState = SystemPositionsState(),
+        strength: SignalStrengthState = SignalStrengthState()
     ): List<SignalCheckLine> {
         val lines = ArrayList<SignalCheckLine>()
         fun add(topic: SignalCheckLine.Topic, level: SignalCheckLine.Level) {
@@ -117,8 +128,33 @@ object SignalCheckSummary {
                 add(SignalCheckLine.Topic.TIME, SignalCheckLine.Level.ATTENTION)
             }
         }
+        // The other systems, also without Galileo pages
+        val results = systems.systems.values.map { it.result }
+        if (results.isNotEmpty()) {
+            add(
+                SignalCheckLine.Topic.SYSTEMS,
+                when {
+                    PositionCheckState.Result.DIFFERS in results -> SignalCheckLine.Level.PROBLEM
+                    PositionCheckState.Result.MATCHES in results -> SignalCheckLine.Level.GOOD
+                    else -> SignalCheckLine.Level.NEUTRAL
+                }
+            )
+        }
         if (orbits.jumps.isNotEmpty()) {
             add(SignalCheckLine.Topic.ORBITS, SignalCheckLine.Level.PROBLEM)
+        } else if (orbits.largestMeters != null) {
+            add(SignalCheckLine.Topic.ORBITS, SignalCheckLine.Level.GOOD)
+        }
+        // Only a hint, so never a problem by itself
+        if (strength.known) {
+            add(
+                SignalCheckLine.Topic.STRENGTH,
+                if (strength.conspicuous) {
+                    SignalCheckLine.Level.ATTENTION
+                } else {
+                    SignalCheckLine.Level.GOOD
+                }
+            )
         }
         if (sbasInView) {
             add(
@@ -137,5 +173,11 @@ object SignalCheckSummary {
             )
         }
         return lines.sortedBy { it.level != SignalCheckLine.Level.PROBLEM }
+    }
+
+    /** The lines for the short card: the other systems only if something is wrong with them */
+    fun short(lines: List<SignalCheckLine>): List<SignalCheckLine> = lines.filter {
+        it.topic !in SignalCheckSection.OTHER_SYSTEMS.topics ||
+            it.level < SignalCheckLine.Level.GOOD
     }
 }

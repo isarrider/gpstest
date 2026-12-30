@@ -67,7 +67,11 @@ class SignalCheckOverviewTest {
     @Test
     fun level_isTheMostSeriousOfTheSection() {
         val lines = good + SignalCheckLine(Topic.TIME, Level.ATTENTION)
-        assertEquals(Level.ATTENTION, SignalCheckOverview.level(SignalCheckSection.POSITION_TIME, lines))
+        val systems = lines + SignalCheckLine(Topic.SYSTEMS, Level.GOOD) +
+            SignalCheckLine(Topic.STRENGTH, Level.ATTENTION)
+        assertEquals(
+            Level.ATTENTION, SignalCheckOverview.level(SignalCheckSection.OTHER_SYSTEMS, systems)
+        )
         assertEquals(Level.ATTENTION, SignalCheckOverview.level(SignalCheckSection.GALILEO, lines))
         assertEquals(Level.NEUTRAL, SignalCheckOverview.level(SignalCheckSection.CORRECTION, lines))
     }
@@ -87,6 +91,20 @@ class SignalCheckOverviewTest {
         assertEquals(Level.ATTENTION, level(Level.GOOD, Level.ATTENTION))
         assertEquals(Level.PROBLEM, level(Level.PROBLEM, Level.ATTENTION))
         assertEquals(Level.NEUTRAL, level(Level.NEUTRAL, Level.GOOD))
+        // A position or time that differs is a matter of this row as well
+        for ((topic, serious) in listOf(
+            Topic.POSITION to Level.PROBLEM, Topic.TIME to Level.ATTENTION
+        )) {
+            assertEquals(
+                serious,
+                SignalCheckOverview.level(
+                    SignalCheckSection.GALILEO,
+                    listOf(
+                        SignalCheckLine(Topic.OSNMA, Level.GOOD), SignalCheckLine(topic, serious)
+                    )
+                )
+            )
+        }
         assertEquals(Level.ATTENTION, level(Level.NEUTRAL, Level.ATTENTION))
         assertEquals(Level.PROBLEM, level(Level.PROBLEM, Level.GOOD))
         assertEquals(

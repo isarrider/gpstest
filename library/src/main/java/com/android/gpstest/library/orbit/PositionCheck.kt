@@ -256,7 +256,7 @@ object PositionSolver {
     }
 }
 
-/** What the phone reports as its position */
+/** A position to compare with, usually the one the phone reports */
 class PhonePosition(
     val latitude: Double,
     val longitude: Double,
@@ -319,8 +319,7 @@ object PositionCheck {
             DoubleArray(3) { solution.ecef[it] - reference[it] }, phone.latitude, phone.longitude
         )
         val distance = sqrt(enu[0] * enu[0] + enu[1] * enu[1])
-        // If the ranges disagree more than usual, the position is worse as well
-        val accuracy = solution.hdop * maxOf(RANGE_ERROR_METERS, solution.residual)
+        val accuracy = accuracy(solution)
         // Five times the usual error and some reserve: a false alarm would be worse than a miss
         val limit = 5 * sqrt(accuracy * accuracy + phone.accuracy * phone.accuracy) + 50
         return PositionCheckState(
@@ -336,19 +335,38 @@ object PositionCheck {
         )
     }
 
+    /** The position from [ranges] with its typical error, or null if it isn't good enough */
+    fun position(ranges: List<Range>): PhonePosition? {
+        if (ranges.size < PositionSolver.MIN_SATELLITES) return null
+        val solution = PositionSolver.solve(ranges)?.takeIf { it.hdop <= MAX_HDOP } ?: return null
+        val place = Wgs84.fromEcef(solution.ecef)
+        return PhonePosition(place[0], place[1], place[2], accuracy(solution))
+    }
+
+    // If the ranges disagree more than usual, the position is worse as well
+    private fun accuracy(solution: PositionSolution): Double =
+        solution.hdop * maxOf(RANGE_ERROR_METERS, solution.residual)
+
     /**
      * Distance from the times of sending and receiving. Until a receiver has read the full time
      * from the signal, it knows the time of sending only within a repeating period.
      *
      * @param receivedNanos time of the week of the measurement on the receiver's clock
      * @param sentNanos time of sending on the satellite's clock, within [periodNanos]
+     * @param maxTravelNanos longest travel time to accept
      * @return time of sending in seconds of the week and the distance in meters, or null if
      *   that's no distance to a satellite
      */
-    fun range(receivedNanos: Long, fraction: Double, sentNanos: Long, periodNanos: Long): Pair<Double, Double>? {
-        if (periodNanos < MIN_PERIOD_NANOS) return null
+    fun range(
+        receivedNanos: Long,
+        fraction: Double,
+        sentNanos: Long,
+        periodNanos: Long,
+        maxTravelNanos: Double = MAX_TRAVEL_NANOS
+    ): Pair<Double, Double>? {
+        if (periodNanos < MIN_PERIOD_NANOS || periodNanos < maxTravelNanos) return null
         val travel = Math.floorMod(receivedNanos - sentNanos, periodNanos) + fraction
-        if (travel < MIN_TRAVEL_NANOS || travel > MAX_TRAVEL_NANOS) return null
+        if (travel < MIN_TRAVEL_NANOS || travel > maxTravelNanos) return null
         val sent = (receivedNanos + fraction - travel) / 1e9
         return sent to travel * 1e-9 * OrbitData.LIGHT_SPEED
     }
@@ -359,4 +377,7 @@ object PositionCheck {
     // Galileo signals travel 77 to 97 ms; some reserve for the receiver's clock error
     private const val MIN_TRAVEL_NANOS = 60_000_000.0
     private const val MAX_TRAVEL_NANOS = 100_000_000.0
+
+    /** BeiDou has satellites in much higher orbits (IGSO), up to 137 ms away */
+    const val MAX_TRAVEL_BEIDOU_NANOS = 145_000_000.0
 }

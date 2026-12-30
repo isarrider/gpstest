@@ -718,7 +718,9 @@ class ForegroundOnlyLocationService : LifecycleService() {
                                 comparison = state.repairComparison,
                                 verifiedUtcMillis = state.verifiedUtcMillis,
                                 phoneClockOffsetMillis = state.phoneClockOffsetMillis,
-                                issues = state.knownIssueResults
+                                issues = state.knownIssueResults,
+                                systems = signalCheckRepository.systems.value,
+                                strength = signalCheckRepository.strength.value
                             ),
                             SystemClock.elapsedRealtime(),
                             now

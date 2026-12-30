@@ -20,6 +20,8 @@ import com.android.gpstest.library.galservices.RescueReply
 import com.android.gpstest.library.orbit.OrbitCheckState
 import com.android.gpstest.library.orbit.OrbitSystem
 import com.android.gpstest.library.orbit.PositionCheckState
+import com.android.gpstest.library.orbit.SystemPositions
+import com.android.gpstest.library.orbit.SystemPositionsState
 import com.android.gpstest.library.osnma.IssueResult
 import com.android.gpstest.library.osnma.KnownIssue
 import com.android.gpstest.library.osnma.OsnmaOptimizationStats
@@ -38,7 +40,9 @@ class SignalCheckData(
     val comparison: RepairComparisonState?,
     val verifiedUtcMillis: Long?,
     val phoneClockOffsetMillis: Long?,
-    val issues: Map<KnownIssue, IssueResult>
+    val issues: Map<KnownIssue, IssueResult>,
+    val systems: SystemPositionsState = SystemPositionsState(),
+    val strength: SignalStrengthState = SignalStrengthState()
 )
 
 /**
@@ -101,6 +105,22 @@ class SignalCheckCsvLog {
             "POSITION_CHECK", utcMillis, p.result, names(p.satellites), meters(p.distanceMeters),
             meters(p.heightDifferenceMeters), meters(p.accuracyMeters)
         )
+        if (data.systems.systems.isNotEmpty()) {
+            records += row(
+                "SYSTEM_POSITIONS", utcMillis, data.systems.reference,
+                *SystemPositions.SYSTEMS.flatMap { system ->
+                    val state = data.systems.systems[system]
+                    listOf(state?.result, state?.satellites?.size, meters(state?.distanceMeters))
+                }.toTypedArray()
+            )
+        }
+        if (data.strength.known) {
+            records += row(
+                "SIGNAL_STRENGTH", utcMillis, meters(data.strength.gainChangeDb),
+                meters(data.strength.spreadDb), data.strength.satellites,
+                if (data.strength.strongSignal) 1 else 0, if (data.strength.tooEven) 1 else 0
+            )
+        }
         val o = data.orbits
         records += row(
             "ORBIT_CHECK", utcMillis,
@@ -166,6 +186,9 @@ class SignalCheckCsvLog {
             "EWSS_WARNING,UnixTimeMillis,Satellites,CamfHex",
             "POSITION_CHECK,UnixTimeMillis,Result,Satellites,DistanceMeters," +
                 "HeightDifferenceMeters,ExpectedErrorMeters",
+            "SYSTEM_POSITIONS,UnixTimeMillis,ComparedWith,GpsResult,GpsSatellites," +
+                "GpsDistanceMeters,BeiDouResult,BeiDouSatellites,BeiDouDistanceMeters",
+            "SIGNAL_STRENGTH,UnixTimeMillis,GainChangeDb,SpreadDb,Satellites,StrongSignal,TooEven",
             "ORBIT_CHECK,UnixTimeMillis,Galileo,Gps,BeiDou,Comparisons,LargestMeters," +
                 "JumpsOrbitAndClockMeters",
             "OSNMA_REPAIRS,UnixTimeMillis,Words,RootKeyParts,TeslaKeys,RootKeysWithoutPadding," +

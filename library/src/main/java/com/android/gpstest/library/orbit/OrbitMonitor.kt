@@ -83,6 +83,10 @@ class OrbitMonitor {
         return jump
     }
 
+    /** The latest data of a satellite if it's fresh enough for calculating with it, or null */
+    fun orbit(system: OrbitSystem, svid: Int, tow: Double): OrbitData? =
+        latest[system to svid]?.takeIf { abs(it.age(tow)) < MAX_AGE_SECONDS }
+
     fun state() = OrbitCheckState(
         satellites = latest.keys.groupingBy { it.first }.eachCount(),
         comparisons = comparisons,
