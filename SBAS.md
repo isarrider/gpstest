@@ -24,7 +24,7 @@ The screen works on every phone, without any setup and without SBAS messages:
   from EDAS (see below), each value with a line that says what it means.
 - **What does this mean?**: SBAS in plain words.
 
-The last two are open at first and fold with a tap on their title.
+All cards are open at first and fold with a tap on their title. The app remembers which are folded.
 
 ### Direction and share of the time
 

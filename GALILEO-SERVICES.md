@@ -21,7 +21,7 @@ Fork only. What the app finds out about the signals beyond the position: whether
 | Correction (SBAS) | [SBAS](SBAS.md) | Does the phone receive EGNOS, WAAS or another system, use it, and where do the satellites stand? |
 | Emergency warnings | Galileo services | Is there a public warning (EWSS)? Is Galileo answering emergency beacons (SAR)? |
 
-The color of the Galileo row only depends on whether satellites are verified. Missing pages turn it yellow only while none is, as they don't matter otherwise.
+The Galileo row is green when satellites are verified and most pages arrive, and yellow when many pages are missing (less than 80 %), also while satellites are verified. Many pages or repairs alone don't make it green.
 
 ## The Galileo screen
 
@@ -35,7 +35,7 @@ Orbit data goes through three steps, and the screen shows them in this order, be
 | Technical details | keys, tags, pages, timing and the latest events, each with a line that says what it means |
 | What does this mean? | pages, repair, OSNMA, root key and the limits in plain words |
 
-The last two are open at first and fold with a tap on their title.
+All cards are open at first and fold with a tap on their title. The app remembers which are folded, also after it was closed.
 
 ## Emergency warnings and rescue replies
 
