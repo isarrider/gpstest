@@ -1382,7 +1382,7 @@
     </plurals>
     <!-- What does this mean? -->
     <string name="galileo_meaning_why">Why check at all?</string>
-    <string name="galileo_meaning_why_text">Signals of navigation satellites can be imitated (spoofing), and a phone then shows a wrong position. Galileo is the only system so far that signs its orbit data for everyone, so a receiver can tell the real data from an imitation.</string>
+    <string name="galileo_meaning_why_text">Signals of navigation satellites can be imitated (spoofing), and a phone then shows a wrong position. Galileo signs its orbit data, so a receiver can tell the real data from an imitation.</string>
     <string name="galileo_meaning_page">Pages</string>
     <string name="galileo_meaning_page_text">Satellites send their data in small parts, one every two seconds. Phones miss many of them: with a weak signal, or while the GNSS chip saves power. A satellite can only be verified once enough pages have arrived.</string>
     <string name="galileo_meaning_repair">Repair</string>
@@ -1392,7 +1392,7 @@
     <string name="galileo_meaning_kroot">Root key</string>
     <string name="galileo_meaning_kroot_text">All keys go back to one root key that Galileo signs. The app has it built in or remembers it from last time. Otherwise it has to arrive first, which takes a few minutes.</string>
     <string name="galileo_meaning_limits">What it doesn\'t tell</string>
-    <string name="galileo_meaning_limits_text">OSNMA proves where the data comes from, not that the signal took the direct way: a recorded and replayed signal can still give a wrong position. The row "Position and time" checks for that as far as possible. Other systems, such as GPS, aren\'t verified.</string>
+    <string name="galileo_meaning_limits_text">OSNMA proves where the data comes from, not that the signal took the direct way: a recorded and replayed signal can still give a wrong position. The row "Position and time" checks for that as far as possible. The app can\'t verify other systems, such as GPS.</string>
     <!-- One line below each technical value -->
     <string name="orbit_repair_meaning_earlier">The orbit data was ready before all of it had arrived.</string>
     <string name="orbit_repair_meaning_only">Without the repair, it never got complete.</string>
@@ -1403,7 +1403,7 @@
     <string name="osnma_meaning_kroot">The key all others go back to, signed by Galileo. It\'s sent in numbered parts.</string>
     <string name="osnma_meaning_status">What Galileo says about the service. ✓: this was signed, too.</string>
     <string name="osnma_meaning_public_key">Checks Galileo\'s signature of the root key. It rarely changes.</string>
-    <string name="osnma_meaning_chain">The key in use now. A new one arrives every 30 seconds and is derived from the root key.</string>
+    <string name="osnma_meaning_chain">The key in use now. A new one arrives every 30 seconds, and each leads back to the root key.</string>
     <string name="osnma_meaning_tags">Check codes that matched. CED: orbit and clock, timing: time offsets, slow MAC: for clocks that are less exact.</string>
     <string name="osnma_meaning_pages">What the phone delivered, and why some of it couldn\'t be used.</string>
     <string name="osnma_meaning_layout">Some phones arrange the bits of a page differently from Android\'s documentation.</string>
