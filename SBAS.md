@@ -21,7 +21,8 @@ The screen works on every phone, without any setup and without SBAS messages:
   received. For each: PRN, name and orbital position, the direction and height in the sky (e.g.
   "SSE, 30° up"), and C/N0 with use in the fix, or "Not received"; "test (MT 0)" if its messages
   from the phone say "don't use".
-- **Used over time**: the last 30 minutes, one block per minute.
+- **Used over time**: the last 30 minutes, one block per minute. The darkest blocks are minutes in
+  which the app wasn't listening.
 - **Technical details**: which messages the phone delivers, and the SBAS data decoded from them or
   from EDAS (see below), each value with a line that says what it means.
 - **What does this mean?**: SBAS in plain words.
