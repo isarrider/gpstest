@@ -20,7 +20,8 @@ jobs:
         include:
           # - { set: themes-before, ref: upstream-master-for-screenshots, own: true }
           # - { set: fork-galileo-sbas, ref: integrate/2026-12-30-moving, own: true }
-          - { set: fork-file-output, ref: integrate/2026-12-30-moving, own: true }
+          # - { set: fork-file-output, ref: integrate/2026-12-30-moving, own: true }
+          - { set: fork-cross-check, ref: integrate/2026-12-30-cross, own: true }
           # - { set: themes, ref: feature/themes-pr, own: true }
           # - { set: fork-signal-check, ref: feature/orbit-repair-details }
           # - { set: pr890-by-satellite, ref: feature/status-layout-toggle }
