@@ -244,7 +244,7 @@ class PrScreenshots {
     /** Nothing received: what's for this place, further down the details and explanations */
     @Test
     fun detailsSbasNone() = inAllThemes("sbas-none") {
-        LazyColumn {
+        LazyColumn(state = LazyListState(0, 900)) {
             item {
                 SbasScreen(
                     EgnosUiState(), emptyList(), PhoneSbasStats(), SbasUsageState(), somewhere
@@ -311,7 +311,7 @@ class PrScreenshots {
     )
 
     private fun inAllThemes(name: String, content: @Composable () -> Unit) {
-        for (theme in listOf(ColorTheme.LIGHT, ColorTheme.BLACK)) {
+        for (theme in listOf(ColorTheme.LIGHT)) {
             ActivityScenario.launch(PreviewActivity::class.java).use { scenario ->
                 scenario.onActivity { activity ->
                     activity.setContent {
@@ -328,12 +328,18 @@ class PrScreenshots {
                 // The software-rendered emulator needs a moment for the first frame
                 SystemClock.sleep(2_000)
                 shell("mkdir -p $FOLDER")
-                shell("screencap -p $FOLDER/gs-$name-1-${theme.name.lowercase()}.png")
-                // Scrolls through long screens
-                if (name == "galileo" || name.startsWith("sbas")) for (page in 2..6) {
-                    shell("input swipe 700 2200 700 500 1500")
-                    SystemClock.sleep(1_500)
-                    shell("screencap -p $FOLDER/gs-$name-$page-${theme.name.lowercase()}.png")
+                shell("screencap -p $FOLDER/fold-$name-1-${theme.name.lowercase()}.png")
+                if (name == "galileo") {
+                    // Folds steps 1 and 2 with taps, then opens the screen again
+                    shell("input tap 700 400"); SystemClock.sleep(1_500)
+                    shell("screencap -p $FOLDER/fold-$name-2-${theme.name.lowercase()}.png")
+                    scenario.recreate()
+                    SystemClock.sleep(1_000)
+                    scenario.onActivity { activity ->
+                        activity.setContent { AppTheme(theme) { content() } }
+                    }
+                    SystemClock.sleep(2_500)
+                    shell("screencap -p $FOLDER/fold-$name-3-${theme.name.lowercase()}.png")
                 }
             }
         }
