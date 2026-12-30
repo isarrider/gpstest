@@ -136,6 +136,25 @@ OSNMA makes up for missing pages with the methods of the upstream PRs [#906](htt
 
 It can't make up for a satellite with fewer than 4 blocks, or for the tags.
 
+**How long a block takes.** Each block is one page, so 2 seconds. Measured in a recording of all satellites (`16_AUG_2023_GST_05_00_01_8min.csv`), which has every page:
+
+| Block | Second of the 30 s subframe | Comes again after |
+| --- | --- | --- |
+| Data 2 and 4 (word types 2, 4) | 0, 2 | 30 s |
+| Data 1 and 3 (word types 1, 3) | 20, 22 | 30 s |
+| Repair (17 to 20) | 10, 12: two of the four, the other two in the next subframe | 60 s |
+
+So a complete set takes 24 to 30 seconds without any loss. Each lost data block normally costs another 30 seconds.
+
+**Error correction at other levels.**
+
+| Level | Correction | Who applies it |
+| --- | --- | --- |
+| Page (2 s) | convolutional code with interleaving; a CRC finds what's left | the GNSS chip; an app only gets the result |
+| Orbit data (4 of the 15 pages of a subframe) | Reed-Solomon | the app |
+| Root key and TESLA key parts | see the table above | the app |
+| Subframe as a whole, tags | none | – |
+
 **Orbit data.** The card *2 Repaired* shows the 8 blocks of each satellite received in the last 5 minutes: received, rebuilt or missing. Satellites repeat their data all the time, so most lost blocks arrive later anyway, and the repair mainly saves the wait. That's why the card doesn't just count rebuilt blocks, but how much earlier data sets were complete, and how many blocks never arrived. Code: `library/…/osnma/OrbitRepairTracker.kt`. In recorded logs:
 
 | Log | Complete earlier | Blocks never received | Of these rebuilt |
