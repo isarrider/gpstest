@@ -144,7 +144,7 @@ It can't make up for a satellite with fewer than 4 blocks, or for the tags.
 | Data 1 and 3 (word types 1, 3) | 20, 22 | 30 s |
 | Repair (17 to 20) | 10, 12: two of the four, the other two in the next subframe | 60 s |
 
-So a complete set takes 24 to 30 seconds without any loss. Each lost data block normally costs another 30 seconds.
+So without any loss, a complete set takes 14 to 32 seconds, depending on when the phone starts to listen, and 14 to 22 seconds with the repair blocks. A lost data block comes again 30 seconds later; often a repair block arrives sooner.
 
 **Error correction at other levels.**
 
