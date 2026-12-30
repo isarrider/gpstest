@@ -16,14 +16,14 @@ What was offered to [barbeau/gpstest](https://github.com/barbeau/gpstest/pulls?q
 
 When a feature that was already offered changes in this fork, its PR is updated, or gets a new PR if it's merged.
 
-**Offered: 9 merged, 1 open, 4 ready**
+**Offered: 9 merged, 2 open, 3 ready**
 
 | Status | PR | What | Lines of code | Lines of tests | Merged | In this fork | Branch |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 🔵 ready | to be opened | SBAS systems by the current PRN list (e.g. 121 is EGNOS, 139 is MSAS; KASS, Pak-SBAS, ANGA, A-SBAS and UK SBAS are new), and their bands | 🟢 60 | 60 | – | already in | [`fix/sbas-prn-assignments`](https://github.com/isarrider/gpstest/tree/fix/sbas-prn-assignments) |
 | 🔵 ready | to be opened | Location turned off: no "have a fix" after a rotation (suggested in the review of #892) | 🟢 3 | – | – | already in | [`fix/location-off-fix-state`](https://github.com/isarrider/gpstest/tree/fix/location-off-fix-state) |
 | 🔵 ready | to be opened | Status: average C/N0 in the satellite details, fix card with its second column at the right edge | 🟢 85 | 10 | – | already in | [`feature/status-cn0-average-and-fix-card`](https://github.com/isarrider/gpstest/tree/feature/status-cn0-average-and-fix-card) |
-| 🔵 ready | to be opened | Known Android issues: four more bugs, of GPS, BeiDou and GLONASS messages (addition to #894) | 🟢 330 | 150 | – | already in | [`feature/known-issues-gps-beidou-glonass`](https://github.com/isarrider/gpstest/tree/feature/known-issues-gps-beidou-glonass) |
+| 🟡 open | [#921](https://github.com/barbeau/gpstest/pull/921) | Known Android issues: four more bugs, of GPS, BeiDou and GLONASS messages (addition to #894) | 🟢 330 | 150 | – | already in | [`feature/known-issues-gps-beidou-glonass`](https://github.com/isarrider/gpstest/tree/feature/known-issues-gps-beidou-glonass) |
 | 🟡 open | [#893](https://github.com/barbeau/gpstest/pull/893) | Target Android 17 (API 37) | 🟢 3 | – | – | already in | [`feature/target-sdk-37`](https://github.com/isarrider/gpstest/tree/feature/target-sdk-37) |
 | 🟢 merged | [#899](https://github.com/barbeau/gpstest/pull/899) | GNSS capabilities screen (declared vs. seen) | 🟡 1,370 | 320 | 2026-12-29 | in the side menu instead of the Help list | [`feature/gnss-capabilities-pr`](https://github.com/isarrider/gpstest/tree/feature/gnss-capabilities-pr) |
 | 🟢 merged | [#892](https://github.com/barbeau/gpstest/pull/892) | Time since first fix (TSFF) next to the TTFF | 🟢 160 | 100 | 2026-12-29 | same | [`feature/tsff-pr`](https://github.com/isarrider/gpstest/tree/feature/tsff-pr) |
