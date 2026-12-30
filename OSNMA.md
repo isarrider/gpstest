@@ -151,10 +151,10 @@ tracking notification.
   until that changes.
 - **POOR RECEPTION** (amber chip and hint in the details): Galileo pages arrive, but fewer than half of the 30-second subframes
   are complete, or the pages stopped while tracking. Each satellite's authentication data needs
-  all 15 pages of a subframe, so authentication becomes slow or stops. This is usually the chip
-  saving power (duty cycling) or tracking only the E1 pilot signal, which carries no data. Keep
-  **Force full GNSS measurements** on (Android 12 and later), keep the screen on, and give the
-  phone a clear view of the sky. The share of complete subframes is shown in the details.
+  all 15 pages of a subframe, so authentication becomes slow or stops. This happens
+  while walking, when the chip saves power (duty cycling) or when it tracks only the E1 pilot
+  signal, which carries no data. Hold the phone still with a clear view of the sky, and keep
+  **Force full GNSS measurements** on (Android 12 and later). The share of complete subframes is shown in the details.
 - **ALERT**: an authenticated OSNMA Alert Message was received. All keys, including the built-in
   Merkle tree root, are no longer trusted. Import new key material from the GSC to resume.
 
@@ -420,7 +420,8 @@ it takes longer, mostly until all parts of the TESLA root key have been received
 **Subframes** row shows how many subframes were complete (the share once there are 20, as fewer would
 make it jump around), and the card shows a hint when fewer than half are. Authentication doesn't
 need complete subframes, so it can succeed while that row still shows few. Turning on **Force full GNSS measurements**, both in GPSTest's settings and in Android's
-developer options, and keeping the screen on can help.
+developer options, can help. Holding the phone still helps the most: while walking, a Pixel 8 Pro
+delivered nearly no pages (see [GALILEO-SERVICES.md](GALILEO-SERVICES.md#page-reception)).
 
 ### Time of each page
 

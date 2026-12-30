@@ -778,7 +778,7 @@
     <string name="osnma_pages_value">%1$d received, %2$d used (%3$d with OSNMA), %4$d without time, %5$d not nominal, %6$d CRC errors, %7$d rejoined, %8$d repeated</string>
     <string name="osnma_reception_stalled">Galileo navigation pages stopped arriving.</string>
     <string name="osnma_reception_incomplete">Many Galileo navigation pages are missing (only %1$d%% of the subframes are complete), so authentication takes longer.</string>
-    <string name="osnma_reception_advice">The GNSS chip may be saving power: keep \"Force full GNSS measurements\" on in Settings, keep the screen on, and give it a clear view of the sky.</string>
+    <string name="osnma_reception_advice">Hold the phone still with a clear view of the sky, and keep \"Force full GNSS measurements\" on in Settings.</string>
     <string name="osnma_label_subframes">Subframes</string>
     <string name="osnma_label_device_parity">Device parity</string>
     <string name="osnma_label_layout">Data layout</string>
@@ -1078,7 +1078,7 @@
     <string name="known_issue_repacked_title">Galileo pages with moved and lost bits</string>
     <string name="known_issue_repacked_description">The phone delivers Galileo I/NAV pages with some bytes moved or overwritten, which loses 14 bits of each page. GPSTest detects this and recovers the bits from the page\'s checksum.</string>
     <string name="known_issue_missing_title">Many Galileo pages missing</string>
-    <string name="known_issue_missing_description">Fewer than half of the Galileo subframes arrive complete, so OSNMA takes longer. Likely this bug, but poor reception (indoors, power saving) looks the same.</string>
+    <string name="known_issue_missing_description">Fewer than half of the Galileo subframes arrive complete, so OSNMA takes longer. Likely this bug, but poor reception (indoors, while walking) looks the same.</string>
     <string name="known_issue_repeated_title">Pages delivered twice</string>
     <string name="known_issue_repeated_description">Some pages arrive twice in a row. GPSTest drops the repeats.</string>
     <string name="known_issue_last_page_title">Last page numbered with the next subframe</string>
@@ -1167,7 +1167,8 @@
     <string name="galserv_pages_value">%1$d%% in the last 5 minutes</string>
     <string name="galserv_pages_early">Counting…</string>
     <string name="galserv_label_per_satellite">Per satellite</string>
-    <string name="galserv_pages_missing_hint">The phone misses many Galileo pages. A warning needs 8 pages in a row and a rescue reply 4, so some can be missed. More may arrive with \"Force full GNSS measurements\" on in Settings, the screen on and a clear view of the sky.</string>
+    <string name="galserv_pages_missing_hint">The phone misses many Galileo pages. A warning needs 8 pages in a row and a rescue reply 4, so some can be missed. More arrive if you hold it still with a clear view of the sky, and with \"Force full GNSS measurements\" on in Settings.</string>
+    <string name="galserv_pages_moving_hint">You\'re moving: while walking, a phone loses nearly all Galileo pages. Stand still for a few minutes to verify satellites. The position isn\'t affected.</string>
     <string name="galserv_explanation">Galileo also sends public emergency warnings and tells emergency beacons that their distress call was received. The warning service hasn\'t officially started, so there may be none for a long time. Don\'t rely on this app for warnings. Beacon IDs are never shown or saved.</string>
 
     <!-- Orbit data check -->
@@ -1261,6 +1262,11 @@
     <string name="reception_chart_description">Pages received in each of the last %1$d minutes: between %2$d%% and %3$d%%</string>
     <string name="reception_chart_start">30 min ago</string>
     <string name="reception_chart_screen_off">▂ screen off</string>
+    <string name="reception_chart_moving">● moving</string>
+    <plurals name="reception_chart_moving_description">
+        <item quantity="one">moving in %1$d of them</item>
+        <item quantity="other">moving in %1$d of them</item>
+    </plurals>
     <string name="reception_chart_now">Now</string>
 
     <!-- Signal check: short card on the Status screen, and a screen of its own -->

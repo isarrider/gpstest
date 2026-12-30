@@ -540,6 +540,7 @@ class ForegroundOnlyLocationService : LifecycleService() {
                 //Log.d(TAG, "Service location: ${it.toNotificationTitle()}")
                 currentLocation = it
                 signalCheckRepository.onLocation(it)
+                osnmaRepository.onLocation(it)
 
                 gpxTrackRecorder.onLocation(it, gpxFixContext.snapshot())
 
