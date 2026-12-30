@@ -83,6 +83,7 @@ import com.android.gpstest.library.model.SbasType
 import com.android.gpstest.library.orbit.OrbitCheckState
 import com.android.gpstest.library.orbit.PositionCheckState
 import com.android.gpstest.library.orbit.SystemPositionsState
+import com.android.gpstest.library.signalcheck.CrossCheckState
 import com.android.gpstest.library.signalcheck.SignalStrengthState
 import com.android.gpstest.library.signalcheck.VerifiedSeals
 import com.android.gpstest.library.osnma.OsnmaMark
@@ -114,6 +115,7 @@ fun StatusScreen(
     positionCheckState: StateFlow<PositionCheckState>,
     systemPositionsState: StateFlow<SystemPositionsState>,
     signalStrengthState: StateFlow<SignalStrengthState>,
+    crossCheckState: StateFlow<CrossCheckState>,
     closeDetails: Flow<Unit> = emptyFlow(),
     visible: Boolean = true,
     onOpenSignalCheck: () -> Unit = {},
@@ -146,6 +148,7 @@ fun StatusScreen(
     val positionCheck: PositionCheckState by positionCheckState.collectAsState()
     val systemPositions: SystemPositionsState by systemPositionsState.collectAsState()
     val signalStrength: SignalStrengthState by signalStrengthState.collectAsState()
+    val crossCheck: CrossCheckState by crossCheckState.collectAsState()
     val seals = if (osnmaShown(osnma)) fixSeals(location, osnma, positionCheck) else null
     // Layout chosen in the sort dialog: the classic table (one row per signal) or the grouped list
     val classicList: Boolean by preferenceState(R.string.pref_key_classic_status_list) { p, key ->
@@ -218,6 +221,7 @@ fun StatusScreen(
                     allStatuses.filter { it.gnssType == GnssType.SBAS },
                     systemPositions,
                     signalStrength,
+                    crossCheck,
                     onOpenSignalCheck
                 )
             }

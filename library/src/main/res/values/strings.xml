@@ -1388,6 +1388,58 @@
     <string name="seal_time_not_checked">Time not checked with Galileo yet</string>
     <string name="seal_time_differs">Time doesn\'t fit the verified Galileo satellites</string>
 
+    <!-- Signal check: cross-check of GNSS with what the phone knows without satellites -->
+    <string name="cross_check_title">Cross-check</string>
+    <string name="cross_check_fitting">%1$d of %2$d fit</string>
+    <!-- %1$s: names, e.g. "Position, Movement" -->
+    <string name="cross_check_differing">differs: %1$s</string>
+    <plurals name="cross_check_need_network">
+        <item quantity="one">%1$d needs a network</item>
+        <item quantity="other">%1$d need a network</item>
+    </plurals>
+    <string name="cross_check_answer_ok">GNSS fits the phone</string>
+    <string name="cross_check_answer_problem">GNSS contradicts the phone</string>
+    <!-- %1$s: names, e.g. "Position, Movement" -->
+    <string name="cross_check_answer_problem_text">Doesn\'t fit: %1$s. Several differences at the same time hardly have a harmless reason. Don\'t rely on the position.</string>
+    <!-- %1$s: a name, e.g. "Movement" -->
+    <string name="cross_check_answer_hint">%1$s doesn\'t fit</string>
+    <string name="cross_check_answer_hint_text">This alone doesn\'t mean that the position is wrong. The reasons are often harmless, see below.</string>
+    <string name="cross_check_answer_waiting_text">This needs a position from GNSS and takes up to two minutes.</string>
+    <string name="cross_label_result">Result</string>
+    <string name="cross_label_gnss">GNSS</string>
+    <string name="cross_label_network">Network</string>
+    <string name="cross_label_sensors">Sensors</string>
+    <string name="cross_label_barometer">Barometer</string>
+    <string name="cross_waiting">Collecting data</string>
+    <!-- %1$s: a distance or time, e.g. "18 m" -->
+    <string name="cross_checking">%1$s apart, still checking</string>
+    <string name="cross_matches">Fits, %1$s apart</string>
+    <string name="cross_differs">%1$s apart</string>
+    <string name="cross_seconds">%1$.1f s</string>
+    <string name="cross_position_title">Position</string>
+    <string name="cross_position_subtitle">Compared with Wi-Fi and cell towers</string>
+    <string name="cross_position_unavailable">Needs Wi-Fi or a mobile network, and location accuracy turned on in the phone\'s settings</string>
+    <string name="cross_movement_title">Movement</string>
+    <string name="cross_movement_subtitle">Compared with the motion sensors</string>
+    <string name="cross_movement_both_moving">Fits, both say moving</string>
+    <string name="cross_movement_both_still">Fits, both say still</string>
+    <string name="cross_movement_ok">No contradiction</string>
+    <string name="cross_movement_differs">GNSS moves, the phone lies still</string>
+    <string name="cross_motion_still">no movement</string>
+    <string name="cross_motion_slight">slight movement</string>
+    <string name="cross_motion_moving">movement</string>
+    <string name="cross_altitude_title">Altitude</string>
+    <string name="cross_altitude_subtitle">Change within 5 minutes, compared with the barometer</string>
+    <string name="cross_time_title">Time</string>
+    <string name="cross_time_subtitle">Compared with the time from the internet</string>
+    <string name="cross_time_unavailable">Needs an internet connection once after the phone was restarted</string>
+    <string name="cross_meaning_why">Why is one difference only a hint?</string>
+    <string name="cross_meaning_why_text">Forged signals change what GNSS says, but not the Wi-Fi around you, the motion sensors, the air pressure or the time on the internet. Each of these can be wrong for a harmless reason, though. Two of them at the same time hardly are, so only that counts as a problem. If everything fits, that\'s no proof that the signals are genuine.</string>
+    <string name="cross_meaning_position_text">The phone looks up the Wi-Fi networks and cell towers around it. It counts if that place is at least 500 m away for more than 40 seconds, or more if it\'s inaccurate. Harmless reasons: a router that has moved house, or the Wi-Fi in a train.</string>
+    <string name="cross_meaning_movement_text">It only counts if GNSS drives for 40 seconds (more than about 11 km/h) while the phone lies perfectly still. Harmless reason: a very smooth ride in a train or a plane.</string>
+    <string name="cross_meaning_altitude_text">The air pressure falls when you go up. It also changes with the weather, so only the last 5 minutes are compared, and only a difference of 50 m or more counts. Harmless reasons: the pressure in a tunnel or a cable car, or poor reception.</string>
+    <string name="cross_meaning_time_text">Android gets the time from the internet about once a day and counts on by itself. It counts if GNSS is more than 5 seconds away. The phone\'s own clock is compared on the Galileo screen.</string>
+
     <!-- Signal check: Galileo screen, in four steps -->
     <string name="card_expanded">Expanded</string>
     <string name="card_collapsed">Collapsed</string>

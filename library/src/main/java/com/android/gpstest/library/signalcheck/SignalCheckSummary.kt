@@ -32,7 +32,10 @@ data class SignalCheckLine(val topic: Topic, val level: Level) {
         SYSTEMS, ORBITS,
 
         /** The receiver's gain, and how evenly strong the signals are */
-        STRENGTH, SBAS, WARNINGS, PAGES, REPAIRS
+        STRENGTH,
+
+        /** GNSS compared with the network, motion sensors, barometer and internet time */
+        CROSS_CHECK, SBAS, WARNINGS, PAGES, REPAIRS
     }
 
     enum class Level {
@@ -82,7 +85,8 @@ object SignalCheckSummary {
         sbasInView: Boolean,
         sbasUsed: Boolean,
         systems: SystemPositionsState = SystemPositionsState(),
-        strength: SignalStrengthState = SignalStrengthState()
+        strength: SignalStrengthState = SignalStrengthState(),
+        cross: CrossCheckState = CrossCheckState()
     ): List<SignalCheckLine> {
         val lines = ArrayList<SignalCheckLine>()
         fun add(topic: SignalCheckLine.Topic, level: SignalCheckLine.Level) {
@@ -156,6 +160,17 @@ object SignalCheckSummary {
                 }
             )
         }
+        // One difference is a hint, two are a problem
+        if (cross.fitting + cross.differing > 0) {
+            add(
+                SignalCheckLine.Topic.CROSS_CHECK,
+                when {
+                    cross.problem -> SignalCheckLine.Level.PROBLEM
+                    cross.differing > 0 -> SignalCheckLine.Level.ATTENTION
+                    else -> SignalCheckLine.Level.GOOD
+                }
+            )
+        }
         if (sbasInView) {
             add(
                 SignalCheckLine.Topic.SBAS,
@@ -175,9 +190,15 @@ object SignalCheckSummary {
         return lines.sortedBy { it.level != SignalCheckLine.Level.PROBLEM }
     }
 
-    /** The lines for the short card: the other systems only if something is wrong with them */
+    /**
+     * The lines for the short card: the other systems only if something is wrong with them, and
+     * the cross-check only if it's a problem, as a single difference often has a harmless reason
+     */
     fun short(lines: List<SignalCheckLine>): List<SignalCheckLine> = lines.filter {
-        it.topic !in SignalCheckSection.OTHER_SYSTEMS.topics ||
-            it.level < SignalCheckLine.Level.GOOD
+        when (it.topic) {
+            SignalCheckLine.Topic.CROSS_CHECK -> it.level == SignalCheckLine.Level.PROBLEM
+            in SignalCheckSection.OTHER_SYSTEMS.topics -> it.level < SignalCheckLine.Level.GOOD
+            else -> true
+        }
     }
 }

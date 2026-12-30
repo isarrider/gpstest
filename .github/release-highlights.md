@@ -1,5 +1,6 @@
 **New in this build**
 
+- Signal check: a new row "Cross-check" compares GNSS with what the phone knows without satellites: position (Wi-Fi and cell towers), movement (motion sensors), altitude (barometer) and time (internet). One difference is a hint, two at the same time are a problem. It works on phones without navigation messages, too
 - Page reception: the chart marks minutes in which you were moving, as walking costs nearly all Galileo pages, and it keeps running when no page arrives. The hint now says to hold the phone still. The log file records movement, too
 - SBAS screen: says so when it only lacks the internet, and explains the dark blocks in the chart
 - Settings, Logging and Output: sorted by file, and each switch says which lines it adds to which file and how much an hour takes. Three switches (satellite status, orientation, OSNMA) no longer stop logging when you leave the app

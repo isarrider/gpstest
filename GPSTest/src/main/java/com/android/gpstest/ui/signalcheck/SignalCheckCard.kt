@@ -40,6 +40,7 @@ import com.android.gpstest.library.orbit.PositionCheckState
 import com.android.gpstest.library.orbit.SystemPositionsState
 import com.android.gpstest.library.osnma.OsnmaMainState
 import com.android.gpstest.library.osnma.totalRepairs
+import com.android.gpstest.library.signalcheck.CrossCheckState
 import com.android.gpstest.library.signalcheck.SignalCheckLine
 import com.android.gpstest.library.signalcheck.SignalCheckLine.Level
 import com.android.gpstest.library.signalcheck.SignalCheckLine.Topic
@@ -48,6 +49,7 @@ import com.android.gpstest.library.signalcheck.SignalStrengthState
 import com.android.gpstest.ui.components.Card
 import com.android.gpstest.ui.components.ChipColors
 import com.android.gpstest.ui.components.StatusChip
+import com.android.gpstest.ui.status.crossCheckSummary
 import com.android.gpstest.ui.status.hazardName
 import com.android.gpstest.ui.status.osnmaShown
 import com.android.gpstest.ui.status.positionResult
@@ -69,6 +71,7 @@ fun SignalCheckCard(
     sbas: List<SatelliteStatus>,
     systems: SystemPositionsState = SystemPositionsState(),
     strength: SignalStrengthState = SignalStrengthState(),
+    cross: CrossCheckState = CrossCheckState(),
     onOpen: () -> Unit
 ) {
     val shown = osnmaShown(osnma)
@@ -83,7 +86,8 @@ fun SignalCheckCard(
         sbasInView = sbas.isNotEmpty(),
         sbasUsed = sbas.any { it.usedInFix },
         systems = systems,
-        strength = strength
+        strength = strength,
+        cross = cross
     )
     val lines = SignalCheckSummary.short(all)
     if (lines.isEmpty()) return
@@ -120,7 +124,9 @@ fun SignalCheckCard(
                 ) {
                     Text(text = label(line.topic, sbas), fontSize = 13.sp)
                     StatusChip(
-                        value(line, osnma, services, position, orbits, sbas, systems, strength),
+                        value(
+                            line, osnma, services, position, orbits, sbas, systems, strength, cross
+                        ),
                         when (line.level) {
                             Level.PROBLEM -> ChipColors.Red
                             Level.ATTENTION -> ChipColors.Amber
@@ -147,6 +153,7 @@ internal fun label(topic: Topic, sbas: List<SatelliteStatus>): String = when (to
     Topic.ORBITS -> stringResource(R.string.orbit_check_section)
     Topic.SYSTEMS -> stringResource(R.string.signal_check_line_systems)
     Topic.STRENGTH -> stringResource(R.string.signal_strength_title)
+    Topic.CROSS_CHECK -> stringResource(R.string.cross_check_title)
     // The system the phone receives: EGNOS, WAAS, ...
     Topic.SBAS -> stringResource(
         R.string.signal_check_line_sbas,
@@ -166,7 +173,8 @@ internal fun value(
     orbits: OrbitCheckState,
     sbas: List<SatelliteStatus>,
     systems: SystemPositionsState,
-    strength: SignalStrengthState
+    strength: SignalStrengthState,
+    cross: CrossCheckState
 ): String = when (line.topic) {
     Topic.OSNMA -> {
         val failed = osnma.status?.recentFailures()?.size ?: 0
@@ -202,6 +210,7 @@ internal fun value(
             else -> R.string.signal_check_row_strength_usual
         }
     )
+    Topic.CROSS_CHECK -> crossCheckSummary(cross)
     Topic.TIME -> stringResource(
         R.string.signal_check_time, (osnma.phoneClockOffsetMillis ?: 0) / 1000.0
     )

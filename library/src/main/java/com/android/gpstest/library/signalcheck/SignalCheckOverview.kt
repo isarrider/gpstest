@@ -26,6 +26,9 @@ enum class SignalCheckSection(vararg val topics: Topic) {
 
     /** GPS and BeiDou don't protect their open signals: here only plausibility can be checked */
     OTHER_SYSTEMS(Topic.SYSTEMS, Topic.ORBITS, Topic.STRENGTH),
+
+    /** Whether GNSS fits what the phone knows without satellites, see [CrossCheck] */
+    CROSS_CHECK(Topic.CROSS_CHECK),
     CORRECTION(Topic.SBAS),
     WARNINGS(Topic.WARNINGS)
 }

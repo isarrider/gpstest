@@ -32,6 +32,7 @@ import com.android.gpstest.ForegroundOnlyLocationService
 import com.android.gpstest.R
 import com.android.gpstest.io.GpxTrackRecorder
 import com.android.gpstest.library.capabilities.SeenCapabilitiesTracker
+import com.android.gpstest.library.data.CrossCheckRepository
 import com.android.gpstest.library.data.EgnosRepository
 import com.android.gpstest.library.data.KnownIssuesStore
 import com.android.gpstest.library.data.OsnmaRepository
@@ -77,6 +78,9 @@ class KnownIssuesActivity : AppCompatActivity() {
     /** Only needed for the Signal check screen */
     @Inject
     lateinit var signalCheckRepository: Lazy<SignalCheckRepository>
+
+    @Inject
+    lateinit var crossCheckRepository: Lazy<CrossCheckRepository>
 
     @Inject
     lateinit var egnosRepository: Lazy<EgnosRepository>
@@ -133,6 +137,7 @@ class KnownIssuesActivity : AppCompatActivity() {
                     SignalCheckScreen(
                         osnmaRepository,
                         signalCheckRepository.get(),
+                        crossCheckRepository.get(),
                         egnosRepository.get(),
                         start = if (galileoCheck) SignalCheckSection.GALILEO else null,
                         onTitle = { supportActionBar?.setTitle(it) },

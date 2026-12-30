@@ -32,6 +32,7 @@ import androidx.fragment.app.activityViewModels
 import com.android.gpstest.Application.Companion.app
 import com.android.gpstest.Application.Companion.prefs
 import com.android.gpstest.R
+import com.android.gpstest.library.data.CrossCheckRepository
 import com.android.gpstest.library.data.EgnosRepository
 import com.android.gpstest.library.data.OsnmaRepository
 import com.android.gpstest.library.data.SignalCheckRepository
@@ -55,6 +56,9 @@ class StatusFragment : Fragment() {
 
     @Inject
     lateinit var signalCheckRepository: SignalCheckRepository
+
+    @Inject
+    lateinit var crossCheckRepository: CrossCheckRepository
 
     /** Closes the open signal details of the grouped list */
     private val closeDetails = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
@@ -86,6 +90,7 @@ class StatusFragment : Fragment() {
                         positionCheckState = signalCheckRepository.position,
                         systemPositionsState = signalCheckRepository.systems,
                         signalStrengthState = signalCheckRepository.strength,
+                        crossCheckState = crossCheckRepository.state,
                         closeDetails = closeDetails,
                         visible = visible.value,
                         onOpenSignalCheck = { (activity as? MainActivity)?.openSignalCheck() },

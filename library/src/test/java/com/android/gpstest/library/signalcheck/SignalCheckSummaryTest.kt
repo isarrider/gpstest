@@ -132,4 +132,26 @@ class SignalCheckSummaryTest {
             listOf(SignalCheckLine(Topic.STRENGTH, Level.ATTENTION)), SignalCheckSummary.short(even)
         )
     }
+
+    /** One difference is a hint that stays on the Signal check screen, two are a problem */
+    @Test
+    fun crossCheck_oneIsAHintTwoAreAProblem() {
+        fun of(position: CrossCheckResult, movement: CrossCheckResult) = SignalCheckSummary.lines(
+            null, 0, null, GalileoServicesState(), PositionCheckState(), OrbitCheckState(), 0,
+            sbasInView = false, sbasUsed = false,
+            cross = CrossCheckState(CrossPosition(position), CrossMovement(movement))
+        )
+        assertTrue(of(CrossCheckResult.WAITING, CrossCheckResult.UNAVAILABLE).isEmpty())
+        for ((position, level) in listOf(
+            CrossCheckResult.UNAVAILABLE to Level.GOOD, CrossCheckResult.DIFFERS to Level.ATTENTION
+        )) {
+            val lines = of(position, CrossCheckResult.MATCHES)
+            assertEquals(listOf(SignalCheckLine(Topic.CROSS_CHECK, level)), lines)
+            assertTrue(SignalCheckSummary.short(lines).isEmpty())
+        }
+        val forged = of(CrossCheckResult.DIFFERS, CrossCheckResult.DIFFERS)
+        assertEquals(listOf(SignalCheckLine(Topic.CROSS_CHECK, Level.PROBLEM)), forged)
+        assertEquals(forged, SignalCheckSummary.short(forged))
+        assertEquals(SignalCheckVerdict.PROBLEM, SignalCheckOverview.verdict(forged, null))
+    }
 }

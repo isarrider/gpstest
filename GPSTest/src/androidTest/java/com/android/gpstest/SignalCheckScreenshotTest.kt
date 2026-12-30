@@ -69,6 +69,13 @@ import com.android.gpstest.library.osnma.SatelliteAuthStatus
 import com.android.gpstest.library.osnma.SatelliteOrbitBlocks
 import com.android.gpstest.library.osnma.TeslaChain
 import com.android.gpstest.library.osnma.TeslaKeyInfo
+import com.android.gpstest.library.signalcheck.CrossAltitude
+import com.android.gpstest.library.signalcheck.CrossCheckResult
+import com.android.gpstest.library.signalcheck.CrossCheckState
+import com.android.gpstest.library.signalcheck.CrossMovement
+import com.android.gpstest.library.signalcheck.CrossPosition
+import com.android.gpstest.library.signalcheck.CrossTime
+import com.android.gpstest.library.signalcheck.Motion
 import com.android.gpstest.library.signalcheck.SignalCheckSection
 import com.android.gpstest.library.signalcheck.SignalStrengthState
 import com.android.gpstest.library.signalcheck.VerifiedSeal
@@ -77,6 +84,9 @@ import com.android.gpstest.ui.signalcheck.SignalCheckCard
 import com.android.gpstest.ui.signalcheck.SignalCheckDetails
 import com.android.gpstest.ui.signalcheck.SignalCheckOverviewContent
 import com.android.gpstest.ui.signalcheck.SignalCheckStates
+import com.android.gpstest.ui.status.CrossCheckAnswer
+import com.android.gpstest.ui.status.CrossCheckExplanationCard
+import com.android.gpstest.ui.status.CrossPositionCard
 import com.android.gpstest.ui.status.FixSeals
 import com.android.gpstest.ui.status.GalileoAnswer
 import com.android.gpstest.ui.status.GalileoExplanationCard
@@ -280,6 +290,53 @@ class SignalCheckScreenshotTest {
     private val usual = SignalStrengthState(gainChangeDb = 0.6, spreadDb = 6.9, satellites = 15)
     private val unusual = SignalStrengthState(-18.0, 0.7, 15, strongSignal = true, tooEven = true)
 
+    private val crossFits = CrossCheckState(
+        CrossPosition(CrossCheckResult.MATCHES, 18.0, 4.0, 25.0),
+        CrossMovement(CrossCheckResult.MATCHES, 1.3, Motion.MOVING, 2.1),
+        CrossAltitude(CrossCheckResult.MATCHES, 14.0, 12.0, 299),
+        CrossTime(CrossCheckResult.MATCHES, 120)
+    )
+    private val crossDiffers = CrossCheckState(
+        CrossPosition(CrossCheckResult.DIFFERS, 4_230.0, 5.0, 30.0),
+        CrossMovement(CrossCheckResult.DIFFERS, 14.4, Motion.STILL, 0.01),
+        CrossAltitude(CrossCheckResult.MATCHES, 1.0, -2.0, 299),
+        CrossTime(CrossCheckResult.UNAVAILABLE)
+    )
+
+    @Test
+    fun detailsCrossCheck() = inAllThemes("cross-check") {
+        SignalCheckDetails(
+            SignalCheckSection.CROSS_CHECK, states(verified, services, matching)
+        ) {}
+    }
+
+    /** A forged drive while the phone lies on the table, without a network for the time */
+    @Test
+    fun detailsCrossCheckForged() = inAllThemes("cross-check-forged") {
+        SignalCheckDetails(
+            SignalCheckSection.CROSS_CHECK, states(osnma, services, PositionCheckState(), crossDiffers)
+        ) {}
+    }
+
+    @Test
+    fun overviewCrossCheckForged() = inAllThemes("overview-cross-check") {
+        SignalCheckOverviewContent(
+            states(osnma, services, PositionCheckState(), crossDiffers), {}
+        ) {}
+    }
+
+    /** One hint, a phone without a barometer, nothing yet, and the explanations */
+    @Test
+    fun crossCheckAnswers() = inAllThemes("cross-check-answers") {
+        val hint = crossFits.copy(movement = crossDiffers.movement, altitude = null)
+        LazyColumn(modifier = Modifier.padding(vertical = 40.dp)) {
+            item { CrossCheckAnswer(hint) }
+            item { CrossCheckAnswer(CrossCheckState()) }
+            item { CrossPositionCard(CrossPosition(CrossCheckResult.UNAVAILABLE)) }
+            item { CrossCheckExplanationCard(crossFits) }
+        }
+    }
+
     @Test
     fun detailsWarnings() = inAllThemes("details-warnings") {
         SignalCheckDetails(
@@ -368,10 +425,11 @@ class SignalCheckScreenshotTest {
     }
 
     private fun states(
-        osnma: OsnmaUiState, services: GalileoServicesState, position: PositionCheckState
+        osnma: OsnmaUiState, services: GalileoServicesState, position: PositionCheckState,
+        cross: CrossCheckState = crossFits
     ) = SignalCheckStates(
         osnma, services, orbits, position, somewhere, sbas, EgnosUiState(), PhoneSbasStats(),
-        sbasUsage, fitting, usual
+        sbasUsage, fitting, usual, cross
     )
 
     private fun inAllThemes(name: String, content: @Composable () -> Unit) {
