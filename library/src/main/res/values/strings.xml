@@ -1246,7 +1246,7 @@
     <string name="orbit_repair_legend_received">Received</string>
     <string name="orbit_repair_legend_rebuilt">Rebuilt</string>
     <string name="orbit_repair_legend_missing">Missing</string>
-    <string name="orbit_repair_explanation">Each satellite sends its orbit data in 4 blocks, and 4 more for repair (Reed-Solomon). Any 4 of the 8 are enough. Satellites repeat their data, so lost blocks often arrive later: then the repair only saves the wait.</string>
+    <string name="orbit_repair_explanation">Each satellite sends its orbit data in 4 blocks, and 4 more for repair (Reed-Solomon). Any 4 of the 8 are enough. A block takes 2 seconds. The data blocks come again every 30 seconds, those for repair every minute, so lost blocks often arrive later: then the repair only saves the wait.</string>
     <string name="osnma_repairs_since_start">Root keys and TESLA keys repaired</string>
     <string name="osnma_repairs_label_blocks">Root key parts</string>
     <string name="osnma_repairs_label_keys">TESLA keys</string>
@@ -1374,7 +1374,7 @@
     <string name="galileo_meaning_why">Why check at all?</string>
     <string name="galileo_meaning_why_text">Signals of navigation satellites can be imitated (spoofing), and a phone then shows a wrong position. Galileo signs its orbit data, so a receiver can tell the real data from an imitation.</string>
     <string name="galileo_meaning_page">Pages</string>
-    <string name="galileo_meaning_page_text">Satellites send their data in small parts, one every two seconds. Phones miss many of them: with a weak signal, or while the GNSS chip saves power. A satellite can only be verified once enough pages have arrived.</string>
+    <string name="galileo_meaning_page_text">Satellites send their data in small parts, one every two seconds. Phones miss many of them: with a weak signal, or while the GNSS chip saves power. A satellite can only be verified once enough pages have arrived. Each page has its own error correction, which the GNSS chip applies before the app gets it. If too much is damaged, the whole page is lost.</string>
     <string name="galileo_meaning_repair">Repair</string>
     <string name="galileo_meaning_repair_text">Galileo sends more than the bare minimum, so lost parts can be calculated. The orbit data has 4 blocks, plus 4 made with the Reed-Solomon method, which also makes scratched CDs playable. Any 4 of the 8 are enough. Parts of the keys can be completed as well.</string>
     <string name="galileo_meaning_osnma">Verified (OSNMA)</string>
@@ -1400,7 +1400,7 @@
     <string name="osnma_meaning_pages">What the phone delivered, and why some of it couldn\'t be used.</string>
     <string name="osnma_meaning_layout">Some phones arrange the bits of a page differently from Android\'s documentation.</string>
     <string name="osnma_meaning_device_parity">Pages the GNSS chip itself says are free of errors.</string>
-    <string name="osnma_meaning_subframes">A subframe is 15 pages, i.e. 30 seconds. Verifying also works with incomplete ones.</string>
+    <string name="osnma_meaning_subframes">A subframe is 15 pages, i.e. 30 seconds. Lost pages can\'t be repaired here, except for the orbit data in them. Verifying also works with incomplete ones.</string>
     <string name="osnma_meaning_gst">The time the satellites send: week number, day and time.</string>
     <string name="osnma_meaning_timing">How the app knows when a page was sent. Phones don\'t say it directly.</string>
     <string name="osnma_meaning_clock_offset">How far the phone\'s clock is off. More than 15 seconds makes checking unsafe, as keys are already public by then.</string>

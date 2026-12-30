@@ -539,11 +539,10 @@ private fun authenticatedText(
     return String.format(format, name, list)
 }
 
-// Colors of the root key bar and the page grid
+// Colors of the root key bar and the page grid. Received is green everywhere, as for the
+// orbit data blocks (OrbitRepair), where blue means calculated
 private val partGreen: Color
     @Composable get() = if (MaterialTheme.colors.isLight) Color(0xFF2E7D32) else Color(0xFF43A047)
-private val pageReceived: Color
-    @Composable get() = if (MaterialTheme.colors.isLight) Color(0xFF3F51B5) else Color(0xFF7986CB)
 private val pageMissing: Color
     @Composable get() = if (MaterialTheme.colors.isLight) Color(0xFFD32F2F) else Color(0xFFE57373)
 private val placeholder: Color
@@ -717,7 +716,7 @@ private fun PageCell(state: PageState, size: Dp = PAGE_CELL) {
     val shape = RoundedCornerShape(2.dp)
     val modifier = Modifier.size(size)
     when (state) {
-        PageState.RECEIVED -> Box(modifier.clip(shape).background(pageReceived))
+        PageState.RECEIVED -> Box(modifier.clip(shape).background(ChipColors.Green))
         PageState.MISSING -> Box(modifier.border(1.5.dp, pageMissing, shape))
         PageState.UNUSABLE -> Box(modifier.clip(shape).background(pageMissing.copy(alpha = 0.5f)))
         PageState.FUTURE -> Box(modifier.clip(shape).background(placeholder))
