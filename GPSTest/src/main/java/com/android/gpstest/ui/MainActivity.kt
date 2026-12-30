@@ -143,7 +143,7 @@ class MainActivity : AppCompatActivity(), NavigationDrawerCallbacks,
     private var shareDialogOpen = false
 
     // True from opening the Known issues screen until this activity resumes again. While true,
-    // onPause() doesn't stop GNSS, so the checks keep running and the screen updates live
+    // onStop() doesn't stop GNSS, so the checks keep running and the screen updates live
     private var knownIssuesOpen = false
 
     // True if the Known issues screen asked to be reopened (it came back without this activity,
@@ -320,7 +320,7 @@ class MainActivity : AppCompatActivity(), NavigationDrawerCallbacks,
         service?.setUiVisible(true)
         // The background setting may have changed in Settings (e.g. enabled by file logging)
         invalidateOptionsMenu()
-        // Back from the Known issues screen (if it was open): from here on, onPause() stops GNSS
+        // Back from the Known issues screen (if it was open): from here on, onStop() stops GNSS
         // again as usual. GNSS itself is (re)started below as on every resume
         knownIssuesOpen = false
         KnownIssuesActivity.gnssHost = null
@@ -508,6 +508,13 @@ class MainActivity : AppCompatActivity(), NavigationDrawerCallbacks,
 
     override fun onPause() {
         KnownIssuesActivity.mainActivityResumed = false
+        super.onPause()
+    }
+
+    override fun onStop() {
+        // All of this not in onPause(): this screen can still be visible then (split screen, a
+        // dialog of the system on top), or resumes right away (tap on the GNSS notification while
+        // it's open).
         // The Known issues screen on top of this one still counts as the app being visible
         if (!knownIssuesOpen) service?.setUiVisible(false)
         // Stop GNSS when leaving the app, unless the toolbar switch keeps it running in the
@@ -518,7 +525,7 @@ class MainActivity : AppCompatActivity(), NavigationDrawerCallbacks,
         if (!isChangingConfigurations && !knownIssuesOpen) {
             stopGnssUnlessRunInBackground()
         }
-        super.onPause()
+        super.onStop()
     }
 
     override fun onDestroy() {
@@ -551,7 +558,7 @@ class MainActivity : AppCompatActivity(), NavigationDrawerCallbacks,
     /** Opens the Signal check screen, keeping GNSS running while it's open */
     fun openSignalCheck() = openKnownIssues(KnownIssuesActivity.SCREEN_SIGNAL_CHECK)
 
-    /** Opens the Known issues screen, keeping GNSS running while it's open (see onPause) */
+    /** Opens the Known issues screen, keeping GNSS running while it's open (see onStop) */
     private fun openKnownIssues(screen: String? = null) {
         knownIssuesOpen = true
         KnownIssuesActivity.gnssHost = WeakReference(this)
@@ -564,7 +571,7 @@ class MainActivity : AppCompatActivity(), NavigationDrawerCallbacks,
     }
 
     override fun onKnownIssuesLeftApp() {
-        // Same as leaving the app from this screen (see onPause). Only remembered for a restart
+        // Same as leaving the app from this screen (see onStop). Only remembered for a restart
         // if GNSS was actually on: if it was off, coming back must not turn it on
         service?.setUiVisible(false)
         if (isTrackingStarted(prefs) && stopGnssUnlessRunInBackground()) {
