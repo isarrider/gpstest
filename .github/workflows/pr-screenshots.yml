@@ -30,6 +30,9 @@ jobs:
           # - { set: sbas-prn-before, ref: upstream-master-for-screenshots }
           # - { set: sbas-prn, ref: fix/sbas-prn-assignments }
           - { set: fork-black-theme, ref: feature/black-theme, own: true }
+          - { set: gnss-order-before, ref: upstream-master-for-screenshots }
+          - { set: gnss-order, ref: feature/gnss-order-pr }
+          - { set: gpx-track, ref: feature/gpx-track-pr }
           # - { set: pr899-capabilities, ref: feature/gnss-capabilities-pr }
           # - { set: pr900-before, ref: upstream-master-for-screenshots, api: 36 }
           # - { set: pr900-settings-gap, ref: fix/settings-top-gap-pr, api: 36 }
