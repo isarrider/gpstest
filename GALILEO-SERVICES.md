@@ -18,7 +18,7 @@ Fork only. What the app finds out about the signals beyond the position: whether
 | Galileo | [Received, repaired, verified](#the-galileo-screen) | Is the orbit data of the satellites signed by Galileo, and how much of it arrives? |
 | Position and time | Position check | Does the phone's position fit the verified satellites? |
 | | Time and orbits | Is the phone's clock right, and does new orbit data fit the previous one? |
-| Correction | [SBAS](SBAS.md) | Does the phone receive EGNOS, WAAS or another system, and use it? |
+| Correction (SBAS) | [SBAS](SBAS.md) | Does the phone receive EGNOS, WAAS or another system, use it, and where do the satellites stand? |
 | Emergency warnings | Galileo services | Is there a public warning (EWSS)? Is Galileo answering emergency beacons (SAR)? |
 
 The color of the Galileo row only depends on whether satellites are verified. Missing pages turn it yellow only while none is, as they don't matter otherwise.
