@@ -97,6 +97,8 @@ object NavLogReplay {
         config: OsnmaConfig = OsnmaConfig(),
         pageFilter: (svn: Int, gst: Gst, page: InavPage) -> Boolean = { _, _, _ -> true },
         comparison: RepairComparison? = null,
+        /** Changes a page before the engine gets it */
+        change: (svn: Int, page: InavPage) -> InavPage = { _, page -> page },
         onPage: (OsnmaEngine) -> Unit = {}
     ): Result {
         val messages = messages(resource)
@@ -121,7 +123,7 @@ object NavLogReplay {
                 ?: return@forEachIndexed
             if (tracker.lastWasExact) stamped++
             if (!pageFilter(m.svid, gst, assembled.page)) return@forEachIndexed
-            engine.feedPage(m.svid, gst, assembled.page, timeCertain = tracker.lastTimeCertain)
+            engine.feedPage(m.svid, gst, change(m.svid, assembled.page), timeCertain = tracker.lastTimeCertain)
             comparison?.feedPage(
                 m.svid, gst, assembled.page, true, tracker.lastTimeCertain, TimeSync.FULL
             )
