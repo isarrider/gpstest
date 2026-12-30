@@ -1222,16 +1222,8 @@
     <string name="verified_time_phone_value">%1$+.1f s (incl. the delay of the signal)</string>
 
     <!-- Repaired reception in the OSNMA card -->
-    <string name="osnma_repairs_section">Repaired reception</string>
     <string name="osnma_repairs_chip">%1$d repaired</string>
     <string name="osnma_repairs_chip_none">Nothing yet</string>
-    <plurals name="repair_comparison_gained">
-        <item quantity="one">+%1$d satellite</item>
-        <item quantity="other">+%1$d satellites</item>
-    </plurals>
-    <string name="repair_comparison_faster">%1$s faster</string>
-    <string name="repair_comparison_same">No difference</string>
-    <string name="repair_comparison_waiting">No result yet</string>
     <string name="repair_comparison_with">With repair</string>
     <string name="repair_comparison_without">Without repair</string>
     <plurals name="repair_comparison_verified">
@@ -1270,7 +1262,6 @@
     <string name="osnma_repairs_label_keys">TESLA keys</string>
     <string name="osnma_repairs_label_padding">Root keys without their last part</string>
     <string name="osnma_repairs_credit">These repairs were written by Harvester57 for GPSTest (pull requests 906 and 907) and are already included in this fork.</string>
-    <string name="osnma_repairs_explanation">The app also uses root key parts whose number was lost, starts without the last part of the root key message, which is only filler, and completes TESLA keys by trying up to 65,536 values. Everything that\'s repaired is still verified as usual.</string>
 
     <!-- Known Android issues: messages of GPS, BeiDou and GLONASS -->
     <string name="known_issues_section_other">GPS, BeiDou and GLONASS messages</string>
@@ -1321,9 +1312,7 @@
     <string name="signal_check_verdict_limited_text">The phone hasn\'t delivered any Galileo pages yet. Most checks need them.</string>
     <!-- A check and its result, e.g. "Position: Differs by 2986 m" -->
     <string name="signal_check_line">%1$s: %2$s</string>
-    <string name="signal_check_row_genuine">Genuine</string>
     <string name="signal_check_row_position_time">Position and time</string>
-    <string name="signal_check_row_reception">Reception</string>
     <string name="signal_check_row_correction">Correction</string>
     <string name="signal_check_row_warnings">Emergency warnings</string>
     <string name="signal_check_row_needs_pages">Needs Galileo pages</string>
@@ -1362,9 +1351,65 @@
     <string name="time_orbits_chip_jump">Jump</string>
     <string name="time_orbits_chip_clock">Clock off</string>
     <string name="verified_time_waiting">Waiting for verified data</string>
-    <string name="reception_title">Galileo pages</string>
-    <string name="reception_chip_counting">Counting</string>
-    <string name="reception_chip_good">Good</string>
-    <string name="reception_chip_fair">Fair</string>
-    <string name="reception_chip_poor">Poor</string>
+
+    <!-- Signal check: Galileo screen, in three steps -->
+    <string name="card_expanded">Expanded</string>
+    <string name="card_collapsed">Collapsed</string>
+    <string name="signal_check_meaning">What does this mean?</string>
+    <string name="signal_check_row_galileo">Galileo</string>
+    <plurals name="galileo_answer_genuine">
+        <item quantity="one">%1$d satellite is genuine</item>
+        <item quantity="other">%1$d satellites are genuine</item>
+    </plurals>
+    <string name="galileo_answer_genuine_text">Their orbit data really comes from Galileo.</string>
+    <plurals name="galileo_answer_failed">
+        <item quantity="one">%1$d satellite failed the check</item>
+        <item quantity="other">%1$d satellites failed the check</item>
+    </plurals>
+    <string name="galileo_answer_failed_text">Their data doesn\'t match Galileo\'s signature. Reception errors can cause that, but also spoofing: don\'t trust these satellites.</string>
+    <string name="galileo_answer_not_possible">Can\'t be verified right now</string>
+    <string name="galileo_answer_time_text">The phone\'s clock is too far off to check the signature.</string>
+    <string name="galileo_received_title">Received</string>
+    <string name="galileo_received_subtitle">What the phone got from the satellites</string>
+    <string name="galileo_repaired_title">Repaired</string>
+    <string name="galileo_repaired_subtitle">Lost parts, calculated from the rest</string>
+    <string name="galileo_verified_title">Verified</string>
+    <string name="galileo_verified_subtitle">Signature checked, also of repaired data</string>
+    <string name="galileo_repaired_none">No orbit data had to be rebuilt in the last 5 minutes</string>
+    <plurals name="galileo_repaired_satellites">
+        <item quantity="one">Orbit data of %1$d satellite rebuilt</item>
+        <item quantity="other">Orbit data of %1$d satellites rebuilt</item>
+    </plurals>
+    <!-- What does this mean? -->
+    <string name="galileo_meaning_why">Why check at all?</string>
+    <string name="galileo_meaning_why_text">Signals of navigation satellites can be imitated (spoofing), and a phone then shows a wrong position. Galileo signs its orbit data, so a receiver can tell the real data from an imitation.</string>
+    <string name="galileo_meaning_page">Pages</string>
+    <string name="galileo_meaning_page_text">Satellites send their data in small parts, one every two seconds. Phones miss many of them: with a weak signal, or while the GNSS chip saves power. A satellite can only be verified once enough pages have arrived.</string>
+    <string name="galileo_meaning_repair">Repair</string>
+    <string name="galileo_meaning_repair_text">Galileo sends more than the bare minimum, so lost parts can be calculated. The orbit data has 4 blocks, plus 4 made with the Reed-Solomon method, which also makes scratched CDs playable. Any 4 of the 8 are enough. Parts of the keys can be completed as well.</string>
+    <string name="galileo_meaning_osnma">Verified (OSNMA)</string>
+    <string name="galileo_meaning_osnma_text">The satellites send short check codes and, half a minute later, the key they were made with. If the code matches the data received, the data comes from Galileo. Repaired data is checked in exactly the same way, so a wrong repair can\'t slip through.</string>
+    <string name="galileo_meaning_kroot">Root key</string>
+    <string name="galileo_meaning_kroot_text">All keys go back to one root key that Galileo signs. The app has it built in or remembers it from last time. Otherwise it has to arrive first, which takes a few minutes.</string>
+    <string name="galileo_meaning_limits">What it doesn\'t tell</string>
+    <string name="galileo_meaning_limits_text">OSNMA proves where the data comes from, not that the signal took the direct way: a recorded and replayed signal can still give a wrong position. The row "Position and time" checks for that as far as possible. The app can\'t verify other systems, such as GPS.</string>
+    <!-- One line below each technical value -->
+    <string name="orbit_repair_meaning_earlier">The orbit data was ready before all of it had arrived.</string>
+    <string name="orbit_repair_meaning_only">Without the repair, it never got complete.</string>
+    <string name="orbit_repair_meaning_lost">Blocks that never arrived, and how many of them could be calculated.</string>
+    <string name="osnma_repairs_meaning_blocks">Used although their number was lost: it follows from the parts before and after.</string>
+    <string name="osnma_repairs_meaning_padding">Used right away, as the last part is only filler.</string>
+    <string name="osnma_repairs_meaning_keys">Up to 16 missing bits, found by trying all 65,536 values.</string>
+    <string name="osnma_meaning_kroot">The key all others go back to, signed by Galileo. It\'s sent in numbered parts.</string>
+    <string name="osnma_meaning_status">What Galileo says about the service. ✓: this was signed, too.</string>
+    <string name="osnma_meaning_public_key">Checks Galileo\'s signature of the root key. It rarely changes.</string>
+    <string name="osnma_meaning_chain">The key in use now. A new one arrives every 30 seconds, and each leads back to the root key.</string>
+    <string name="osnma_meaning_tags">Check codes that matched. CED: orbit and clock, timing: time offsets, slow MAC: for clocks that are less exact.</string>
+    <string name="osnma_meaning_pages">What the phone delivered, and why some of it couldn\'t be used.</string>
+    <string name="osnma_meaning_layout">Some phones arrange the bits of a page differently from Android\'s documentation.</string>
+    <string name="osnma_meaning_device_parity">Pages the GNSS chip itself says are free of errors.</string>
+    <string name="osnma_meaning_subframes">A subframe is 15 pages, i.e. 30 seconds. Verifying also works with incomplete ones.</string>
+    <string name="osnma_meaning_gst">The time the satellites send: week number, day and time.</string>
+    <string name="osnma_meaning_timing">How the app knows when a page was sent. Phones don\'t say it directly.</string>
+    <string name="osnma_meaning_clock_offset">How far the phone\'s clock is off. More than 15 seconds makes checking unsafe, as keys are already public by then.</string>
 </resources>

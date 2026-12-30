@@ -20,7 +20,6 @@ import android.os.Build
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -36,24 +35,16 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.CircularProgressIndicator
-import androidx.compose.material.Icon
 import androidx.compose.material.MaterialTheme
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -73,19 +64,17 @@ import com.android.gpstest.library.osnma.InavLayout
 import com.android.gpstest.library.osnma.KeySource
 import com.android.gpstest.library.osnma.MacFunction
 import com.android.gpstest.library.osnma.NmaStatus
-import com.android.gpstest.library.osnma.OsnmaCardState
 import com.android.gpstest.library.osnma.OsnmaEstimate
 import com.android.gpstest.library.osnma.OsnmaEstimator
 import com.android.gpstest.library.osnma.OsnmaEvent
 import com.android.gpstest.library.osnma.OsnmaMainState
-import com.android.gpstest.library.osnma.OsnmaMark
 import com.android.gpstest.library.osnma.OsnmaStatistics
 import com.android.gpstest.library.osnma.OsnmaStatus
 import com.android.gpstest.library.osnma.OsnmaStatus.Phase
 import com.android.gpstest.library.util.SatelliteUtils
-import com.android.gpstest.ui.components.Card
 import com.android.gpstest.ui.components.ChipColors
 import com.android.gpstest.ui.components.ChipFlow
+import com.android.gpstest.ui.components.LightText
 import com.android.gpstest.ui.components.StatusChip
 import com.android.gpstest.library.osnma.OsnmaWarning
 import com.android.gpstest.library.osnma.SatelliteAuthStatus
@@ -102,72 +91,78 @@ private val greenText: Color
 private val amberText: Color
     @Composable get() = if (MaterialTheme.colors.isLight) ChipColors.Amber else Color(0xFFFFB74D)
 
-/**
- * Shows the state of Galileo OSNMA (Open Service Navigation Message Authentication): whether
- * the navigation data broadcast by each Galileo satellite has been cryptographically
- * authenticated. Collapsed, it's a single line with the status; tap to expand it with all the
- * details. Hidden on devices that have never delivered Galileo I/NAV pages.
+/*
+ * The OSNMA part of the Galileo screen (see GalileoCards.kt): whether the navigation data broadcast
+ * by each Galileo satellite has been cryptographically authenticated. In upstream, all of it is one
+ * card on the Status screen.
  */
-@Composable
-fun OsnmaCard(state: OsnmaUiState) {
-    if (!osnmaShown(state)) return
-    var expanded by remember { mutableStateOf(osnmaCardExpanded) }
-    val status = state.status
 
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(5.dp)
-            .clickable {
-                expanded = !expanded
-                osnmaCardExpanded = expanded
-            },
-        elevation = 2.dp
-    ) {
-        Column(modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 8.dp)) {
-            val cardState = state.cardState
-            Header(state, cardState, expanded)
-            if (expanded) {
-                val description = phaseDescription(state)
-                val inProgress = cardState.main == OsnmaMainState.IN_PROGRESS
-                Text(
-                    // Without an estimate (see the Expected row), the usual time
-                    text = if (inProgress && state.estimate == null) {
-                        description + " " + stringResource(R.string.osnma_waiting_time)
-                    } else {
-                        description
-                    },
-                    fontSize = 13.sp,
-                    modifier = Modifier.padding(top = 4.dp, bottom = 2.dp)
-                )
-                if (state.clockOffsetTooLarge) {
-                    val slowMac = state.timeSync == TimeSync.SLOW_MAC_ONLY
-                    Text(
-                        text = stringResource(
-                            if (slowMac) {
-                                R.string.osnma_clock_offset_slow_mac
-                            } else {
-                                R.string.osnma_clock_offset_warning
-                            },
-                            state.clockOffsetSeconds ?: 0L
-                        ),
-                        fontSize = 13.sp,
-                        color = if (slowMac) amberText else MaterialTheme.colors.error,
-                        modifier = Modifier.padding(bottom = 2.dp)
-                    )
-                }
-                if (state.poorReception) {
-                    Text(
-                        text = receptionHint(state),
-                        fontSize = 13.sp,
-                        color = amberText,
-                        modifier = Modifier.padding(bottom = 2.dp)
-                    )
-                }
-                Details(status, cardState.main, state.estimate)
-                TechnicalDetails(state)
-            }
-        }
+/** The state in chips, what to do about problems, and what's still missing until the first result */
+@Composable
+internal fun OsnmaState(state: OsnmaUiState) {
+    val cardState = state.cardState
+    ChipFlow(modifier = Modifier.padding(bottom = 2.dp)) {
+        MainStateChip(cardState.main)
+        cardState.warnings.forEach { WarningChip(it) }
+    }
+    if (state.clockOffsetTooLarge) {
+        val slowMac = state.timeSync == TimeSync.SLOW_MAC_ONLY
+        Text(
+            text = stringResource(
+                if (slowMac) {
+                    R.string.osnma_clock_offset_slow_mac
+                } else {
+                    R.string.osnma_clock_offset_warning
+                },
+                state.clockOffsetSeconds ?: 0L
+            ),
+            fontSize = 13.sp,
+            color = if (slowMac) amberText else MaterialTheme.colors.error,
+            modifier = Modifier.padding(bottom = 2.dp)
+        )
+    }
+    if (state.poorReception) {
+        Text(
+            text = receptionHint(state),
+            fontSize = 13.sp,
+            color = amberText,
+            modifier = Modifier.padding(bottom = 2.dp)
+        )
+    }
+    if (cardState.main == OsnmaMainState.IN_PROGRESS) {
+        DetailRow(
+            R.string.osnma_label_expected,
+            // Without an estimate, the usual time
+            state.estimate?.let { estimateText(it) } ?: stringResource(R.string.osnma_waiting_time)
+        )
+        RootKeyRow(state.status)
+    }
+}
+
+/** Which satellites are verified, by whose tags, and which failed */
+@Composable
+internal fun OsnmaSatellites(state: OsnmaUiState) {
+    val authenticated = state.status?.authenticatedSatellites.orEmpty()
+    if (authenticated.isNotEmpty()) {
+        val byFormat = stringResource(R.string.osnma_authenticated_by)
+        val alsoByFormat = stringResource(R.string.osnma_authenticated_also_by)
+        DetailRow(
+            R.string.osnma_label_authenticated,
+            authenticated.joinToString(" ") { authenticatedText(it, byFormat, alsoByFormat) },
+            color = greenText
+        )
+    } else {
+        DetailRow(R.string.osnma_label_authenticated, stringResource(R.string.osnma_value_none_yet))
+    }
+    val failed = state.status?.recentFailures().orEmpty()
+    if (failed.isNotEmpty()) {
+        DetailRow(
+            R.string.osnma_label_failed,
+            failed.joinToString(" ") { "E%02d (%d)".format(it.svn, it.tagsFailed) },
+            color = MaterialTheme.colors.error
+        )
+    } else {
+        DetailRow(R.string.osnma_label_failed, stringResource(R.string.osnma_value_none))
     }
 }
 
@@ -189,106 +184,12 @@ internal fun osnmaShown(state: OsnmaUiState): Boolean {
     return state.enabled && known
 }
 
-/** Remembers whether the card is expanded while the app runs (e.g. when switching screens) */
-private var osnmaCardExpanded = true
-
-/** The same for the technical details in it */
-private var osnmaTechnicalExpanded = false
-
-/** The diagnostic part of the card, behind a line of its own: only few need it */
-@Composable
-private fun TechnicalDetails(state: OsnmaUiState) {
-    var expanded by remember { mutableStateOf(osnmaTechnicalExpanded) }
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(role = Role.Button) {
-                expanded = !expanded
-                osnmaTechnicalExpanded = expanded
-            }
-            // The minimum height of a touch target
-            .defaultMinSize(minHeight = 48.dp)
-    ) {
-        Text(
-            text = stringResource(R.string.signal_check_technical) +
-                if (expanded) "  ▴" else "  ▾",
-            fontSize = 13.sp,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colors.onSurface.copy(alpha = 0.7f)
-        )
-    }
-    if (expanded) Expanded(state)
-}
-
-/**
- * The header row: title, main state chip, the number of authenticated (green seal) and failing
- * (red seal) satellites, a progress indicator while authentication is in progress, and the
- * expand/collapse chevron
- */
-@Composable
-private fun Header(state: OsnmaUiState, cardState: OsnmaCardState, expanded: Boolean) {
-    val status = state.status
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        // Title and chips on one line; chips that don't fit continue on the next line
-        ChipFlow(modifier = Modifier.weight(1f)) {
-            Text(
-                text = stringResource(R.string.osnma_title),
-                fontWeight = FontWeight.Bold,
-                fontSize = 13.sp,
-                maxLines = 1
-            )
-            MainStateChip(cardState.main)
-            cardState.warnings.forEach { WarningChip(it) }
-        }
-        val authenticated = status?.authenticatedSatellites?.size ?: 0
-        val failed = status?.recentFailures()?.size ?: 0
-        if (authenticated > 0) SatelliteCount(OsnmaMark.AUTHENTICATED, authenticated)
-        if (failed > 0) SatelliteCount(OsnmaMark.FAILED, failed)
-        if (cardState.main == OsnmaMainState.IN_PROGRESS && !state.pagesStalled) {
-            // The expected time in short, e.g. "~3 min"; the Expected row has the details
-            state.estimate?.seconds?.let {
-                Text(
-                    text = shortEstimate(it),
-                    fontSize = 12.sp,
-                    maxLines = 1,
-                    modifier = Modifier.padding(start = 8.dp)
-                )
-            }
-            val progressDescription = stringResource(R.string.osnma_in_progress)
-            CircularProgressIndicator(
-                modifier = Modifier
-                    .padding(start = 8.dp)
-                    .size(16.dp)
-                    .semantics { contentDescription = progressDescription },
-                strokeWidth = 2.dp
-            )
-        }
-        Icon(
-            painter = painterResource(R.drawable.ic_osnma_expand_more),
-            contentDescription = stringResource(
-                if (expanded) R.string.osnma_collapse else R.string.osnma_expand
-            ),
-            modifier = Modifier
-                .padding(start = 4.dp)
-                .size(24.dp)
-                .rotate(if (expanded) 180f else 0f)
-        )
-    }
-}
-
-/** The expected time in short, for the header: "<1 min" or "~3 min" */
-@Composable
-private fun shortEstimate(seconds: Long): String =
-    if (seconds < 60) stringResource(R.string.osnma_eta_short_under_minute)
-    else stringResource(R.string.osnma_eta_short_minutes, ceil(seconds / 60.0).toInt())
-
 /**
  * When authentication is expected and what it's waiting for, e.g. "In about 3 min: waiting for the
  * TESLA root key (5 of 8 parts)"
  */
 @Composable
-private fun estimateText(e: OsnmaEstimate): String {
+internal fun estimateText(e: OsnmaEstimate): String {
     val reason = when (e.waitingFor) {
         OsnmaEstimate.WaitingFor.PUBLIC_KEY ->
             return stringResource(R.string.osnma_eta_public_key)
@@ -307,36 +208,6 @@ private fun estimateText(e: OsnmaEstimate): String {
         else -> stringResource(R.string.osnma_eta_minutes, ceil(seconds / 60.0).toInt())
     }
     return stringResource(R.string.osnma_eta_value, time, reason)
-}
-
-/**
- * A seal followed by a number of satellites, e.g. "✔ 7". Only the number is shown, so that the
- * header fits on narrow screens next to the chip; screen readers get the full sentence.
- */
-@Composable
-private fun SatelliteCount(mark: OsnmaMark, count: Int) {
-    val description = stringResource(
-        if (mark == OsnmaMark.AUTHENTICATED) {
-            R.string.osnma_count_authenticated
-        } else {
-            R.string.osnma_count_failed
-        },
-        count
-    )
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
-            .padding(start = 8.dp)
-            .semantics(mergeDescendants = true) { contentDescription = description }
-    ) {
-        OsnmaMarkIcon(mark)
-        Text(
-            text = count.toString(),
-            fontSize = 13.sp,
-            maxLines = 1,
-            modifier = Modifier.padding(start = 2.dp)
-        )
-    }
 }
 
 /** The main state chip (see [OsnmaMainState]) */
@@ -365,9 +236,9 @@ private fun WarningChip(warning: OsnmaWarning) {
     StatusChip(stringResource(textId), color)
 }
 
-/** One sentence explaining the current state, shown at the top of the expanded card */
+/** One sentence explaining the current state, shown at the top of the Galileo screen */
 @Composable
-private fun phaseDescription(state: OsnmaUiState): String {
+internal fun phaseDescription(state: OsnmaUiState): String {
     val status = state.status
     if (state.keysRevoked) return stringResource(R.string.osnma_phase_alert)
     if (status == null) {
@@ -397,23 +268,13 @@ private fun phaseDescription(state: OsnmaUiState): String {
 }
 
 /**
- * The main fields. They're always shown, with a placeholder until they're known, so that the card
- * keeps its layout while authentication progresses.
+ * The keys OSNMA works with. They're always shown, with a placeholder until they're known, so that
+ * the card keeps its layout while authentication progresses.
  */
 @Composable
-private fun Details(status: OsnmaStatus?, main: OsnmaMainState, estimate: OsnmaEstimate?) {
-    DetailRow(
-        R.string.osnma_label_expected,
-        when (main) {
-            OsnmaMainState.AUTHENTICATED -> stringResource(R.string.osnma_eta_done)
-            OsnmaMainState.DONT_USE, OsnmaMainState.ALERT, OsnmaMainState.TIME_NOT_VERIFIED ->
-                stringResource(R.string.osnma_eta_not_possible)
-            OsnmaMainState.IN_PROGRESS, OsnmaMainState.NO_DATA ->
-                estimate?.takeIf { main == OsnmaMainState.IN_PROGRESS }?.let { estimateText(it) }
-                    ?: stringResource(R.string.osnma_value_unknown)
-        }
-    )
+private fun Keys(status: OsnmaStatus?) {
     RootKeyRow(status)
+    Meaning(R.string.osnma_meaning_kroot)
     val header = status?.nmaHeader
     DetailRow(
         R.string.osnma_label_status,
@@ -429,6 +290,7 @@ private fun Details(status: OsnmaStatus?, main: OsnmaMainState, estimate: OsnmaE
             stringResource(R.string.osnma_value_unknown)
         }
     )
+    Meaning(R.string.osnma_meaning_status)
 
     val key = status?.publicKey
     DetailRow(
@@ -445,6 +307,7 @@ private fun Details(status: OsnmaStatus?, main: OsnmaMainState, estimate: OsnmaE
             stringResource(R.string.osnma_public_key_none)
         }
     )
+    Meaning(R.string.osnma_meaning_public_key)
 
     val tesla = status?.teslaKey
     DetailRow(
@@ -478,42 +341,20 @@ private fun Details(status: OsnmaStatus?, main: OsnmaMainState, estimate: OsnmaE
             }
         }
     )
-
-    val authenticated = status?.authenticatedSatellites.orEmpty()
-    if (authenticated.isNotEmpty()) {
-        val byFormat = stringResource(R.string.osnma_authenticated_by)
-        val alsoByFormat = stringResource(R.string.osnma_authenticated_also_by)
-        DetailRow(
-            R.string.osnma_label_authenticated,
-            authenticated.joinToString(" ") { authenticatedText(it, byFormat, alsoByFormat) },
-            color = greenText
-        )
-    } else {
-        DetailRow(R.string.osnma_label_authenticated, stringResource(R.string.osnma_value_none_yet))
-    }
-    val failed = status?.recentFailures().orEmpty()
-    if (failed.isNotEmpty()) {
-        DetailRow(
-            R.string.osnma_label_failed,
-            failed.joinToString(" ") { "E%02d (%d)".format(it.svn, it.tagsFailed) },
-            color = MaterialTheme.colors.error
-        )
-    } else {
-        DetailRow(R.string.osnma_label_failed, stringResource(R.string.osnma_value_none))
-    }
+    Meaning(R.string.osnma_meaning_chain)
 }
 
 /**
- * The diagnostic part of the expanded card, below [Details]: tag and page counters, data layout,
- * device parity, subframe completeness, Galileo time, page timing, clock offset, the latest
- * events and a short explanation of OSNMA
+ * The diagnostic part: keys, tag and page counters, data layout, device parity, subframe
+ * completeness, Galileo time, page timing, clock offset and the latest events
  */
 @Composable
-private fun Expanded(state: OsnmaUiState) {
+internal fun OsnmaTechnical(state: OsnmaUiState) {
     val status = state.status
     val s = status?.statistics ?: OsnmaStatistics()
     val unknown = stringResource(R.string.osnma_value_unknown)
-    Column(modifier = Modifier.padding(top = 6.dp)) {
+    Column {
+        Keys(status)
         DetailRow(
             R.string.osnma_label_tags,
             stringResource(
@@ -525,6 +366,7 @@ private fun Expanded(state: OsnmaUiState) {
                 s.tagsFailed + s.dummyTagsFailed
             )
         )
+        Meaning(R.string.osnma_meaning_tags)
         DetailRow(
             R.string.osnma_label_pages,
             stringResource(
@@ -539,6 +381,7 @@ private fun Expanded(state: OsnmaUiState) {
                 state.pagesRepeated
             )
         )
+        Meaning(R.string.osnma_meaning_pages)
         DetailRow(
             R.string.osnma_label_layout,
             when (state.dataLayout) {
@@ -548,6 +391,7 @@ private fun Expanded(state: OsnmaUiState) {
                 InavLayout.REPACKED_CRC_RECOVERED -> stringResource(R.string.osnma_layout_recovered)
             }
         )
+        Meaning(R.string.osnma_meaning_layout)
         DetailRow(
             R.string.osnma_label_device_parity,
             stringResource(
@@ -557,6 +401,7 @@ private fun Expanded(state: OsnmaUiState) {
                 state.crcFailedButParityPassed
             )
         )
+        Meaning(R.string.osnma_meaning_device_parity)
         // How many subframes arrive completely: a measure of reception. Authentication works
         // page by page and doesn't need complete subframes. The share is shown once there are
         // enough subframes for it to be meaningful, the counts right away.
@@ -576,8 +421,10 @@ private fun Expanded(state: OsnmaUiState) {
                 unknown
             }
         )
+        Meaning(R.string.osnma_meaning_subframes)
         PageGrid(status?.pages)
         DetailRow(R.string.osnma_label_gst, status?.gst?.let { formatGst(it) } ?: unknown)
+        Meaning(R.string.osnma_meaning_gst)
         val timing = stringResource(
             when {
                 state.timingUsesReceiverClock -> R.string.osnma_timing_receiver_clock
@@ -595,6 +442,7 @@ private fun Expanded(state: OsnmaUiState) {
                 timing + " " + stringResource(R.string.osnma_receiver_clock_unused, receiverClock)
             }
         )
+        Meaning(R.string.osnma_meaning_timing)
         DetailRow(
             R.string.osnma_label_clock_offset,
             state.clockOffsetSeconds?.let {
@@ -608,6 +456,7 @@ private fun Expanded(state: OsnmaUiState) {
                 )
             } ?: unknown
         )
+        Meaning(R.string.osnma_meaning_clock_offset)
         if (state.trustingPlatformParity) {
             SmallText(stringResource(R.string.osnma_trusting_parity), FontStyle.Italic)
         }
@@ -625,7 +474,6 @@ private fun Expanded(state: OsnmaUiState) {
                 modifier = Modifier.padding(top = 2.dp)
             )
         }
-        SmallText(stringResource(R.string.osnma_explanation), FontStyle.Italic)
     }
 }
 
@@ -652,6 +500,12 @@ private fun receptionHint(state: OsnmaUiState): String {
         stringResource(R.string.osnma_reception_incomplete, percent)
     }
     return cause + " " + stringResource(R.string.osnma_reception_advice)
+}
+
+/** What the row above means */
+@Composable
+private fun Meaning(@StringRes text: Int) {
+    LightText(stringResource(text), modifier = Modifier.padding(bottom = 4.dp))
 }
 
 /** A row of the card: bold [label] on the left, [value] on the right */

@@ -68,8 +68,27 @@ class SignalCheckOverviewTest {
     fun level_isTheMostSeriousOfTheSection() {
         val lines = good + SignalCheckLine(Topic.TIME, Level.ATTENTION)
         assertEquals(Level.ATTENTION, SignalCheckOverview.level(SignalCheckSection.POSITION_TIME, lines))
-        assertEquals(Level.GOOD, SignalCheckOverview.level(SignalCheckSection.GENUINE, lines))
+        assertEquals(Level.GOOD, SignalCheckOverview.level(SignalCheckSection.GALILEO, lines))
         assertEquals(Level.NEUTRAL, SignalCheckOverview.level(SignalCheckSection.CORRECTION, lines))
+    }
+
+    /** Pages and repairs are only the way to a verified satellite */
+    @Test
+    fun level_galileoIsAboutVerifiedSatellites() {
+        fun level(osnma: Level, pages: Level) = SignalCheckOverview.level(
+            SignalCheckSection.GALILEO,
+            listOf(
+                SignalCheckLine(Topic.OSNMA, osnma), SignalCheckLine(Topic.PAGES, pages),
+                SignalCheckLine(Topic.REPAIRS, Level.GOOD)
+            )
+        )
+        assertEquals(Level.GOOD, level(Level.GOOD, Level.ATTENTION))
+        assertEquals(Level.NEUTRAL, level(Level.NEUTRAL, Level.GOOD))
+        assertEquals(Level.ATTENTION, level(Level.NEUTRAL, Level.ATTENTION))
+        assertEquals(Level.PROBLEM, level(Level.PROBLEM, Level.GOOD))
+        assertEquals(
+            Level.NEUTRAL, SignalCheckOverview.level(SignalCheckSection.GALILEO, emptyList())
+        )
     }
 
     /** Every topic has a place on the screen, and only one */

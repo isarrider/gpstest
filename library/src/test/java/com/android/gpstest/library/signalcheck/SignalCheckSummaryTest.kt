@@ -52,12 +52,12 @@ class SignalCheckSummaryTest {
         assertEquals(
             listOf(
                 SignalCheckLine(Topic.OSNMA, Level.GOOD),
-                SignalCheckLine(Topic.POSITION, Level.GOOD),
-                SignalCheckLine(Topic.SBAS, Level.NEUTRAL),
-                SignalCheckLine(Topic.WARNINGS, Level.NEUTRAL),
                 SignalCheckLine(Topic.PAGES, Level.ATTENTION),
                 // Also without any repair, so one sees that the app looks after it
-                SignalCheckLine(Topic.REPAIRS, Level.NEUTRAL)
+                SignalCheckLine(Topic.REPAIRS, Level.NEUTRAL),
+                SignalCheckLine(Topic.POSITION, Level.GOOD),
+                SignalCheckLine(Topic.SBAS, Level.NEUTRAL),
+                SignalCheckLine(Topic.WARNINGS, Level.NEUTRAL)
             ),
             lines()
         )
@@ -65,7 +65,7 @@ class SignalCheckSummaryTest {
 
     @Test
     fun repairsAreShown() {
-        assertEquals(SignalCheckLine(Topic.REPAIRS, Level.GOOD), lines(repairs = 2).last())
+        assertTrue(SignalCheckLine(Topic.REPAIRS, Level.GOOD) in lines(repairs = 2))
     }
 
     @Test

@@ -15,13 +15,27 @@ Fork only. What the app finds out about the signals beyond the position: whether
 
 | Row | Details | Answers |
 | --- | --- | --- |
-| Genuine | [Galileo OSNMA](OSNMA.md) | Is the orbit data of the satellites signed by Galileo? |
+| Galileo | [Received, repaired, verified](#the-galileo-screen) | Is the orbit data of the satellites signed by Galileo, and how much of it arrives? |
 | Position and time | Position check | Does the phone's position fit the verified satellites? |
 | | Time and orbits | Is the phone's clock right, and does new orbit data fit the previous one? |
-| Reception | Galileo pages | How many pages arrive, over time and per satellite? |
-| | Repaired reception | What does the repair of missing pages bring? |
 | Correction | [SBAS](SBAS.md) | Does the phone receive EGNOS, WAAS or another system, and use it? |
 | Emergency warnings | Galileo services | Is there a public warning (EWSS)? Is Galileo answering emergency beacons (SAR)? |
+
+The color of the Galileo row only depends on whether satellites are verified. Missing pages turn it yellow only while none is, as they don't matter otherwise.
+
+## The Galileo screen
+
+Orbit data goes through three steps, and the screen shows them in this order, below one answer ("4 satellites are genuine"). So it's visible that the repair is what makes some satellites verifiable. Code: `GPSTest/…/ui/status/GalileoCards.kt`, `OsnmaCard.kt`, `OrbitRepair.kt`.
+
+| Card | Shows |
+| --- | --- |
+| 1 Received | share of the pages that arrived, per satellite and over 30 minutes, see [Page reception](#page-reception) |
+| 2 Repaired | orbit data blocks received, rebuilt or missing, and repaired keys, see [Repaired reception](#repaired-reception) |
+| 3 Verified | state of [OSNMA](OSNMA.md), satellites verified with and without step 2, and which ones |
+| Technical details | keys, tags, pages, timing and the latest events, each with a line that says what it means |
+| What does this mean? | pages, repair, OSNMA, root key and the limits in plain words |
+
+The last two are open at first and fold with a tap on their title.
 
 ## Emergency warnings and rescue replies
 
@@ -44,7 +58,7 @@ Tested with recorded logs of three phones: 41 complete rescue replies, all with 
 
 ## Page reception
 
-Each satellite sends a page every 2 seconds, so the app knows how many to expect. The card shows the share that arrived in the last 5 minutes, in all and per satellite. In recorded logs (5-minute windows):
+Each satellite sends a page every 2 seconds, so the app knows how many to expect. The card *1 Received* shows the share that arrived in the last 5 minutes, in all and per satellite. In recorded logs (5-minute windows):
 
 | Phone | Pages received |
 | --- | --- |
@@ -109,7 +123,7 @@ The Pixel 8 Pro also fills BeiDou words it didn't receive with `0x0BADC0DE`. Suc
 
 OSNMA makes up for missing pages with the methods of the upstream PRs [#906](https://github.com/barbeau/gpstest/pull/906) and [#907](https://github.com/barbeau/gpstest/pull/907). These were written by Harvester57 for GPSTest; this fork includes them already, before upstream does, because it's a good feature.
 
-**With and without repair.** The card compares both on the same signals: a second OSNMA engine without the repairs gets every page as well, from the first one on and with the same stored and built-in keys. It shows the satellites verified by each, which ones are only verified with repair, and how long each took to verify the first one. Its results are never used for anything else. A stored key may come from an earlier session with repair, so the difference is rather too small than too large. It takes about 60 ms of computing time for a 31-minute log on a PC. Code: `library/…/osnma/RepairComparison.kt`.
+**With and without repair.** The card *3 Verified* compares both on the same signals: a second OSNMA engine without the repairs gets every page as well, from the first one on and with the same stored and built-in keys. It shows the satellites verified by each, which ones are only verified with repair, and how long each took to verify the first one. Its results are never used for anything else. A stored key may come from an earlier session with repair, so the difference is rather too small than too large. It takes about 60 ms of computing time for a 31-minute log on a PC. Code: `library/…/osnma/RepairComparison.kt`.
 
 **What can be repaired**
 
@@ -122,7 +136,7 @@ OSNMA makes up for missing pages with the methods of the upstream PRs [#906](htt
 
 It can't make up for a satellite with fewer than 4 blocks, or for the tags.
 
-**Orbit data.** The card shows the 8 blocks of each satellite received in the last 5 minutes: received, rebuilt or missing. Satellites repeat their data all the time, so most lost blocks arrive later anyway, and the repair mainly saves the wait. That's why the card doesn't just count rebuilt blocks, but how much earlier data sets were complete, and how many blocks never arrived. Code: `library/…/osnma/OrbitRepairTracker.kt`. In recorded logs:
+**Orbit data.** The card *2 Repaired* shows the 8 blocks of each satellite received in the last 5 minutes: received, rebuilt or missing. Satellites repeat their data all the time, so most lost blocks arrive later anyway, and the repair mainly saves the wait. That's why the card doesn't just count rebuilt blocks, but how much earlier data sets were complete, and how many blocks never arrived. Code: `library/…/osnma/OrbitRepairTracker.kt`. In recorded logs:
 
 | Log | Complete earlier | Blocks never received | Of these rebuilt |
 | --- | --- | --- | --- |

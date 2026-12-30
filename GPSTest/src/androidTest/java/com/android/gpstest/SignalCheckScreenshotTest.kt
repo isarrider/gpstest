@@ -67,7 +67,11 @@ import com.android.gpstest.ui.signalcheck.SignalCheckCard
 import com.android.gpstest.ui.signalcheck.SignalCheckDetails
 import com.android.gpstest.ui.signalcheck.SignalCheckOverviewContent
 import com.android.gpstest.ui.signalcheck.SignalCheckStates
-import com.android.gpstest.ui.status.RepairsCard
+import com.android.gpstest.ui.status.GalileoAnswer
+import com.android.gpstest.ui.status.GalileoExplanationCard
+import com.android.gpstest.ui.status.GalileoRepairedCard
+import com.android.gpstest.ui.status.GalileoTechnicalCard
+import com.android.gpstest.ui.status.GalileoVerifiedCard
 import com.android.gpstest.ui.theme.AppTheme
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -165,10 +169,40 @@ class SignalCheckScreenshotTest {
     }
 
     @Test
-    fun detailsReception() = inAllThemes("details-reception") {
+    fun detailsGalileo() = inAllThemes("galileo") {
         SignalCheckDetails(
-            SignalCheckSection.RECEPTION, states(verified, services, matching)
+            SignalCheckSection.GALILEO, states(verified, services, matching)
         ) {}
+    }
+
+    /** What's further down on the Galileo screen: a screenshot only shows its beginning */
+    @Test
+    fun detailsGalileoVerified() = inAllThemes("galileo-verified") {
+        LazyColumn(modifier = Modifier.padding(vertical = 40.dp)) {
+            item { GalileoVerifiedCard(verified) }
+        }
+    }
+
+    @Test
+    fun detailsGalileoTechnical() = inAllThemes("galileo-technical") {
+        LazyColumn { item { GalileoTechnicalCard(verified) } }
+    }
+
+    @Test
+    fun detailsGalileoMeaning() = inAllThemes("galileo-meaning") {
+        LazyColumn(modifier = Modifier.padding(vertical = 40.dp)) {
+            item { GalileoExplanationCard() }
+        }
+    }
+
+    /** Nothing verified yet */
+    @Test
+    fun galileoAnswers() = inAllThemes("galileo-answers") {
+        LazyColumn(modifier = Modifier.padding(vertical = 40.dp)) {
+            item { GalileoAnswer(osnma) }
+            item { GalileoVerifiedCard(osnma) }
+            item { GalileoRepairedCard(null, null) }
+        }
     }
 
     @Test
@@ -184,17 +218,6 @@ class SignalCheckScreenshotTest {
             SignalCheckSection.WARNINGS,
             states(verified, services.copy(warnings = listOf(warning)), matching)
         ) {}
-    }
-
-    /** Gain, faster, no difference, and nothing yet */
-    @Test
-    fun repairs() = inAllThemes("repairs") {
-        LazyColumn(modifier = Modifier.padding(vertical = 40.dp)) {
-            item { RepairsCard(verified.status, verified.repairComparison) }
-            item {
-                RepairsCard(null, RepairComparisonState(listOf(7, 29), listOf(7, 29), 102, 310))
-            }
-        }
     }
 
     private fun satellite(svn: Int) = SatelliteAuthStatus(
