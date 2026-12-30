@@ -29,7 +29,8 @@ jobs:
           # - { set: status-average, ref: feature/status-cn0-average-and-fix-card }
           # - { set: sbas-prn-before, ref: upstream-master-for-screenshots }
           # - { set: sbas-prn, ref: fix/sbas-prn-assignments }
-          - { set: fork-dark-map, ref: feature/dark-map, own: true }
+          - { set: fork-dark-gaps, ref: integrate/2026-12-30-3, own: true }
+          # - { set: fork-dark-map, ref: feature/dark-map, own: true }
           # - { set: fork-black-theme, ref: feature/black-theme, own: true }
           # - { set: gnss-order-before, ref: upstream-master-for-screenshots }
           # - { set: gnss-order, ref: feature/gnss-order-pr }
