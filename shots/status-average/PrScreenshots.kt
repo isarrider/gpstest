@@ -15,6 +15,7 @@
  */
 package com.android.gpstest
 
+import android.app.UiAutomation
 import android.location.Location
 import android.os.SystemClock
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -25,6 +26,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.test.internal.runner.junit4.AndroidJUnit4ClassRunner
+import androidx.test.platform.app.InstrumentationRegistry
 import com.android.gpstest.library.data.FixState
 import com.android.gpstest.library.model.Cn0History
 import com.android.gpstest.library.model.DilutionOfPrecision
@@ -130,5 +132,17 @@ class PrScreenshots {
     @Test
     fun details() = Shots.compose("status-average-2-after") {
         BySatellite(GroupedListState(satellitesWithDetails = listOf("NAVSTAR_18")))
+    }
+
+    /** The free space is only there on wide screens, e.g. in landscape */
+    @Test
+    fun landscape() {
+        val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+        automation.setRotation(UiAutomation.ROTATION_FREEZE_90)
+        try {
+            Shots.compose("fix-card-landscape-2-after") { Fix() }
+        } finally {
+            automation.setRotation(UiAutomation.ROTATION_UNFREEZE)
+        }
     }
 }
