@@ -14,6 +14,8 @@ The screen works on every phone, without any setup and without SBAS messages:
   doesn't receive it. If there's SBAS data (below), it also says how many satellites are corrected.
   Android only tells that a satellite is used, not how much it helps, and SBAS can't be switched
   off, so the app makes no claim about accuracy.
+  If none is received for 3 minutes although there's a position, it says that some phones never
+  report these satellites. That's how it is on a Pixel 8 Pro with Android 17: none in 11 logs.
 - **Where to look**: the satellites (GEOs) of every system the phone receives, or got messages
   from, and of the system made for the place, so there's something to look for while none is
   received. For each: PRN, name and orbital position, the direction and height in the sky (e.g.
