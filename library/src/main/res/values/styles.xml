@@ -38,6 +38,11 @@
         <!-- Text buttons tint from colorPrimary. Lighten it on dialogs only so the Toolbar stays indigo. -->
         <item name="alertDialogTheme">@style/AppTheme.Dark.AlertDialog</item>
         <item name="materialAlertDialogTheme">@style/AppTheme.Dark.MaterialAlertDialog</item>
+        <!-- Settings uses Android's own preferences, whose dialogs don't know the attributes above -->
+        <item name="android:alertDialogTheme">@style/AppTheme.Dark.PlatformAlertDialog</item>
+    </style>
+    <style name="AppTheme.Dark.PlatformAlertDialog" parent="android:Theme.Material.Dialog.Alert">
+        <item name="android:colorAccent">@color/colorPrimaryLight</item>
     </style>
     <style name="AppTheme.Dark.AlertDialog" parent="ThemeOverlay.MaterialComponents.Dialog.Alert">
         <item name="colorPrimary">@color/colorPrimaryLight</item>
@@ -61,6 +66,10 @@
         <item name="android:navigationBarColor">@android:color/black</item>
         <item name="alertDialogTheme">@style/AppTheme.Black.AlertDialog</item>
         <item name="materialAlertDialogTheme">@style/AppTheme.Black.MaterialAlertDialog</item>
+        <item name="android:alertDialogTheme">@style/AppTheme.Black.PlatformAlertDialog</item>
+    </style>
+    <style name="AppTheme.Black.PlatformAlertDialog" parent="AppTheme.Dark.PlatformAlertDialog">
+        <item name="android:colorBackgroundFloating">@color/dialog_on_black</item>
     </style>
     <!-- Without the lightening of raised surfaces, the thumb of a switch that is off would be black -->
     <style name="AppTheme.Black.Switch" parent="Widget.MaterialComponents.CompoundButton.Switch">
