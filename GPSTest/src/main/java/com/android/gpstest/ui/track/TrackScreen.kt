@@ -30,6 +30,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.MaterialTheme
 import androidx.compose.material.Slider
 import androidx.compose.material.Text
+import androidx.compose.material.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -103,6 +104,7 @@ fun TrackScreen() {
             .verticalScroll(rememberScrollState())
             .padding(5.dp)
     ) {
+        if (state.unsavedPoints > 0) UnsavedCard(state.unsavedPoints)
         if (s == null) {
             Text(
                 text = stringResource(R.string.track_empty),
@@ -117,9 +119,26 @@ fun TrackScreen() {
     }
 }
 
+/** The last points of a track couldn't be written, e.g. as there's no space left */
+@Composable
+private fun UnsavedCard(points: Int) {
+    TrackCard(R.string.track_unsaved_title) {
+        Text(stringResource(R.string.track_unsaved, points), fontSize = 14.sp)
+        TextButton(onClick = { GpxTrackRecorder.retrySaving() }) {
+            Text(stringResource(R.string.track_unsaved_retry))
+        }
+    }
+}
+
 @Composable
 private fun TrackContent(s: GpxTrackStats, state: GpxTrackRecorder.State, duration: Long) {
-    val units = TrackUnits.fromPrefs()
+    // The settings TrackUnits reads: the screen stays open behind Settings, so it has to follow them
+    val unitSettings = listOf(
+        R.string.pref_key_preferred_distance_units_v2,
+        R.string.pref_key_preferred_track_distance_units,
+        R.string.pref_key_preferred_speed_units_v2
+    ).map { preferenceState(it) { p, key -> p.getString(key, null) }.value }
+    val units = remember(unitSettings) { TrackUnits.fromPrefs() }
     val satellitesUsed = stringResource(R.string.track_marker_satellites)
     // Order and visibility from the "Arrange cards" dialog (the toolbar's filter button)
     val savedCards: String? by preferenceState(R.string.pref_key_track_cards) { p, key ->
@@ -633,7 +652,7 @@ private fun SpeedDistributionCard(
     val barColor = MaterialTheme.colors.primary.toArgb()
     val textColor = MaterialTheme.colors.onSurface.toArgb()
     val surfaceColor = MaterialTheme.colors.surface.toArgb()
-    val decimals = if (d.binWidth < 1) 1 else 0
+    val decimals = TrackSpeedDistribution.decimals(d.binWidth)
     fun speed(v: Double) = String.format(Locale.getDefault(), "%.${decimals}f", v)
     fun range(bin: TrackSpeedDistribution.Bin) = "${speed(bin.from)}–${speed(bin.to)} $unit"
     val title = stringResource(R.string.track_chart_speed_distribution, unit)
@@ -737,7 +756,7 @@ private fun SpeedDistributionCard(
                 // Widths are round steps like 0.5, 1.5 or 2: one decimal only where needed
                 binWidth = String.format(
                     Locale.getDefault(),
-                    if (d.binWidth % 1.0 == 0.0) "%.0f %s" else "%.1f %s",
+                    "%.${decimals}f %s",
                     d.binWidth,
                     unit
                 ),

@@ -648,8 +648,8 @@ public class NavigationDrawerFragment extends Fragment {
             } else {
                 // Show the category as highlighted by changing background, text, and icon color
                 view.setSelected(true);
-                int color = getResources().getColor(ThemeUtils.current().isBlack() ?
-                        R.color.navdrawer_text_color_selected_black : R.color.navdrawer_text_color_selected);
+                int color = getResources().getColor(ThemeUtils.current().isDark() ?
+                        R.color.navdrawer_text_color_selected_dark : R.color.navdrawer_text_color_selected);
                 titleView.setTextColor(color);
                 iconView.setColorFilter(color);
                 secondaryIconView.setColorFilter(color);

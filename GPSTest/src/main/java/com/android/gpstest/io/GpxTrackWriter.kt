@@ -19,28 +19,33 @@ import android.location.Location
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
+import android.os.ParcelFileDescriptor
 import android.provider.MediaStore
 import android.util.Log
+import androidx.core.net.toUri
 import com.android.gpstest.BuildConfig
 import com.android.gpstest.library.model.GnssType
 import com.android.gpstest.library.util.CarrierFreqUtils
 import java.io.File
+import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.io.IOException
-import java.io.RandomAccessFile
 import java.nio.ByteBuffer
 import java.nio.channels.FileChannel
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
+import org.json.JSONException
+import org.json.JSONObject
 
 /**
  * Writes one GPX 1.1 file containing a single track.
  *
  * The file is kept valid at all times: every [append] overwrites the closing tags with the new
  * points and writes the closing tags again behind them. A recording that is interrupted (app killed,
- * phone rebooted) therefore leaves a complete GPX file up to the last append.
+ * phone rebooted) therefore leaves a complete GPX file up to the last append. If it's interrupted in
+ * the middle of an append, [recover] puts the closing tags back that were there before it.
  *
  * On Android 10+ the file is created directly in Download/GPSTest through MediaStore, so there is
  * no private working copy. On older versions it goes to the app's external files directory, which
@@ -64,6 +69,12 @@ class GpxTrackWriter(
     /** Byte offset where the closing tags start, i.e. where the next points are written */
     private var bodyEnd = 0L
     private var segmentOpen = false
+
+    /** The closing tags at [bodyEnd] */
+    private var tail = ByteArray(0)
+
+    /** Replaced by the tests to interrupt a write */
+    internal var write: (FileChannel, ByteBuffer) -> Unit = ::writeFully
 
     private val iso = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US).apply {
         timeZone = TimeZone.getTimeZone("UTC")
@@ -142,34 +153,43 @@ class GpxTrackWriter(
 
     /**
      * Writes [body] at [bodyEnd], followed by the closing tags, and truncates anything behind them.
+     * This overwrites the old closing tags, so they are stored first, for [recover].
      */
     private fun writeAt(body: ByteArray) {
         val closing = (if (segmentOpen) SEG_CLOSE else "") + TRK_CLOSE
-        val tail = closing.toByteArray(Charsets.UTF_8)
-        withChannel { channel ->
-            channel.position(bodyEnd)
-            writeFully(channel, ByteBuffer.wrap(body))
-            writeFully(channel, ByteBuffer.wrap(tail))
-            channel.truncate(bodyEnd + body.size + tail.size)
-            channel.force(false)
+        val newTail = closing.toByteArray(Charsets.UTF_8)
+        val newSize = bodyEnd + body.size + newTail.size
+        // The header is written to an empty file: nothing to go back to
+        val journal = if (bodyEnd > 0) File(context.filesDir, "$JOURNAL$displayName.json") else null
+        journal?.let { saveJournal(it, newTail, newSize) }
+        try {
+            withFile(context, uri, file) { _, output ->
+                output.position(bodyEnd)
+                write(output, ByteBuffer.wrap(body))
+                write(output, ByteBuffer.wrap(newTail))
+                output.truncate(newSize)
+                output.force(false)
+            }
+        } catch (e: Exception) {
+            if (journal != null) recover(context, journal)
+            throw e
         }
+        journal?.delete()
         bodyEnd += body.size
+        tail = newTail
     }
 
-    /** Opens the file read/write, runs [block] on its channel and closes everything afterwards */
-    private fun <T> withChannel(block: (FileChannel) -> T): T {
-        val u = uri
-        if (u != null) {
-            val pfd = context.contentResolver.openFileDescriptor(u, "rw")
-                ?: throw IOException("Unable to open $u")
-            return pfd.use { FileOutputStream(it.fileDescriptor).use { out -> block(out.channel) } }
-        }
-        return RandomAccessFile(file!!, "rw").use { block(it.channel) }
-    }
-
-    private fun writeFully(channel: FileChannel, buffer: ByteBuffer) {
-        while (buffer.hasRemaining()) {
-            channel.write(buffer)
+    private fun saveJournal(journal: File, newTail: ByteArray, newSize: Long) {
+        val json = JSONObject()
+            .putOpt("uri", uri?.toString())
+            .putOpt("file", file?.absolutePath)
+            .put("end", bodyEnd)
+            .put("tail", String(tail, Charsets.UTF_8))
+            .put("newTail", String(newTail, Charsets.UTF_8))
+            .put("newSize", newSize)
+        FileOutputStream(journal).use {
+            it.write(json.toString().toByteArray(Charsets.UTF_8))
+            it.fd.sync()
         }
     }
 
@@ -376,6 +396,106 @@ class GpxTrackWriter(
 
 
     companion object {
+        /** Start of the names of the journals: one per track, as a repair can wait for later */
+        private const val JOURNAL = "gpx_append_"
+
+        /**
+         * Repairs the files whose last append was interrupted, e.g. because Android ended the app:
+         * without its points, but complete and valid. Only call this while no append is running.
+         */
+        fun recover(context: Context) {
+            context.filesDir.listFiles { file -> file.name.startsWith(JOURNAL) }
+                ?.forEach { recover(context, it) }
+        }
+
+        private fun recover(context: Context, journal: File) {
+            try {
+                val json = JSONObject(journal.readText())
+                val end = json.getLong("end")
+                val newTail = json.getString("newTail").toByteArray(Charsets.UTF_8)
+                val newSize = json.getLong("newSize")
+                val uri = json.optString("uri").takeIf { it.isNotEmpty() }?.toUri()
+                val file = json.optString("file").takeIf { it.isNotEmpty() }?.let { File(it) }
+                if (!exists(context, uri, file)) {
+                    Log.w(TAG, "The GPX track was deleted, nothing to repair")
+                    journal.delete()
+                    return
+                }
+                withFile(context, uri, file) { input, output ->
+                    // The closing tags are written last: if they are there, all points are
+                    if (endsWith(input, newTail, newSize)) {
+                        output.truncate(newSize)
+                    } else {
+                        val tail = json.getString("tail").toByteArray(Charsets.UTF_8)
+                        output.position(end)
+                        writeFully(output, ByteBuffer.wrap(tail))
+                        output.truncate(end + tail.size)
+                    }
+                    output.force(false)
+                }
+            } catch (e: IOException) {
+                // Keep the journal: this works again at the next start of the app, or the append is
+                // repeated before
+                Log.e(TAG, "Unable to repair the GPX track", e)
+                return
+            } catch (e: JSONException) {
+                // Interrupted while writing the journal, so the append hadn't started
+                Log.w(TAG, "Incomplete journal, the GPX track wasn't touched", e)
+            } catch (e: SecurityException) {
+                Log.e(TAG, "No access to the GPX track any more", e)
+            }
+            journal.delete()
+        }
+
+        /**
+         * Whether the file is still there. Trying to open it doesn't tell: that also fails if there's
+         * no access at the moment
+         */
+        private fun exists(context: Context, uri: Uri?, file: File?): Boolean {
+            if (uri == null) return file?.exists() == true
+            // Without an answer, assume it's there: the repair is tried again later then
+            val cursor = context.contentResolver
+                .query(uri, arrayOf(MediaStore.MediaColumns._ID), null, null, null) ?: return true
+            return cursor.use { it.moveToFirst() }
+        }
+
+        /** Whether the first [size] bytes of the file end with [expected] */
+        private fun endsWith(input: FileChannel, expected: ByteArray, size: Long): Boolean {
+            if (input.size() < size) return false
+            val buffer = ByteBuffer.allocate(expected.size)
+            input.position(size - expected.size)
+            while (buffer.hasRemaining()) {
+                if (input.read(buffer) < 0) return false
+            }
+            return buffer.array().contentEquals(expected)
+        }
+
+        /** Opens the file to read and write, and closes it after [block] */
+        private fun withFile(
+            context: Context, uri: Uri?, file: File?, block: (FileChannel, FileChannel) -> Unit
+        ) {
+            val descriptor = if (uri != null) {
+                context.contentResolver.openFileDescriptor(uri, "rw")
+                    ?: throw IOException("Unable to open $uri")
+            } else {
+                ParcelFileDescriptor.open(
+                    file, ParcelFileDescriptor.MODE_READ_WRITE or ParcelFileDescriptor.MODE_CREATE
+                )
+            }
+            descriptor.use {
+                // Both use the position of the descriptor, so each one sets it before it starts
+                val input = FileInputStream(it.fileDescriptor).channel
+                val output = FileOutputStream(it.fileDescriptor).channel
+                block(input, output)
+            }
+        }
+
+        private fun writeFully(channel: FileChannel, buffer: ByteBuffer) {
+            while (buffer.hasRemaining()) {
+                channel.write(buffer)
+            }
+        }
+
         private const val TAG = "GpxTrackWriter"
 
         /** MSL altitude from the Location (Android 14+), or null */

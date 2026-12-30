@@ -24,8 +24,13 @@ import com.android.gpstest.io.GpxFixContext
 import com.android.gpstest.io.GpxTrackWriter
 import com.android.gpstest.library.model.GnssType
 import com.android.gpstest.library.model.SatelliteStatus
+import java.io.IOException
+import java.nio.ByteBuffer
+import java.nio.channels.FileChannel
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -38,6 +43,8 @@ class GpxTrackWriterTest {
 
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
     private val writer = GpxTrackWriter(context, includeSatellites = true)
+
+    private val start = nextStart()
 
     private val fix = GpxFixContext.EMPTY.copy(
         satellites = listOf(
@@ -60,8 +67,9 @@ class GpxTrackWriterTest {
         newSegment
     )
 
-    /** How often each element is in the file, by its name without namespace; fails if it isn't well-formed */
+    /** How often each element is in the file, by its name without namespace; fails if it isn't complete */
     private fun elements(): Map<String, Int> {
+        assertTrue("The file ends with </gpx>", isClosed())
         val counts = HashMap<String, Int>()
         context.contentResolver.openInputStream(writer.contentUri!!)!!.use { stream ->
             val parser = Xml.newPullParser()
@@ -75,6 +83,11 @@ class GpxTrackWriterTest {
         return counts
     }
 
+    /** Android's XML parser doesn't complain about a file that ends too early */
+    private fun isClosed() = context.contentResolver.openInputStream(writer.contentUri!!)!!.use {
+        it.readBytes().toString(Charsets.UTF_8).trimEnd().endsWith("</gpx>")
+    }
+
     @After
     fun deleteFile() {
         writer.contentUri?.let { context.contentResolver.delete(it, null, null) }
@@ -83,7 +96,7 @@ class GpxTrackWriterTest {
     /** The file is complete after every write, so a track isn't lost if Android ends the app */
     @Test
     fun fileIsCompleteAfterEveryWrite() {
-        assertTrue(writer.create(Date()))
+        assertTrue(writer.create(start))
         assertEquals(1, elements()["trk"])
 
         writer.append(listOf(point(0, newSegment = true), point(1)))
@@ -94,6 +107,60 @@ class GpxTrackWriterTest {
         val all = elements()
         assertEquals(4, all["trkpt"])
         assertEquals(2, all["trkseg"])
-        assertEquals(4, all.keys.count { it in setOf("ele", "time", "battery", "s") })
+        for (field in listOf("ele", "battery", "s")) assertEquals(field, 4, all[field])
+        // One more in the metadata
+        assertEquals(5, all["time"])
+    }
+
+    private fun writeHalf(channel: FileChannel, buffer: ByteBuffer) {
+        buffer.limit(buffer.limit() / 2)
+        channel.write(buffer)
+    }
+
+    @Test
+    fun aFailedWriteLeavesTheFileAsItWas() {
+        writer.create(start)
+        writer.append(listOf(point(0, newSegment = true)))
+        val write = writer.write
+        writer.write = { channel, buffer ->
+            writeHalf(channel, buffer)
+            throw IOException("No space left")
+        }
+        assertThrows(IOException::class.java) { writer.append(listOf(point(1), point(2))) }
+        assertEquals(1, elements()["trkpt"])
+
+        // The next attempt continues from there
+        writer.write = write
+        writer.append(listOf(point(1), point(2)))
+        assertEquals(3, elements()["trkpt"])
+    }
+
+    @Test
+    fun anInterruptedWriteIsRepairedLater() {
+        writer.create(start)
+        writer.append(listOf(point(0, newSegment = true)))
+        writer.write = { channel, buffer ->
+            writeHalf(channel, buffer)
+            // Not an Exception, so the writer can't clean up, as if Android had ended the app
+            throw InterruptedWrite()
+        }
+        assertThrows(InterruptedWrite::class.java) { writer.append(listOf(point(1), point(2))) }
+        assertFalse(isClosed())
+
+        GpxTrackWriter.recover(context)
+        assertTrue(isClosed())
+        assertEquals(1, elements()["trkpt"])
+    }
+
+    private class InterruptedWrite : Error()
+
+    private companion object {
+        private var lastStart = 1_798_000_000_000
+
+        /** A minute later for every test: the file is named by the second, and the tests are faster */
+        fun nextStart(): Date {
+            lastStart += 60_000
+            return Date(lastStart)
+        }
     }
 }

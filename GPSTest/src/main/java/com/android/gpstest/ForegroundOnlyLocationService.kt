@@ -132,7 +132,9 @@ class ForegroundOnlyLocationService : LifecycleService() {
 
     private val localBinder = LocalBinder()
     private var isBound = false
-    private var isStarted = false
+    /** True from the start of tracking until it stops */
+    var isStarted = false
+        private set
     private var isForeground = false
     private lateinit var notificationManager: NotificationManager
 
@@ -244,9 +246,6 @@ class ForegroundOnlyLocationService : LifecycleService() {
     }
     private var gpxTickJob: Job? = null
 
-    // True while the app's screen is in the foreground
-    @Volatile
-    private var uiVisible = false
 
     // Preference listener that will init the loggers if the user changes Settings while Service is running
     private val loggingSettingListener: SharedPreferences.OnSharedPreferenceChangeListener =
@@ -425,11 +424,6 @@ class ForegroundOnlyLocationService : LifecycleService() {
                 unsubscribeToLocationUpdates()
             }
         }
-    }
-
-    /** Called by the activity when it comes to the foreground (true) or leaves it (false) */
-    fun setUiVisible(visible: Boolean) {
-        uiVisible = visible
     }
 
     private fun onBatteryChanged(intent: Intent) {
@@ -1121,6 +1115,13 @@ class ForegroundOnlyLocationService : LifecycleService() {
             "$PACKAGE_NAME.extra.STOP_GPX_RECORDING_FROM_NOTIFICATION"
 
         private const val REQUEST_CODE_STOP_GPX_RECORDING = 4711
+
+        /**
+         * True while the main screen, or the Known issues screen on top of it, is in the foreground.
+         * Set by these screens; here, so it doesn't matter whether they are bound to the service yet
+         */
+        @Volatile
+        var uiVisible = false
 
         private const val GPX_TICK_MILLIS = 15_000L
 

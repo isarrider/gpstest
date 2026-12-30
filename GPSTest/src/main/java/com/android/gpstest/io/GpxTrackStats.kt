@@ -34,6 +34,8 @@ data class GpxTrackStats(
     val segments: Int,
     val distanceMeters: Double,
     val movingTimeMillis: Long,
+    /** [distanceMeters] without the distance across gaps, which [movingTimeMillis] leaves out too */
+    val movingDistanceMeters: Double = distanceMeters,
     val maxSpeed: Float?,
     /** Speed of the latest fix, or null if it had none */
     val currentSpeed: Float? = null,
@@ -93,7 +95,7 @@ data class GpxTrackStats(
     val durationMillis: Long get() = max(0L, lastFixTime - startTime)
 
     val averageMovingSpeed: Double?
-        get() = if (movingTimeMillis > 0) distanceMeters / (movingTimeMillis / 1000.0) else null
+        get() = if (movingTimeMillis > 0) movingDistanceMeters / (movingTimeMillis / 1000.0) else null
 
     /** Distance over the whole duration, stops included */
     val averageSpeed: Double?
@@ -123,6 +125,7 @@ data class GpxTrackStats(
         o.put("segments", segments)
         o.put("distance", distanceMeters)
         o.put("moving", movingTimeMillis)
+        o.put("movingDistance", movingDistanceMeters)
         o.putOpt("maxSpeed", maxSpeed?.toDouble())
         o.putOpt("speed", currentSpeed?.toDouble())
         o.putOpt("ele", currentElevation)
@@ -194,6 +197,7 @@ data class GpxTrackStats(
                 segments = o.getInt("segments"),
                 distanceMeters = o.getDouble("distance"),
                 movingTimeMillis = o.getLong("moving"),
+                movingDistanceMeters = optD("movingDistance") ?: o.getDouble("distance"),
                 maxSpeed = optD("maxSpeed")?.toFloat(),
                 currentSpeed = optD("speed")?.toFloat(),
                 currentElevation = optD("ele"),
@@ -250,6 +254,7 @@ class GpxTrackStatsAccumulator(
     private var segments = 0
     private var distance = 0.0
     private var movingMillis = 0L
+    private var movingDistance = 0.0
     private var maxSpeed: Float? = null
     private var currentSpeed: Float? = null
     private var currentEle: Double? = null
@@ -302,8 +307,11 @@ class GpxTrackStatsAccumulator(
             val threshold = max(MIN_STEP_METERS, if (l.hasAccuracy()) l.accuracy else MIN_STEP_METERS)
             if (d > threshold) {
                 distance += d
-                anchor = Location(l)
+                // Nobody knows how long it took to cross a gap, so its distance would only make the
+                // average moving speed too high
+                if (!newSegment) movingDistance += d
             }
+            if (d > threshold || newSegment) anchor = Location(l)
         }
 
         // Moving time
@@ -341,8 +349,8 @@ class GpxTrackStatsAccumulator(
         }
         // Once the barometer is used, fixes without a pressure reading have no elevation
         val ele = if (usingBarometer) baroEle else gnssEle
+        currentEle = ele
         if (ele != null) {
-            currentEle = ele
             minEle = minOf(minEle ?: ele, ele)
             maxEle = maxOf(maxEle ?: ele, ele)
         }
@@ -437,6 +445,7 @@ class GpxTrackStatsAccumulator(
         segments = segments,
         distanceMeters = distance,
         movingTimeMillis = movingMillis,
+        movingDistanceMeters = movingDistance,
         maxSpeed = maxSpeed,
         currentSpeed = currentSpeed,
         currentElevation = currentEle,

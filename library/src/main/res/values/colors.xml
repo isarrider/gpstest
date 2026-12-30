@@ -45,7 +45,7 @@
 
     <!-- Black theme: a selected item is lighter, as nothing is darker than the background -->
     <color name="navdrawer_background_color_selected_black">#33FFFFFF</color>
-    <color name="navdrawer_text_color_selected_black">@color/colorPrimaryLight</color>
+    <color name="navdrawer_text_color_selected_dark">@color/colorPrimaryLight</color>
     <color name="dialog_on_black">#1E1E1E</color>
 
     <!-- Text colors -->
