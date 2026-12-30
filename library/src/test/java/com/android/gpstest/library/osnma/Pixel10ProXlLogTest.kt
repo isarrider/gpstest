@@ -74,7 +74,8 @@ class Pixel10ProXlLogTest {
         val repaired = r.engine.optimizationStatistics.rsWordsRepaired
         assertTrue("RS words repaired $repaired", repaired in 1..100)
         val authenticated = status.satellites.filter { it.cedAuthenticated }.map { it.svn }
-        assertEquals(listOf(3, 25, 30, 32, 34, 36), authenticated.sorted())
+        // E02 only with data older than its tags' cut-off point (OsnmaOlderDataTest)
+        assertEquals(listOf(2, 3, 25, 30, 32, 34, 36), authenticated.sorted())
         assertEquals(0L, stats.crcErrors)
         assertEquals(0, stats.krootFailed)
         assertEquals(0, stats.pkrFailed)

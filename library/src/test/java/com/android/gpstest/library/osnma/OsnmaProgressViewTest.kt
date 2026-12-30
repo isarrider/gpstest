@@ -102,8 +102,9 @@ class OsnmaProgressViewTest {
         }
         assertEquals(
             mapOf(
-                3 to listOf(3), 25 to listOf(25), 30 to listOf(30), 32 to listOf(3, 30, 32),
-                34 to listOf(3), 36 to listOf(36)
+                // E02 and part of E25's tags only with data older than the cut-off point
+                2 to listOf(30), 3 to listOf(3), 25 to listOf(25, 36), 30 to listOf(30),
+                32 to listOf(3, 30, 32), 34 to listOf(3), 36 to listOf(36)
             ),
             authenticated.associate { it.svn to it.cedAuthenticatedBy.toList() }
         )
@@ -119,7 +120,7 @@ class OsnmaProgressViewTest {
         val authenticated = r.engine.status().authenticatedSatellites
         assertEquals(
             mapOf(
-                3 to listOf(3), 25 to listOf(25), 30 to listOf(30), 32 to listOf(3),
+                3 to listOf(3), 25 to listOf(25, 36), 30 to listOf(30), 32 to listOf(3, 30),
                 36 to listOf(36)
             ),
             authenticated.associate { it.svn to it.cedAuthenticatedBy.toList() }
