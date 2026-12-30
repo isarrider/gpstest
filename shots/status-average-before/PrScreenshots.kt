@@ -139,6 +139,8 @@ class PrScreenshots {
     fun landscape() {
         val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
         automation.setRotation(UiAutomation.ROTATION_FREEZE_90)
+        // The emulator needs a while, else the picture is still in portrait
+        SystemClock.sleep(15_000)
         try {
             Shots.compose("fix-card-landscape-1-before") { Fix() }
         } finally {
