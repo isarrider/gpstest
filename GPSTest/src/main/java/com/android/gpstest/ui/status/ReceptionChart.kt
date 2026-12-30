@@ -55,8 +55,8 @@ internal fun receptionColor(percent: Int): Color = when {
 
 /**
  * The share of Galileo pages received in each of the last 30 minutes as bars, the newest on the
- * right. A line below the bars marks the minutes with the screen off, as some phones then save
- * power and lose more pages.
+ * right. Below the bars, a line marks the minutes with the screen off and a dot those in which the
+ * phone was moving: walking costs most of the pages.
  */
 @Composable
 internal fun ReceptionChart(minutes: List<ReceptionMinute>, modifier: Modifier = Modifier) {
@@ -70,15 +70,19 @@ internal fun ReceptionChart(minutes: List<ReceptionMinute>, modifier: Modifier =
         minutes.size,
         minutes.minOf { it.percent },
         minutes.maxOf { it.percent }
-    )
+    ) + minutes.count { it.moving }.let {
+        if (it == 0) "" else ", " + quantity(R.plurals.reception_chart_moving_description, it)
+    }
+    val anyMoving = minutes.any { it.moving }
     Column(modifier = modifier.fillMaxWidth()) {
         Canvas(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(64.dp)
+                .height(if (anyMoving) 71.dp else 64.dp)
                 .semantics { contentDescription = description }
         ) {
-            val below = 6.dp.toPx()
+            val screenRow = 6.dp.toPx()
+            val below = screenRow + if (anyMoving) 7.dp.toPx() else 0f
             val chart = size.height - below
             // Lines at 100, 50 and 0 %
             for (share in listOf(0f, 0.5f, 1f)) {
@@ -95,7 +99,14 @@ internal fun ReceptionChart(minutes: List<ReceptionMinute>, modifier: Modifier =
                 drawRect(colors[i], Offset(x, chart - height), Size(slot - gap, height))
                 if (minute.screenOff) {
                     drawRect(
-                        text, Offset(x, size.height - 3.dp.toPx()), Size(slot - gap, 3.dp.toPx())
+                        text, Offset(x, chart + screenRow - 3.dp.toPx()),
+                        Size(slot - gap, 3.dp.toPx())
+                    )
+                }
+                if (minute.moving) {
+                    val radius = 2.5.dp.toPx().coerceAtMost((slot - gap) / 2)
+                    drawCircle(
+                        text, radius, Offset(x + (slot - gap) / 2, size.height - 2.5.dp.toPx())
                     )
                 }
             }
@@ -113,6 +124,9 @@ internal fun ReceptionChart(minutes: List<ReceptionMinute>, modifier: Modifier =
                     fontSize = 11.sp,
                     color = text
                 )
+            }
+            if (anyMoving) {
+                Text(stringResource(R.string.reception_chart_moving), fontSize = 11.sp, color = text)
             }
             Text(stringResource(R.string.reception_chart_now), fontSize = 11.sp, color = text)
         }

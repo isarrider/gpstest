@@ -25,8 +25,8 @@ data class SatelliteReception(val svn: Int, val received: Int, val expected: Int
 
 /**
  * Counts how many navigation pages arrive. Every Galileo satellite sends one page every
- * 2 seconds, so the number to expect is known. Phones lose pages when they save power or follow
- * the signal without data (the E1-C pilot).
+ * 2 seconds, so the number to expect is known. Phones lose pages when their owner walks, when they
+ * save power or follow the signal without data (the E1-C pilot).
  */
 class PageReception {
 
@@ -56,6 +56,19 @@ class PageReception {
         tracks.entries.removeAll { it.value.times.isEmpty() }
     }
 
+    /**
+     * It's now [gstSeconds]. Without this, the share would stand still as long as no page arrives.
+     * The satellites stay listed (with 0 % in the end): that they sent pages is known.
+     */
+    fun advance(gstSeconds: Long) {
+        val sent = gstSeconds - PAGE_DELAY_SECONDS
+        // Nothing received yet, or listening was interrupted for long
+        if (newest == 0L || sent <= newest || sent > newest + MAX_JUMP_SECONDS) return
+        newest = sent
+        val oldest = newest - WINDOW_SECONDS
+        tracks.values.forEach { track -> track.times.removeAll { it <= oldest } }
+    }
+
     /** Best received satellite first */
     fun satellites(): List<SatelliteReception> = tracks.map { (svn, track) ->
         val from = maxOf(track.first, newest - WINDOW_SECONDS + PAGE_SECONDS)
@@ -75,6 +88,9 @@ class PageReception {
         const val WINDOW_SECONDS = 300L
         private const val PAGE_SECONDS = 2L
         private const val MAX_JUMP_SECONDS = 600L
+
+        /** A page takes 2 s to send and up to about 2 s more until the app has it */
+        private const val PAGE_DELAY_SECONDS = 4L
     }
 }
 
@@ -84,8 +100,14 @@ class PageReception {
  * @param minute Galileo time in minutes since its start
  * @param percent share of the pages sent by the satellites received around that time
  * @param screenOff the phone's screen was off for most of the minute
+ * @param moving the phone was moving at walking speed or faster for most of the minute
  */
-data class ReceptionMinute(val minute: Long, val percent: Int, val screenOff: Boolean)
+data class ReceptionMinute(
+    val minute: Long,
+    val percent: Int,
+    val screenOff: Boolean,
+    val moving: Boolean = false
+)
 
 /**
  * The reception minute by minute, to see what changes it: the screen going off, a setting, or
@@ -101,10 +123,43 @@ class ReceptionHistory {
     // Minute in which each satellite was last received
     private val lastSeen = HashMap<Int, Long>()
 
+    /** How often [tick] was called in a minute, and with what */
+    private class Conditions {
+        var seconds = 0
+        var screenOff = 0
+        var moving = 0
+    }
+
+    private val conditions = HashMap<Long, Conditions>()
+
     // The first minute isn't complete: listening started somewhere in it
     private var first = true
 
-    /** Notes the page of satellite [svn] starting at [gst] */
+    /**
+     * Called about every second while the app is listening, also when no page arrives: the time in
+     * [gstSeconds] and what the phone does. That's the only way to know it for minutes without
+     * any page, and to finish them before the next page arrives.
+     */
+    fun tick(gstSeconds: Long, screenOff: Boolean, moving: Boolean) {
+        val minute = gstSeconds / 60
+        conditions.getOrPut(minute) { Conditions() }.let {
+            it.seconds++
+            if (screenOff) it.screenOff++
+            if (moving) it.moving++
+        }
+        conditions.keys.removeAll { it < minute - MAX_GAP_MINUTES || it > minute }
+        // The last pages of a minute arrive a little later
+        val ended = (gstSeconds - LATE_PAGE_SECONDS) / 60
+        val now = current ?: return
+        // A longer interruption is a matter of the next page
+        if (ended - now in 1..MAX_GAP_MINUTES) finishUntil(ended)
+    }
+
+    /**
+     * Notes the page of satellite [svn] starting at [gst]
+     *
+     * @param screenOff only used for minutes without a [tick]
+     */
     fun add(svn: Int, gst: Gst, screenOff: Boolean) {
         val minute = gst.totalSeconds / 60
         val now = current
@@ -116,25 +171,34 @@ class ReceptionHistory {
             // A late page of a finished minute
             return
         } else if (minute > now) {
-            finish(now)
-            // Nothing arrived in between
-            for (m in now + 1 until minute) push(ReceptionMinute(m, 0, screenOff))
-            current = minute
+            finishUntil(minute)
         }
         lastSeen[svn] = minute
         if (pages.add(svn to gst.totalSeconds) && screenOff) pagesScreenOff++
+    }
+
+    private fun finishUntil(minute: Long) {
+        for (m in current!! until minute) finish(m)
+        current = minute
     }
 
     private fun finish(minute: Long) {
         // The satellites to expect: received in this minute or the few before
         lastSeen.values.removeAll { minute - it >= SATELLITE_MINUTES }
         val expected = lastSeen.size * PAGES_PER_MINUTE
-        if (!first && expected > 0) {
+        val during = conditions[minute]
+        if (!first) {
             push(
                 ReceptionMinute(
                     minute,
-                    (pages.size * 100 / expected).coerceAtMost(100),
-                    screenOff = pagesScreenOff * 2 > pages.size
+                    // Without a satellite to expect, nothing has arrived for minutes
+                    if (expected == 0) 0 else (pages.size * 100 / expected).coerceAtMost(100),
+                    screenOff = if (during != null) {
+                        during.screenOff * 2 > during.seconds
+                    } else {
+                        pagesScreenOff * 2 > pages.size
+                    },
+                    moving = during != null && during.moving * 2 > during.seconds
                 )
             )
         }
@@ -155,6 +219,7 @@ class ReceptionHistory {
         minutes.clear()
         pages.clear()
         lastSeen.clear()
+        conditions.clear()
         pagesScreenOff = 0
         current = null
         first = true
@@ -167,6 +232,7 @@ class ReceptionHistory {
         /** As long as the window of [PageReception] */
         private const val SATELLITE_MINUTES = 5
         private const val MAX_GAP_MINUTES = 10
+        private const val LATE_PAGE_SECONDS = 5L
     }
 }
 
@@ -201,6 +267,12 @@ data class GalileoServicesState(
             return (reception.sumOf { it.received } * 100 / expected).coerceAtMost(100)
         }
 
+    /** The phone was moving in most of the last minutes that [receptionPercent] is about */
+    val mostlyMoving: Boolean
+        get() = receptionHistory.takeLast(RECEPTION_MINUTES).let { last ->
+            last.isNotEmpty() && last.count { it.moving } * 2 >= last.size
+        }
+
     /** Warnings that are neither a test nor an all-clear */
     val activeWarnings: List<ReceivedWarning>
         get() = warnings.filter {
@@ -210,6 +282,7 @@ data class GalileoServicesState(
     private companion object {
         /** Two satellites for a minute, or one for two */
         const val MIN_EXPECTED_PAGES = 60
+        const val RECEPTION_MINUTES = 5
     }
 }
 
@@ -248,6 +321,12 @@ class GalileoServicesTracker {
             }
             is EmergencyWarning -> onWarning(svn, message.camf, elapsedMillis)
         }
+    }
+
+    /** Called about every second while the app is listening, see [ReceptionHistory.tick] */
+    fun onTime(gstSeconds: Long, screenOff: Boolean, moving: Boolean) {
+        reception.advance(gstSeconds)
+        history.tick(gstSeconds, screenOff, moving)
     }
 
     private fun onWarning(svn: Int, camf: Camf, elapsedMillis: Long) {

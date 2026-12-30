@@ -39,7 +39,7 @@ class SignalCheckCsvLogTest {
             reception = listOf(
                 SatelliteReception(7, 60, 150), SatelliteReception(29, 15, 150)
             ),
-            receptionHistory = listOf(ReceptionMinute(5, 31, true)),
+            receptionHistory = listOf(ReceptionMinute(5, 31, true, moving = true)),
             replies = mapOf(RescueReply.Service.TEST to 3)
         ),
         position = PositionCheckState(
@@ -59,7 +59,7 @@ class SignalCheckCsvLogTest {
     @Test
     fun records_haveTheFieldsOfTheFormat() {
         val records = SignalCheckCsvLog().records(data(), 0, 99)
-        assertEquals("GALILEO_PAGES,99,25,E07:60/150;E29:15/150,31,1", records.of("GALILEO_PAGES"))
+        assertEquals("GALILEO_PAGES,99,25,E07:60/150;E29:15/150,31,1,1", records.of("GALILEO_PAGES"))
         assertEquals("RESCUE_REPLIES,99,3,0,0,0", records.of("RESCUE_REPLIES"))
         assertEquals(
             "POSITION_CHECK,99,MATCHES,E07;E27;E29;E36,14.24,-3.00,20.50",

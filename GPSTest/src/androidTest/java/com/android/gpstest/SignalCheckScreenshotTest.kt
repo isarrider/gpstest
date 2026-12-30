@@ -112,7 +112,7 @@ class SignalCheckScreenshotTest {
         ),
         receptionHistory = (0L until 24L).map { i ->
             val percent = if (i in 9..15) (i % 3).toInt() * 7 else 35 + (i * 37 % 60).toInt()
-            ReceptionMinute(i, percent, screenOff = i in 9..15)
+            ReceptionMinute(i, percent, screenOff = i in 9..15, moving = i in 10..17)
         },
         replies = mapOf(RescueReply.Service.TEST to 3),
         lastReplySvn = 27,

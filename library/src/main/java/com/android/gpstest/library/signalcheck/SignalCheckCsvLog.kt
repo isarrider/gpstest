@@ -91,7 +91,8 @@ class SignalCheckCsvLog {
             s.reception.joinToString(";") { "E%02d:%d/%d".format(it.svn, it.received, it.expected) },
             // The last finished minute
             s.receptionHistory.lastOrNull()?.percent,
-            s.receptionHistory.lastOrNull()?.let { if (it.screenOff) 1 else 0 }
+            s.receptionHistory.lastOrNull()?.let { if (it.screenOff) 1 else 0 },
+            s.receptionHistory.lastOrNull()?.let { if (it.moving) 1 else 0 }
         )
         records += row(
             "RESCUE_REPLIES", utcMillis,
@@ -181,7 +182,7 @@ class SignalCheckCsvLog {
         @JvmField
         val FORMAT = listOf(
             "GALILEO_PAGES,UnixTimeMillis,Percent5Min,ReceivedOfExpectedPerSatellite," +
-                "PercentLastMinute,ScreenOffLastMinute",
+                "PercentLastMinute,ScreenOffLastMinute,MovingLastMinute",
             "RESCUE_REPLIES,UnixTimeMillis,Tests,Acknowledgements,Other,BeaconsAnswered",
             "EWSS_WARNING,UnixTimeMillis,Satellites,CamfHex",
             "POSITION_CHECK,UnixTimeMillis,Result,Satellites,DistanceMeters," +

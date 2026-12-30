@@ -138,7 +138,12 @@ fun GalileoReceivedCard(services: GalileoServicesState) {
         }
         ReceptionChart(services.receptionHistory, modifier = Modifier.padding(top = 8.dp))
         if (percent != null && percent < GOOD_RECEPTION_PERCENT) {
-            CardNote(stringResource(R.string.galserv_pages_missing_hint))
+            CardNote(
+                stringResource(
+                    if (services.mostlyMoving) R.string.galserv_pages_moving_hint
+                    else R.string.galserv_pages_missing_hint
+                )
+            )
         }
     }
 }

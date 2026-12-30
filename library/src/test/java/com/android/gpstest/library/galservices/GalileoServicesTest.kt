@@ -335,6 +335,58 @@ class GalileoServicesTest {
         assertTrue(history.minutes().isEmpty())
     }
 
+    /** Standing with the screen on, then walking with it off, then standing with it on again */
+    @Test
+    fun receptionHistory_minutesWithoutPages() {
+        val history = ReceptionHistory()
+        fun second(t: Int, page: Boolean, screenOff: Boolean, moving: Boolean) {
+            if (page && t % 2 == 0) history.add(5, Gst(1400, t), screenOff)
+            history.tick(Gst(1400, t).totalSeconds, screenOff, moving)
+        }
+        for (t in 0 until 180) second(t, page = true, screenOff = false, moving = false)
+        for (t in 180 until 660) second(t, page = false, screenOff = true, moving = true)
+        // The minutes without pages are there already, before the next page
+        var minutes = history.minutes()
+        assertEquals(listOf(100, 100) + List(7) { 0 }, minutes.map { it.percent })
+        for (t in 660 until 780) second(t, page = true, screenOff = false, moving = false)
+        second(785, page = false, screenOff = false, moving = false)
+        minutes = history.minutes()
+        assertEquals(listOf(100, 100) + List(8) { 0 } + listOf(100, 100), minutes.map { it.percent })
+        // Not what the phone did when the next page arrived
+        assertEquals((3L..10L).toList(), minutes.filter { it.screenOff }.map { it.minute % 1440 })
+        assertEquals(minutes.filter { it.screenOff }, minutes.filter { it.moving })
+        assertEquals((1L..12L).toList(), minutes.map { it.minute % 1440 })
+    }
+
+    @Test
+    fun pageReception_goesDownWithoutPages() {
+        val reception = PageReception()
+        reception.advance(Gst(1400, 0).totalSeconds)
+        assertTrue(reception.satellites().isEmpty())
+        for (t in 0 until 300 step 2) reception.add(5, Gst(1400, t))
+        // The page on its way isn't missing
+        reception.advance(Gst(1400, 302).totalSeconds)
+        assertEquals(100, reception.satellites().single().percent)
+        for (t in 303..452) reception.advance(Gst(1400, t).totalSeconds)
+        assertEquals(50, reception.satellites().single().percent)
+        for (t in 453..900) reception.advance(Gst(1400, t).totalSeconds)
+        assertEquals(SatelliteReception(5, 0, 150), reception.satellites().single())
+        // With the next page of another satellite it's gone
+        reception.add(7, Gst(1400, 900))
+        assertEquals(listOf(7), reception.satellites().map { it.svn })
+    }
+
+    @Test
+    fun mostlyMoving_isAboutTheLastMinutes() {
+        fun state(vararg moving: Boolean) = GalileoServicesState(
+            receptionHistory = moving.mapIndexed { i, m -> ReceptionMinute(i.toLong(), 0, false, m) }
+        )
+        assertTrue(!state().mostlyMoving)
+        assertTrue(state(true).mostlyMoving)
+        assertTrue(state(false, false, true, true, true).mostlyMoving)
+        assertTrue(!state(true, true, true, true, false, false, false, true).mostlyMoving)
+    }
+
     @Test
     fun receptionHistory_keepsThirtyMinutes() {
         val history = ReceptionHistory()

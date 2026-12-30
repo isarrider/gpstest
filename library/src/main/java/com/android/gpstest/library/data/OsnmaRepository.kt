@@ -19,6 +19,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import android.location.GnssMeasurementsEvent
 import android.location.GnssNavigationMessage
+import android.location.Location
 import android.os.Build
 import android.os.PowerManager
 import android.os.SystemClock
@@ -247,6 +248,10 @@ class OsnmaRepository @Inject constructor(
     private val layout = InavLayoutDetector()
     private val powerManager = context.getSystemService(PowerManager::class.java)
     private val servicesTracker = GalileoServicesTracker()
+
+    /** When the phone last moved, or long ago */
+    @Volatile
+    private var lastMovingMillis = -MOVING_MILLIS
     private var lastArrivalMillis = 0L
 
     // The messages of GPS, BeiDou and GLONASS: a session of their own, as a phone may deliver them
@@ -603,7 +608,21 @@ class OsnmaRepository @Inject constructor(
         val status = receiverClockStatus(event)
         receiverClockStatus = status.first
         val (elapsedMillis, gstMillis) = status.second ?: return
-        executor.execute { timeTracker.updateReceiverClock(elapsedMillis, gstMillis) }
+        val screenOff = !powerManager.isInteractive
+        val moving = SystemClock.elapsedRealtime() - lastMovingMillis < MOVING_MILLIS
+        executor.execute {
+            timeTracker.updateReceiverClock(elapsedMillis, gstMillis)
+            // Also while no page arrives, so the reception shows that
+            servicesTracker.onTime(gstMillis / 1000, screenOff, moving)
+            publish(force = false)
+        }
+    }
+
+    /** Remembers whether the phone moves: walking costs most of the pages (GALILEO-SERVICES.md) */
+    fun onLocation(location: Location) {
+        if (location.hasSpeed() && location.speed >= MOVING_METERS_PER_SECOND) {
+            lastMovingMillis = SystemClock.elapsedRealtime()
+        }
     }
 
     /**
@@ -808,6 +827,12 @@ class OsnmaRepository @Inject constructor(
 
     companion object {
         private const val PUBLISH_INTERVAL_MILLIS = 1000L
+
+        /** Slow walking. While standing, the speed from GNSS stays below. */
+        private const val MOVING_METERS_PER_SECOND = 0.7f
+
+        /** So long after the last location with that speed, the phone counts as moving */
+        private const val MOVING_MILLIS = 5000L
         private const val RESET_GAP_MILLIS = 10 * 60 * 1000L
         private const val STALL_MILLIS = 30 * 1000L
         private const val KEY_SAVE_INTERVAL_MILLIS = 60 * 1000L

@@ -82,7 +82,16 @@ Each satellite sends a page every 2 seconds, so the app knows how many to expect
 
 A satellite close to the horizon counts as well, so 100 % isn't to be expected.
 
-The chart below shows each of the last 30 minutes. A line under the bars marks the minutes with the screen off, so it's easy to see whether the phone then loses more pages. A minute without any page counts as 0 %; after 10 minutes without pages the chart starts over.
+The chart below shows each of the last 30 minutes. A line under the bars marks the minutes with the screen off, a dot those in which the phone was moving (at least 0.7 m/s for most of the minute), so it's easy to see when the phone loses pages. Screen and movement are noted every second, also while no page arrives. A minute without any page counts as 0 %, and the chart and the share keep running in that time. After 10 minutes without any page the chart starts over.
+
+**Walking costs nearly all pages.** From one walk with a Pixel 8 Pro in December, with the phone partly in the hand and partly put away:
+
+| | Standing | Walking |
+| --- | --- | --- |
+| Galileo pages received | 19 % (194 of 1,015) | 0.2 % (3 of 1,540) |
+| The same with a good signal (36 to 40 dB-Hz) | 57 % | 0 % |
+
+The position isn't affected, as it doesn't need the data all the time. So when most of the last 5 minutes were spent moving, the card says that instead of its usual hint. Whether a screen that's off costs pages by itself isn't settled: in that log the chip kept running at full power, but the signal was about 6 dB weaker.
 
 ## Position check
 
@@ -246,7 +255,7 @@ The fork also fixes a crash of these PRs: after an OSNMA alert, root key parts w
 With **Galileo OSNMA and Signal check** turned on under Settings → file output, the CSV log contains the results of all checks every 30 seconds, new warnings right away, and the [known issues](OSNMA.md#known-android-issues-screen) whenever a state changes. So a log alone shows what the app showed. Fields that aren't known are empty. Code: `library/…/signalcheck/SignalCheckCsvLog.kt`.
 
 ```
-GALILEO_PAGES,UnixTimeMillis,Percent5Min,ReceivedOfExpectedPerSatellite,PercentLastMinute,ScreenOffLastMinute
+GALILEO_PAGES,UnixTimeMillis,Percent5Min,ReceivedOfExpectedPerSatellite,PercentLastMinute,ScreenOffLastMinute,MovingLastMinute
 RESCUE_REPLIES,UnixTimeMillis,Tests,Acknowledgements,Other,BeaconsAnswered
 EWSS_WARNING,UnixTimeMillis,Satellites,CamfHex
 POSITION_CHECK,UnixTimeMillis,Result,Satellites,DistanceMeters,HeightDifferenceMeters,ExpectedErrorMeters
