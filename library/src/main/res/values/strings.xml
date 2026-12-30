@@ -1251,6 +1251,8 @@
     <string name="osnma_repairs_label_blocks">Root key parts</string>
     <string name="osnma_repairs_label_keys">TESLA keys</string>
     <string name="osnma_repairs_label_padding">Root keys without their last part</string>
+    <string name="osnma_older_data_label">Older orbit data</string>
+    <string name="osnma_older_data_meaning">Check codes that matched orbit data received a while ago, as the newest pages were lost. Safe: the data arrived before the key that checks it.</string>
     <string name="osnma_repairs_credit">These repairs were written by Harvester57 for GPSTest (pull requests 906 and 907) and are already included in this fork.</string>
 
     <!-- Known Android issues: messages of GPS, BeiDou and GLONASS -->

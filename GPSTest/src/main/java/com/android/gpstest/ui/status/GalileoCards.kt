@@ -175,6 +175,11 @@ fun GalileoRepairedCard(status: OsnmaStatus?, comparison: RepairComparisonState?
             (repairs?.teslaKeysSearched ?: 0).toString(),
             stringResource(R.string.osnma_repairs_meaning_keys)
         )
+        ExplainedRow(
+            stringResource(R.string.osnma_older_data_label),
+            (status?.statistics?.tagsOkOlderData ?: 0).toString(),
+            stringResource(R.string.osnma_older_data_meaning)
+        )
         CardNote(stringResource(R.string.osnma_repairs_credit))
     }
 }

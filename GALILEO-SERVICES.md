@@ -158,7 +158,7 @@ So without any loss, a complete set takes 14 to 32 seconds, depending on when th
 | Pixel 8 Pro, 30 December, noon | 5 | 6 | 632 s → 1,146 s |
 | Pixel 8 Pro, October | 0 | 0 | none: no tags could be checked |
 
-- **Using older words** than the tag allows (its cut-off point), if the tag still matches, would be safe: they were received before the key was published. On the Pixel 10 Pro XL it brings 13,452 s and 8 satellites, on the others nothing. Not built.
+- **Older words** than the tag's cut-off point (COP) are used too: if the tag matches, it's the data the tag is for, as it was received before the key was published, so it can't have been made to match. A mismatch only means the satellite sends newer data by now and isn't counted as a failure. On the Pixel 10 Pro XL this verifies E02 and adds time verified, on the other logs it changes nothing. Shown as *Older orbit data* under 2 Repaired. Code: `OsnmaEngine.verifyTagFor`, offered upstream too.
 - **Using words that arrive later** wouldn't be safe: the key is public by then, so a forger could look for data that matches the tag.
 
 **Error correction at other levels.**
