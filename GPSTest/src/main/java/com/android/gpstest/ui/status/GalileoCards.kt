@@ -38,7 +38,7 @@ import androidx.compose.ui.unit.sp
 import com.android.gpstest.R
 import com.android.gpstest.library.data.OsnmaUiState
 import com.android.gpstest.library.galservices.GalileoServicesState
-import com.android.gpstest.library.osnma.OrbitBlock
+import com.android.gpstest.library.orbit.PositionCheckState
 import com.android.gpstest.library.osnma.OsnmaMainState
 import com.android.gpstest.library.osnma.OsnmaStatus
 import com.android.gpstest.library.osnma.RepairComparisonState
@@ -56,12 +56,12 @@ import com.android.gpstest.ui.components.FoldingCard
 /*
  * The Galileo screen of the Signal check. The orbit data of a satellite goes through three steps,
  * and so do the cards: the pages that arrive, what the app makes up for, and what's verified with
- * OSNMA in the end.
+ * OSNMA in the end. Step 4 uses the verified satellites to check the position and the time.
  */
 
-/** Whether the satellites are genuine, in one line */
+/** Whether the satellites are genuine and position and time fit them, in one line */
 @Composable
-fun GalileoAnswer(state: OsnmaUiState) {
+fun GalileoAnswer(state: OsnmaUiState, position: PositionCheckState) {
     val main = state.cardState.main
     val verified = state.status?.authenticatedSatellites?.size ?: 0
     val failed = state.status?.recentFailures()?.size ?: 0
@@ -76,10 +76,22 @@ fun GalileoAnswer(state: OsnmaUiState) {
             quantity(R.plurals.galileo_answer_failed, failed),
             stringResource(R.string.galileo_answer_failed_text)
         )
+        position.result == PositionCheckState.Result.DIFFERS -> AnswerCard(
+            AnswerLevel.PROBLEM,
+            stringResource(R.string.galileo_answer_position),
+            stringResource(R.string.poscheck_hint_differs)
+        )
         main == OsnmaMainState.TIME_NOT_VERIFIED -> AnswerCard(
             AnswerLevel.ATTENTION,
             stringResource(R.string.signal_check_verdict_checking),
             stringResource(R.string.galileo_answer_time_text)
+        )
+        main == OsnmaMainState.AUTHENTICATED && !state.phoneClockOff &&
+            state.phoneClockOffsetMillis != null &&
+            position.result == PositionCheckState.Result.MATCHES -> AnswerCard(
+            AnswerLevel.GOOD,
+            stringResource(R.string.galileo_answer_checked),
+            quantity(R.plurals.galileo_answer_checked_text, verified)
         )
         main == OsnmaMainState.AUTHENTICATED -> AnswerCard(
             AnswerLevel.GOOD,
@@ -144,19 +156,6 @@ fun GalileoRepairedCard(status: OsnmaStatus?, comparison: RepairComparisonState?
         title = stringResource(R.string.galileo_repaired_title),
         subtitle = stringResource(R.string.galileo_repaired_subtitle)
     ) {
-        val rebuilt = orbits.satellites.count { OrbitBlock.REBUILT in it.data }
-        // Without any orbit data yet, OrbitRepair says that it's waiting
-        if (orbits.satellites.isNotEmpty()) {
-            Text(
-                if (rebuilt == 0) {
-                    stringResource(R.string.galileo_repaired_none)
-                } else {
-                    quantity(R.plurals.galileo_repaired_satellites, rebuilt)
-                },
-                fontSize = 14.sp,
-                color = if (rebuilt > 0) CardTextColors.Green else Color.Unspecified
-            )
-        }
         OrbitRepair(orbits)
         CardSection(stringResource(R.string.osnma_repairs_since_start))
         val repairs = status?.repairs
@@ -206,6 +205,9 @@ fun GalileoVerifiedCard(state: OsnmaUiState) {
             result.withRepair.size / most,
             ChipColors.Green
         )
+        if (result.withRepair.isNotEmpty()) {
+            Text(satelliteNames(result.withRepair), fontSize = 13.sp, color = CardTextColors.Green)
+        }
         LabeledBar(
             stringResource(R.string.repair_comparison_without),
             quantity(R.plurals.repair_comparison_verified, result.withoutRepair.size),
@@ -215,7 +217,7 @@ fun GalileoVerifiedCard(state: OsnmaUiState) {
         if (result.gained.isNotEmpty()) {
             CardRow(
                 stringResource(R.string.repair_comparison_only),
-                result.gained.joinToString(", ") { "E%02d".format(it) },
+                satelliteNames(result.gained),
                 color = CardTextColors.Green
             )
         }
@@ -232,8 +234,7 @@ fun GalileoVerifiedCard(state: OsnmaUiState) {
                 )
             )
         }
-        CardNote(stringResource(R.string.repair_comparison_explanation))
-        OsnmaSatellites(state)
+        FailedSatellites(state)
     }
 }
 
@@ -251,8 +252,11 @@ internal fun GalileoExplanation() {
         R.string.galileo_meaning_why to R.string.galileo_meaning_why_text,
         R.string.galileo_meaning_page to R.string.galileo_meaning_page_text,
         R.string.galileo_meaning_repair to R.string.galileo_meaning_repair_text,
+        R.string.galileo_meaning_blocks to R.string.galileo_meaning_blocks_text,
+        R.string.galileo_meaning_comparison to R.string.galileo_meaning_comparison_text,
         R.string.galileo_meaning_osnma to R.string.galileo_meaning_osnma_text,
         R.string.galileo_meaning_seals to R.string.galileo_meaning_seals_text,
+        R.string.galileo_meaning_position to R.string.galileo_meaning_position_text,
         R.string.galileo_meaning_kroot to R.string.galileo_meaning_kroot_text,
         R.string.galileo_meaning_limits to R.string.galileo_meaning_limits_text
     ).forEach { (term, meaning) -> Explanation(stringResource(term), stringResource(meaning)) }

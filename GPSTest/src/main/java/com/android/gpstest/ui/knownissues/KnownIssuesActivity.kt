@@ -42,6 +42,7 @@ import com.android.gpstest.library.util.PreferenceUtil.runInBackground
 import com.android.gpstest.library.util.PreferenceUtils.isTrackingStarted
 import com.android.gpstest.ui.MainActivity
 import com.android.gpstest.ui.Preferences
+import com.android.gpstest.library.signalcheck.SignalCheckSection
 import com.android.gpstest.ui.signalcheck.SignalCheckScreen
 import com.android.gpstest.ui.theme.AppTheme
 import com.android.gpstest.util.ThemeUtils
@@ -101,7 +102,9 @@ class KnownIssuesActivity : AppCompatActivity() {
         capabilities = intent.getStringExtra(EXTRA_SCREEN) == SCREEN_CAPABILITIES &&
                 Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE
         if (capabilities) title = getString(R.string.navdrawer_item_capabilities)
-        val signalCheck = intent.getStringExtra(EXTRA_SCREEN) == SCREEN_SIGNAL_CHECK
+        val galileoCheck = intent.getStringExtra(EXTRA_SCREEN) == SCREEN_GALILEO_CHECK
+        val signalCheck = galileoCheck ||
+                intent.getStringExtra(EXTRA_SCREEN) == SCREEN_SIGNAL_CHECK
         if (signalCheck) title = getString(R.string.signal_check_title)
 
         val toolbar: Toolbar = findViewById(R.id.toolbar)
@@ -131,6 +134,7 @@ class KnownIssuesActivity : AppCompatActivity() {
                         osnmaRepository,
                         signalCheckRepository.get(),
                         egnosRepository.get(),
+                        start = if (galileoCheck) SignalCheckSection.GALILEO else null,
                         onTitle = { supportActionBar?.setTitle(it) },
                         onOpenSettings = { startActivity(Intent(this, Preferences::class.java)) }
                     )
@@ -260,8 +264,8 @@ class KnownIssuesActivity : AppCompatActivity() {
 
     companion object {
         /**
-         * Which screen to show: [SCREEN_CAPABILITIES], [SCREEN_SIGNAL_CHECK], or the Known Android issues
-         * (missing or any other value)
+         * Which screen to show: [SCREEN_CAPABILITIES], [SCREEN_SIGNAL_CHECK],
+         * [SCREEN_GALILEO_CHECK], or the Known Android issues (missing or any other value)
          */
         const val EXTRA_SCREEN = "com.android.gpstest.KNOWN_ISSUES_SCREEN"
 
@@ -270,6 +274,9 @@ class KnownIssuesActivity : AppCompatActivity() {
 
         /** The Signal check screen (SignalCheckScreen) */
         const val SCREEN_SIGNAL_CHECK = "signal_check"
+
+        /** The Galileo details of the Signal check screen, without its overview first */
+        const val SCREEN_GALILEO_CHECK = "signal_check_galileo"
 
         /**
          * Set by MainActivity just before it opens this screen, cleared when it resumes or is

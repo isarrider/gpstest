@@ -82,6 +82,9 @@ import com.android.gpstest.library.model.SatelliteStatus
 import com.android.gpstest.library.model.SbasType
 import com.android.gpstest.library.orbit.OrbitCheckState
 import com.android.gpstest.library.orbit.PositionCheckState
+import com.android.gpstest.library.orbit.SystemPositionsState
+import com.android.gpstest.library.signalcheck.SignalStrengthState
+import com.android.gpstest.library.signalcheck.VerifiedSeals
 import com.android.gpstest.library.osnma.OsnmaMark
 import com.android.gpstest.ui.components.Card
 import com.android.gpstest.ui.signalcheck.SignalCheckCard
@@ -97,6 +100,7 @@ import kotlinx.coroutines.flow.emptyFlow
 /**
  * @param closeDetails closes the open signal details of the grouped list with every value
  * @param onOpenSignalCheck opens the Signal check screen
+ * @param onOpenGalileo opens the details of the checks with Galileo
  * @param visible false while another screen covers this one, so nothing needs to count up
  */
 @Composable
@@ -108,9 +112,12 @@ fun StatusScreen(
     galileoServicesState: StateFlow<GalileoServicesState>,
     orbitCheckState: StateFlow<OrbitCheckState>,
     positionCheckState: StateFlow<PositionCheckState>,
+    systemPositionsState: StateFlow<SystemPositionsState>,
+    signalStrengthState: StateFlow<SignalStrengthState>,
     closeDetails: Flow<Unit> = emptyFlow(),
     visible: Boolean = true,
-    onOpenSignalCheck: () -> Unit = {}
+    onOpenSignalCheck: () -> Unit = {},
+    onOpenGalileo: () -> Unit = {}
 ) {
     //
     // Observe LiveData from ViewModel
@@ -137,6 +144,9 @@ fun StatusScreen(
     val galileoServices: GalileoServicesState by galileoServicesState.collectAsState()
     val orbitCheck: OrbitCheckState by orbitCheckState.collectAsState()
     val positionCheck: PositionCheckState by positionCheckState.collectAsState()
+    val systemPositions: SystemPositionsState by systemPositionsState.collectAsState()
+    val signalStrength: SignalStrengthState by signalStrengthState.collectAsState()
+    val seals = if (osnmaShown(osnma)) fixSeals(location, osnma, positionCheck) else null
     // Layout chosen in the sort dialog: the classic table (one row per signal) or the grouped list
     val classicList: Boolean by preferenceState(R.string.pref_key_classic_status_list) { p, key ->
         p.getBoolean(key, app.resources.getBoolean(R.bool.classic_status_list_default))
@@ -194,7 +204,9 @@ fun StatusScreen(
                     satelliteMetadata,
                     fixState,
                     firstFixElapsedMillis,
-                    visible)
+                    visible,
+                    seals,
+                    onOpenGalileo)
             }
             item(key = "signal_check") {
                 // All SBAS signals, not just the filtered ones, so the card doesn't depend on the filter
@@ -204,6 +216,8 @@ fun StatusScreen(
                     positionCheck,
                     orbitCheck,
                     allStatuses.filter { it.gnssType == GnssType.SBAS },
+                    systemPositions,
+                    signalStrength,
                     onOpenSignalCheck
                 )
             }
@@ -238,6 +252,29 @@ fun StatusScreen(
             }
         }
     }
+}
+
+/** The seals for the position and the time of [location] */
+@Composable
+private fun fixSeals(
+    location: Location,
+    osnma: OsnmaUiState,
+    position: PositionCheckState
+): FixSeals {
+    val failed = osnma.status?.recentFailures()?.size ?: 0
+    val difference = remember(location, osnma.phoneClockOffsetMillis) {
+        if (location.time == 0L) null else {
+            // What the phone's clock showed at the moment of the fix
+            val ageMillis = SystemClock.elapsedRealtime() - location.elapsedRealtimeNanos / 1_000_000
+            VerifiedSeals.fixTimeDifference(
+                location.time, System.currentTimeMillis() - ageMillis, osnma.phoneClockOffsetMillis
+            )
+        }
+    }
+    return FixSeals(
+        position = VerifiedSeals.position(position, failed, osnma.timeSync),
+        time = VerifiedSeals.time(difference, failed, osnma.timeSync)
+    )
 }
 
 /** The value of a preference, updated when it changes (e.g. in Settings or the sort dialog) */

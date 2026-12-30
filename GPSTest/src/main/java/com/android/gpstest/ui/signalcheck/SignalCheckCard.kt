@@ -37,19 +37,22 @@ import com.android.gpstest.library.galservices.GalileoServicesState
 import com.android.gpstest.library.model.SatelliteStatus
 import com.android.gpstest.library.orbit.OrbitCheckState
 import com.android.gpstest.library.orbit.PositionCheckState
-import com.android.gpstest.library.orbit.PositionSolver
+import com.android.gpstest.library.orbit.SystemPositionsState
 import com.android.gpstest.library.osnma.OsnmaMainState
 import com.android.gpstest.library.osnma.totalRepairs
 import com.android.gpstest.library.signalcheck.SignalCheckLine
 import com.android.gpstest.library.signalcheck.SignalCheckLine.Level
 import com.android.gpstest.library.signalcheck.SignalCheckLine.Topic
 import com.android.gpstest.library.signalcheck.SignalCheckSummary
+import com.android.gpstest.library.signalcheck.SignalStrengthState
 import com.android.gpstest.ui.components.Card
 import com.android.gpstest.ui.components.ChipColors
 import com.android.gpstest.ui.components.StatusChip
 import com.android.gpstest.ui.status.hazardName
 import com.android.gpstest.ui.status.osnmaShown
+import com.android.gpstest.ui.status.positionResult
 import com.android.gpstest.ui.status.sbasSystemName
+import com.android.gpstest.ui.status.systemName
 
 /**
  * The results of all signal checks in a few lines, on the Status screen. Problems come first.
@@ -64,10 +67,12 @@ fun SignalCheckCard(
     position: PositionCheckState,
     orbits: OrbitCheckState,
     sbas: List<SatelliteStatus>,
+    systems: SystemPositionsState = SystemPositionsState(),
+    strength: SignalStrengthState = SignalStrengthState(),
     onOpen: () -> Unit
 ) {
     val shown = osnmaShown(osnma)
-    val lines = SignalCheckSummary.lines(
+    val all = SignalCheckSummary.lines(
         osnma = if (shown) osnma.cardState.main else null,
         failedSatellites = osnma.status?.recentFailures()?.size ?: 0,
         phoneClockOffsetMillis = osnma.phoneClockOffsetMillis,
@@ -76,8 +81,11 @@ fun SignalCheckCard(
         orbits = orbits,
         repairs = osnma.status?.repairs?.totalRepairs ?: 0,
         sbasInView = sbas.isNotEmpty(),
-        sbasUsed = sbas.any { it.usedInFix }
+        sbasUsed = sbas.any { it.usedInFix },
+        systems = systems,
+        strength = strength
     )
+    val lines = SignalCheckSummary.short(all)
     if (lines.isEmpty()) return
     Card(
         modifier = Modifier
@@ -112,7 +120,7 @@ fun SignalCheckCard(
                 ) {
                     Text(text = label(line.topic, sbas), fontSize = 13.sp)
                     StatusChip(
-                        value(line, osnma, services, position, orbits, sbas),
+                        value(line, osnma, services, position, orbits, sbas, systems, strength),
                         when (line.level) {
                             Level.PROBLEM -> ChipColors.Red
                             Level.ATTENTION -> ChipColors.Amber
@@ -137,6 +145,8 @@ internal fun label(topic: Topic, sbas: List<SatelliteStatus>): String = when (to
     Topic.POSITION -> stringResource(R.string.signal_check_line_position)
     Topic.TIME -> stringResource(R.string.verified_time_label_phone)
     Topic.ORBITS -> stringResource(R.string.orbit_check_section)
+    Topic.SYSTEMS -> stringResource(R.string.signal_check_line_systems)
+    Topic.STRENGTH -> stringResource(R.string.signal_strength_title)
     // The system the phone receives: EGNOS, WAAS, ...
     Topic.SBAS -> stringResource(
         R.string.signal_check_line_sbas,
@@ -154,7 +164,9 @@ internal fun value(
     services: GalileoServicesState,
     position: PositionCheckState,
     orbits: OrbitCheckState,
-    sbas: List<SatelliteStatus>
+    sbas: List<SatelliteStatus>,
+    systems: SystemPositionsState,
+    strength: SignalStrengthState
 ): String = when (line.topic) {
     Topic.OSNMA -> {
         val failed = osnma.status?.recentFailures()?.size ?: 0
@@ -173,24 +185,23 @@ internal fun value(
             else -> stringResource(R.string.osnma_chip_no_data)
         }
     }
-    Topic.POSITION -> {
-        val meters = position.distanceMeters ?: 0.0
-        when (position.result) {
-            PositionCheckState.Result.MATCHES ->
-                stringResource(R.string.signal_check_position_matches, meters)
-            PositionCheckState.Result.DIFFERS ->
-                stringResource(R.string.signal_check_position_differs, meters)
-            PositionCheckState.Result.TOO_FEW_SATELLITES -> stringResource(
-                R.string.poscheck_summary_satellites,
-                position.satellites.size,
-                PositionSolver.MIN_SATELLITES
-            )
-            PositionCheckState.Result.NO_PHONE_POSITION ->
-                stringResource(R.string.poscheck_chip_waiting)
-            PositionCheckState.Result.INCONCLUSIVE ->
-                stringResource(R.string.poscheck_chip_inconclusive)
+    Topic.POSITION -> positionResult(position)
+    // Those that differ, or what there is
+    Topic.SYSTEMS -> {
+        val differing = systems.systems.filterValues {
+            it.result == PositionCheckState.Result.DIFFERS
         }
+        differing.ifEmpty { systems.systems }.map { (system, state) ->
+            stringResource(systemName(system)) + " " + positionResult(state).lowercase()
+        }.joinToString(" · ")
     }
+    Topic.STRENGTH -> stringResource(
+        when {
+            strength.strongSignal -> R.string.signal_check_strength_strong
+            strength.tooEven -> R.string.signal_check_strength_even
+            else -> R.string.signal_check_row_strength_usual
+        }
+    )
     Topic.TIME -> stringResource(
         R.string.signal_check_time, (osnma.phoneClockOffsetMillis ?: 0) / 1000.0
     )

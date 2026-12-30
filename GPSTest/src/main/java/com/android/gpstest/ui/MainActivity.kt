@@ -559,6 +559,9 @@ class MainActivity : AppCompatActivity(), NavigationDrawerCallbacks,
     /** Opens the Signal check screen, keeping GNSS running while it's open */
     fun openSignalCheck() = openKnownIssues(KnownIssuesActivity.SCREEN_SIGNAL_CHECK)
 
+    /** Opens the Galileo details of the Signal check right away; back returns here */
+    fun openGalileoCheck() = openKnownIssues(KnownIssuesActivity.SCREEN_GALILEO_CHECK)
+
     /** Opens the Known issues screen, keeping GNSS running while it's open (see onStop) */
     private fun openKnownIssues(screen: String? = null) {
         knownIssuesOpen = true

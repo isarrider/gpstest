@@ -42,7 +42,6 @@ import com.android.gpstest.R
 import com.android.gpstest.library.osnma.OrbitBlock
 import com.android.gpstest.library.osnma.OrbitRepairState
 import com.android.gpstest.library.osnma.SatelliteOrbitBlocks
-import com.android.gpstest.ui.components.CardNote
 import com.android.gpstest.ui.components.CardSection
 import com.android.gpstest.ui.components.ExplainedRow
 import com.android.gpstest.ui.components.ChipColors
@@ -97,7 +96,6 @@ internal fun OrbitRepair(state: OrbitRepairState) {
             Legend()
         }
     }
-    CardNote(stringResource(R.string.orbit_repair_explanation))
 }
 
 @Composable

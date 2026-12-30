@@ -61,6 +61,7 @@ import com.android.gpstest.library.galservices.GalileoServicesState
 import com.android.gpstest.library.model.SatelliteStatus
 import com.android.gpstest.library.orbit.OrbitCheckState
 import com.android.gpstest.library.orbit.PositionCheckState
+import com.android.gpstest.library.orbit.SystemPositionsState
 import com.android.gpstest.library.osnma.totalRepairs
 import com.android.gpstest.library.signalcheck.SignalCheckLine
 import com.android.gpstest.library.signalcheck.SignalCheckLine.Level
@@ -69,6 +70,7 @@ import com.android.gpstest.library.signalcheck.SignalCheckOverview
 import com.android.gpstest.library.signalcheck.SignalCheckSection
 import com.android.gpstest.library.signalcheck.SignalCheckSummary
 import com.android.gpstest.library.signalcheck.SignalCheckVerdict
+import com.android.gpstest.library.signalcheck.SignalStrengthState
 import com.android.gpstest.ui.components.AnswerCard
 import com.android.gpstest.ui.components.AnswerLevel
 import com.android.gpstest.ui.components.Card
@@ -80,11 +82,17 @@ import com.android.gpstest.ui.status.GalileoReceivedCard
 import com.android.gpstest.ui.status.GalileoRepairedCard
 import com.android.gpstest.ui.status.GalileoTechnicalCard
 import com.android.gpstest.ui.status.GalileoVerifiedCard
-import com.android.gpstest.ui.status.PositionCheckCard
+import com.android.gpstest.ui.status.OrbitCheckCard
+import com.android.gpstest.ui.status.OtherSystemsAnswer
+import com.android.gpstest.ui.status.OtherSystemsExplanationCard
+import com.android.gpstest.ui.status.PositionAndTimeCard
 import com.android.gpstest.ui.status.SbasScreen
-import com.android.gpstest.ui.status.TimeAndOrbitsCard
+import com.android.gpstest.ui.status.SignalStrengthCard
+import com.android.gpstest.ui.status.SystemPositionsCard
 import com.android.gpstest.ui.status.osnmaShown
+import com.android.gpstest.ui.status.positionResult
 import com.android.gpstest.ui.status.quantity
+import com.android.gpstest.ui.status.systemName
 
 /** The current results of all checks */
 internal class SignalCheckStates(
@@ -96,13 +104,17 @@ internal class SignalCheckStates(
     val sbas: List<SatelliteStatus>,
     val egnos: EgnosUiState,
     val phoneSbas: PhoneSbasStats,
-    val sbasUsage: SbasUsageState
+    val sbasUsage: SbasUsageState,
+    val systems: SystemPositionsState = SystemPositionsState(),
+    val strength: SignalStrengthState = SignalStrengthState()
 )
 
 /**
  * Everything the app finds out about the signals beyond the position. First an overview: one
  * answer at the top and a row per topic. A tap on a row opens its details, back returns.
  *
+ * @param start topic whose details are shown first; back then leaves the screen instead of going
+ * to the overview
  * @param onTitle called with the title of what's shown, for the toolbar
  * @param onOpenSettings opens Settings, from the notice that Galileo OSNMA is turned off
  */
@@ -111,6 +123,7 @@ fun SignalCheckScreen(
     osnmaRepository: OsnmaRepository,
     signalCheckRepository: SignalCheckRepository,
     egnosRepository: EgnosRepository,
+    start: SignalCheckSection? = null,
     onTitle: (Int) -> Unit,
     onOpenSettings: () -> Unit
 ) {
@@ -123,16 +136,18 @@ fun SignalCheckScreen(
     val egnos by egnosRepository.state.collectAsState()
     val phoneSbas by egnosRepository.phoneSbas.collectAsState()
     val sbasUsage by signalCheckRepository.sbasUsage.collectAsState()
+    val systems by signalCheckRepository.systems.collectAsState()
+    val strength by signalCheckRepository.strength.collectAsState()
 
     // Kept when the phone is rotated
-    var section by rememberSaveable { mutableStateOf<SignalCheckSection?>(null) }
-    BackHandler(enabled = section != null) { section = null }
+    var section by rememberSaveable { mutableStateOf(start) }
+    BackHandler(enabled = section != null && section != start) { section = null }
     val title = section?.let { title(it) } ?: R.string.signal_check_title
     LaunchedEffect(title) { onTitle(title) }
 
     val states = SignalCheckStates(
         osnma, services, orbits, position, location, sbas, egnos, phoneSbas,
-        sbasUsage
+        sbasUsage, systems, strength
     )
     val open = section
     if (open == null) {
@@ -145,7 +160,7 @@ fun SignalCheckScreen(
 @StringRes
 private fun title(section: SignalCheckSection): Int = when (section) {
     SignalCheckSection.GALILEO -> R.string.signal_check_row_galileo
-    SignalCheckSection.POSITION_TIME -> R.string.signal_check_row_position_time
+    SignalCheckSection.OTHER_SYSTEMS -> R.string.signal_check_row_other_systems
     SignalCheckSection.CORRECTION -> R.string.signal_check_row_correction
     SignalCheckSection.WARNINGS -> R.string.signal_check_row_warnings
 }
@@ -169,7 +184,9 @@ internal fun SignalCheckOverviewContent(
         orbits = states.orbits,
         repairs = osnma.status?.repairs?.totalRepairs ?: 0,
         sbasInView = states.sbas.isNotEmpty(),
-        sbasUsed = states.sbas.any { it.usedInFix }
+        sbasUsed = states.sbas.any { it.usedInFix },
+        systems = states.systems,
+        strength = states.strength
     )
     LazyColumn(modifier = Modifier.fillMaxWidth()) {
         item(key = "verdict") {
@@ -255,7 +272,10 @@ private fun verifiedText(states: SignalCheckStates): String {
 
 @Composable
 private fun lineValue(line: SignalCheckLine, states: SignalCheckStates): String =
-    value(line, states.osnma, states.services, states.position, states.orbits, states.sbas)
+    value(
+        line, states.osnma, states.services, states.position, states.orbits, states.sbas,
+        states.systems, states.strength
+    )
 
 /**
  * The result of a topic in a few words
@@ -273,30 +293,48 @@ private fun rowText(
     fun line(topic: Topic) = lines.firstOrNull { it.topic == topic }
     return when (section) {
         SignalCheckSection.GALILEO -> if (!available) needsPages else {
-            // The three steps of the Galileo screen: received, repaired, verified
-            val pages = states.services.receptionPercent
-                ?.let { stringResource(R.string.signal_check_row_pages, it) }
-                ?: stringResource(R.string.signal_check_row_pages_early)
+            // What's verified, and only what's worth a look on the way there
             val osnma = line(Topic.OSNMA)?.let {
                 if (it.level == Level.GOOD) verifiedText(states) else lineValue(it, states)
+            }
+            val position = line(Topic.POSITION)?.let {
+                when (it.level) {
+                    Level.GOOD -> stringResource(R.string.signal_check_row_position_matches)
+                    Level.PROBLEM -> stringResource(
+                        R.string.signal_check_line, label(it.topic, states.sbas), lineValue(it, states)
+                    )
+                    else -> null
+                }
+            }
+            val clock = line(Topic.TIME)?.let {
+                stringResource(R.string.signal_check_row_clock, lineValue(it, states))
             }
             val gained = states.osnma.repairComparison?.gained.orEmpty().size
             val repair = if (gained == 0) null else {
                 quantity(R.plurals.signal_check_row_gained, gained)
             }
-            listOfNotNull(osnma, repair, pages).joinToString(" · ")
-        }
-        SignalCheckSection.POSITION_TIME -> {
-            val position = line(Topic.POSITION)?.let { lineValue(it, states) }
-            val clock = states.osnma.phoneClockOffsetMillis?.let {
+            val pages = line(Topic.PAGES)?.takeIf { it.level == Level.ATTENTION }?.let {
                 stringResource(
-                    R.string.signal_check_row_clock,
-                    stringResource(R.string.signal_check_time, it / 1000.0)
+                    R.string.signal_check_row_pages, states.services.receptionPercent ?: 0
                 )
             }
-            val jumps = line(Topic.ORBITS)?.let { lineValue(it, states) }
-            listOfNotNull(position, clock, jumps).joinToString(" · ").ifEmpty { needsPages }
+            listOfNotNull(osnma, position, clock, repair, pages).joinToString(" · ")
         }
+        SignalCheckSection.OTHER_SYSTEMS -> listOfNotNull(
+            // A system without enough satellites isn't worth mentioning if the other one has them
+            states.systems.systems
+                .filterValues {
+                    it.result == PositionCheckState.Result.MATCHES ||
+                        it.result == PositionCheckState.Result.DIFFERS
+                }
+                .map { (system, state) ->
+                    stringResource(systemName(system)) + " " + positionResult(state).lowercase()
+                }
+                .joinToString(" · ").ifEmpty { null },
+            line(Topic.ORBITS)?.takeIf { it.level == Level.PROBLEM }?.let { lineValue(it, states) },
+            line(Topic.STRENGTH)?.takeIf { it.level == Level.ATTENTION }
+                ?.let { lineValue(it, states) }
+        ).joinToString(" · ").ifEmpty { stringResource(R.string.signal_check_row_collecting) }
         SignalCheckSection.CORRECTION -> line(Topic.SBAS)?.let {
             val percent = states.sbasUsage.usedPercent
             if (it.level == Level.GOOD && percent != null) {
@@ -368,22 +406,29 @@ internal fun SignalCheckDetails(
     val osnma = states.osnma
     val shown = osnmaShown(osnma)
     // Which checks are possible at all; without them a card would be missing without a reason
-    val needsPages = section != SignalCheckSection.CORRECTION
+    val needsPages = section != SignalCheckSection.CORRECTION &&
+        section != SignalCheckSection.OTHER_SYSTEMS
     LazyColumn(modifier = Modifier.fillMaxWidth()) {
         if (needsPages && !osnma.enabled) item(key = "osnma_off") { OsnmaOff(onOpenSettings) }
         if (needsPages && osnma.enabled && !shown) item(key = "no_pages") { NoPages() }
         when (section) {
             SignalCheckSection.GALILEO -> if (shown && osnma.enabled) {
-                item(key = "answer") { GalileoAnswer(osnma) }
+                item(key = "answer") { GalileoAnswer(osnma, states.position) }
                 item(key = "received") { GalileoReceivedCard(states.services) }
                 item(key = "repaired") { GalileoRepairedCard(osnma.status, osnma.repairComparison) }
                 item(key = "verified") { GalileoVerifiedCard(osnma) }
+                item(key = "position_time") { PositionAndTimeCard(osnma, states.position) }
                 item(key = "technical") { GalileoTechnicalCard(osnma) }
                 item(key = "meaning") { GalileoExplanationCard() }
             }
-            SignalCheckSection.POSITION_TIME -> {
-                if (shown) item(key = "position") { PositionCheckCard(states.position, osnma) }
-                item(key = "time_orbits") { TimeAndOrbitsCard(osnma, states.orbits) }
+            SignalCheckSection.OTHER_SYSTEMS -> {
+                item(key = "answer") {
+                    OtherSystemsAnswer(states.systems, states.orbits, states.strength)
+                }
+                item(key = "positions") { SystemPositionsCard(states.systems) }
+                item(key = "orbits") { OrbitCheckCard(states.orbits) }
+                item(key = "strength") { SignalStrengthCard(states.strength) }
+                item(key = "meaning") { OtherSystemsExplanationCard() }
             }
             SignalCheckSection.CORRECTION -> item(key = "sbas") {
                 SbasScreen(
