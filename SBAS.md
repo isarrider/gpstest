@@ -88,7 +88,7 @@ yet.
 
 Which GEO of a system is operational or in test isn't in the list and changes more often (e.g.
 EGNOS PRN 121 became operational and PRN 123 moved to test in 2025), so GPSTest doesn't hard-code
-it. A GEO in test broadcasts Message Type 0 ("don't use"), which the card shows when the phone
+it. A GEO in test broadcasts Message Type 0 ("don't use"), which the screen shows when the phone
 delivers its messages or EDAS is set up.
 
 ## Worldwide status from galmon (fork only)
@@ -123,7 +123,7 @@ I/NAV 3,377 · GPS L1 C/A 1,204"), so "no SBAS messages" can be told from "no na
 at all".
 
 If the phone delivers SBAS messages, GPSTest decodes them, **without any login**, for any SBAS
-system (all use the same message format, RTCA DO-229), and the card shows the same data as with
+system (all use the same message format, RTCA DO-229), and the screen shows the same data as with
 EDAS (below), with the chip *Live from phone* and *Data from: EGNOS, PRN 121 (phone)*. Each GEO's
 messages are kept apart, and the data comes from one GEO that sent in the last 30 s, chosen in this
 order:
