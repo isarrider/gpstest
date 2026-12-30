@@ -1,5 +1,7 @@
 **New in this build**
 
-- Settings > Theme replaces the "dark theme" checkbox: Light, Dark, Black (for OLED screens), Night (red on black, keeps your eyes used to the dark), or like the phone. If the dark theme was on, you now get Black; Dark has the blue bar of the official app
-- SBAS: satellites of KASS, Pak-SBAS and others show their band (L1, L5) instead of the frequency
-- Known Android issues: a GLONASS message sent again in a later frame no longer counts as "delivered twice"
+- Dark street map in the Dark, Black and Night themes, with water still blue and parks still green. Dialogs of Settings, the QR code button, "Save" and the switch are readable in the dark themes now
+- GNSS keeps running while the app is only paused, e.g. in split screen or after a tap on its notification
+- The map stays where you moved it when GNSS restarts
+- GPX track: points whose write failed are kept and written later, an interrupted write is repaired at the next start, and sharing writes the newest points first. The average speed no longer counts the distance across gaps
+- All flags have the same size
