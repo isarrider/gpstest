@@ -66,7 +66,7 @@ import com.android.gpstest.library.data.FixState
 import com.android.gpstest.library.data.LocationRepository
 import com.android.gpstest.library.ui.SignalInfoViewModel
 import com.android.gpstest.library.util.*
-import com.android.gpstest.library.util.PreferenceUtil.darkTheme
+import com.android.gpstest.library.util.ColorTheme
 import com.android.gpstest.library.util.PreferenceUtil.isFileLoggingEnabled
 import com.android.gpstest.library.util.PreferenceUtil.minDistance
 import com.android.gpstest.library.util.PreferenceUtil.minTimeMillis
@@ -83,6 +83,7 @@ import com.android.gpstest.ui.track.TrackCardsDialog
 import com.android.gpstest.ui.track.TrackFragment
 import com.android.gpstest.update.ForkUpdateChecker
 import com.android.gpstest.util.BuildUtils
+import com.android.gpstest.util.ThemeUtils
 import com.android.gpstest.util.UIUtils
 import com.android.gpstest.util.WindowInsetsUtils
 import com.google.android.material.switchmaterial.SwitchMaterial
@@ -105,7 +106,8 @@ class MainActivity : AppCompatActivity(), NavigationDrawerCallbacks,
     KnownIssuesActivity.GnssHost {
     private lateinit var binding: ActivityMainBinding
 
-    private var useDarkTheme = false
+    /** The theme this screen was created with */
+    private var colorTheme = ColorTheme.LIGHT
 
     /**
      * Currently selected navigation drawer position (so we don't unnecessarily swap fragments
@@ -191,10 +193,7 @@ class MainActivity : AppCompatActivity(), NavigationDrawerCallbacks,
         reopenScreen = KnownIssuesActivity.requestedScreen()
         reopenKnownIssues = KnownIssuesActivity.takeReopenRequest()
         // Set theme
-        if (darkTheme(app, prefs)) {
-            setTheme(R.style.AppTheme_Dark_NoActionBar)
-            useDarkTheme = true
-        }
+        colorTheme = ThemeUtils.apply(this)
         super.onCreate(savedInstanceState)
         // Reset the activity title to make sure dynamic locale changes are shown
         LibUIUtils.resetActivityTitle(this)
@@ -501,11 +500,7 @@ class MainActivity : AppCompatActivity(), NavigationDrawerCallbacks,
         setupStartState(lastSavedInstanceState)
 
         // If the theme has changed (e.g., from Preferences), destroy and recreate to reflect change
-        val useDarkTheme = darkTheme(app, prefs)
-        if (this.useDarkTheme != useDarkTheme) {
-            this.useDarkTheme = useDarkTheme
-            recreate()
-        }
+        if (colorTheme != ThemeUtils.current()) recreate()
         val settings = prefs
         checkKeepScreenOn(settings)
         LibUIUtils.autoShowWhatsNew(prefs, app,this)

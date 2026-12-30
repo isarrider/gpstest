@@ -26,7 +26,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material.Card
 import androidx.compose.material.Divider
 import androidx.compose.material.Icon
 import androidx.compose.material.MaterialTheme
@@ -71,6 +70,7 @@ import com.android.gpstest.library.signalcheck.SignalCheckOverview
 import com.android.gpstest.library.signalcheck.SignalCheckSection
 import com.android.gpstest.library.signalcheck.SignalCheckSummary
 import com.android.gpstest.library.signalcheck.SignalCheckVerdict
+import com.android.gpstest.ui.components.Card
 import com.android.gpstest.ui.components.ChipColors
 import com.android.gpstest.ui.status.GalileoServicesCard
 import com.android.gpstest.ui.status.OsnmaCard

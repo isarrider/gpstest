@@ -32,7 +32,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.Card
 import androidx.compose.material.MaterialTheme
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
@@ -65,6 +64,7 @@ import androidx.compose.ui.unit.sp
 import com.android.gpstest.R
 import com.android.gpstest.library.model.Cn0History
 import com.android.gpstest.library.model.GnssType
+import com.android.gpstest.ui.components.Card
 import com.android.gpstest.ui.status.ConstellationGroup
 import com.android.gpstest.ui.status.groupName
 import java.util.Locale

@@ -62,6 +62,7 @@ import com.android.gpstest.library.osnma.SatelliteOrbitBlocks
 import com.android.gpstest.library.osnma.TeslaChain
 import com.android.gpstest.library.osnma.TeslaKeyInfo
 import com.android.gpstest.library.signalcheck.SignalCheckSection
+import com.android.gpstest.library.util.ColorTheme
 import com.android.gpstest.ui.signalcheck.SignalCheckCard
 import com.android.gpstest.ui.signalcheck.SignalCheckDetails
 import com.android.gpstest.ui.signalcheck.SignalCheckOverviewContent
@@ -137,7 +138,7 @@ class SignalCheckScreenshotTest {
     }
 
     @Test
-    fun shortCard() = inBothThemes("card") {
+    fun shortCard() = inAllThemes("card") {
         Column(modifier = Modifier.padding(vertical = 40.dp)) {
             SignalCheckCard(osnma, services, matching, orbits, sbas) {}
             // Problems first
@@ -152,33 +153,33 @@ class SignalCheckScreenshotTest {
 
     /** The overview on a normal day, and with everything that can go wrong */
     @Test
-    fun overview() = inBothThemes("overview") {
+    fun overview() = inAllThemes("overview") {
         SignalCheckOverviewContent(states(verified, services, matching), {}) {}
     }
 
     @Test
-    fun overviewProblem() = inBothThemes("overview-problem") {
+    fun overviewProblem() = inAllThemes("overview-problem") {
         SignalCheckOverviewContent(
             states(verified, services.copy(warnings = listOf(warning)), differing), {}
         ) {}
     }
 
     @Test
-    fun detailsReception() = inBothThemes("details-reception") {
+    fun detailsReception() = inAllThemes("details-reception") {
         SignalCheckDetails(
             SignalCheckSection.RECEPTION, states(verified, services, matching)
         ) {}
     }
 
     @Test
-    fun detailsPositionAndTime() = inBothThemes("details-position-time") {
+    fun detailsPositionAndTime() = inAllThemes("details-position-time") {
         SignalCheckDetails(
             SignalCheckSection.POSITION_TIME, states(verified, services, matching)
         ) {}
     }
 
     @Test
-    fun detailsWarnings() = inBothThemes("details-warnings") {
+    fun detailsWarnings() = inAllThemes("details-warnings") {
         SignalCheckDetails(
             SignalCheckSection.WARNINGS,
             states(verified, services.copy(warnings = listOf(warning)), matching)
@@ -187,7 +188,7 @@ class SignalCheckScreenshotTest {
 
     /** Gain, faster, no difference, and nothing yet */
     @Test
-    fun repairs() = inBothThemes("repairs") {
+    fun repairs() = inAllThemes("repairs") {
         LazyColumn(modifier = Modifier.padding(vertical = 40.dp)) {
             item { RepairsCard(verified.status, verified.repairComparison) }
             item {
@@ -252,12 +253,12 @@ class SignalCheckScreenshotTest {
         osnma, services, orbits, position, somewhere, sbas, EgnosUiState(), PhoneSbasStats()
     )
 
-    private fun inBothThemes(name: String, content: @Composable () -> Unit) {
-        for (dark in listOf(false, true)) {
+    private fun inAllThemes(name: String, content: @Composable () -> Unit) {
+        for (theme in listOf(ColorTheme.LIGHT, ColorTheme.DARK, ColorTheme.BLACK)) {
             ActivityScenario.launch(PreviewActivity::class.java).use { scenario ->
                 scenario.onActivity { activity ->
                     activity.setContent {
-                        AppTheme(darkTheme = dark) {
+                        AppTheme(theme) {
                             Box(
                                 modifier = Modifier
                                     .fillMaxSize()
@@ -269,9 +270,8 @@ class SignalCheckScreenshotTest {
                 InstrumentationRegistry.getInstrumentation().waitForIdleSync()
                 // The software-rendered emulator needs a moment for the first frame
                 SystemClock.sleep(2_000)
-                val theme = if (dark) "dark" else "light"
                 shell("mkdir -p $FOLDER")
-                shell("screencap -p $FOLDER/signal-check-$name-$theme.png")
+                shell("screencap -p $FOLDER/signal-check-$name-${theme.name.lowercase()}.png")
             }
         }
     }
