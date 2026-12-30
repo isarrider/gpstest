@@ -162,7 +162,6 @@ class MainActivity : AppCompatActivity(), NavigationDrawerCallbacks,
             val binder = iBinder as LocalBinder
             service = binder.service
             isServiceBound = true
-            service?.setUiVisible(lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))
             if (locationFlow?.isActive == true) {
                 // Activity started location updates but service wasn't bound yet - tell service to start now
                 service?.subscribeToLocationUpdates()
@@ -317,7 +316,7 @@ class MainActivity : AppCompatActivity(), NavigationDrawerCallbacks,
 
     override fun onResume() {
         super.onResume()
-        service?.setUiVisible(true)
+        ForegroundOnlyLocationService.uiVisible = true
         // The background setting may have changed in Settings (e.g. enabled by file logging)
         invalidateOptionsMenu()
         // Back from the Known issues screen (if it was open): from here on, onStop() stops GNSS
@@ -518,7 +517,7 @@ class MainActivity : AppCompatActivity(), NavigationDrawerCallbacks,
         // dialog of the system on top), or resumes right away (tap on the GNSS notification while
         // it's open).
         // The Known issues screen on top of this one still counts as the app being visible
-        if (!knownIssuesOpen) service?.setUiVisible(false)
+        if (!knownIssuesOpen) ForegroundOnlyLocationService.uiVisible = false
         // Stop GNSS when leaving the app, unless the toolbar switch keeps it running in the
         // background or a GPX track is being recorded. Not when the Known issues screen opens on
         // top of this one: it shows the results of checks that run on the incoming data, so GNSS
@@ -575,7 +574,7 @@ class MainActivity : AppCompatActivity(), NavigationDrawerCallbacks,
     override fun onKnownIssuesLeftApp() {
         // Same as leaving the app from this screen (see onStop). Only remembered for a restart
         // if GNSS was actually on: if it was off, coming back must not turn it on
-        service?.setUiVisible(false)
+        ForegroundOnlyLocationService.uiVisible = false
         if (isTrackingStarted(prefs) && stopGnssUnlessRunInBackground()) {
             // Stored, so the restart also happens if Android ends the app before the user comes
             // back (then setupStartState() of a new MainActivity does it)
@@ -586,7 +585,7 @@ class MainActivity : AppCompatActivity(), NavigationDrawerCallbacks,
     override fun onKnownIssuesReturned() {
         // Called on every start of the screen, also its first one: only restarts GNSS if it was
         // stopped in onKnownIssuesLeftApp()
-        service?.setUiVisible(true)
+        ForegroundOnlyLocationService.uiVisible = true
         if (KnownIssuesActivity.takeGnssStoppedOnLeave(this)) {
             gpsStart()
         }

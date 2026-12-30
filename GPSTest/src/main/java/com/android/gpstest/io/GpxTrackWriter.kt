@@ -28,6 +28,7 @@ import com.android.gpstest.library.model.GnssType
 import com.android.gpstest.library.util.CarrierFreqUtils
 import java.io.File
 import java.io.FileInputStream
+import java.io.FileNotFoundException
 import java.io.FileOutputStream
 import java.io.IOException
 import java.nio.ByteBuffer
@@ -160,7 +161,7 @@ class GpxTrackWriter(
         val newTail = closing.toByteArray(Charsets.UTF_8)
         val newSize = bodyEnd + body.size + newTail.size
         // The header is written to an empty file: nothing to go back to
-        val journal = if (bodyEnd > 0) journalFile(context) else null
+        val journal = if (bodyEnd > 0) File(context.filesDir, "$JOURNAL$displayName.json") else null
         journal?.let { saveJournal(it, newTail, newSize) }
         try {
             withFile(context, uri, file) { _, output ->
@@ -171,7 +172,7 @@ class GpxTrackWriter(
                 output.force(false)
             }
         } catch (e: Exception) {
-            if (journal != null) recover(context)
+            if (journal != null) recover(context, journal)
             throw e
         }
         journal?.delete()
@@ -396,17 +397,19 @@ class GpxTrackWriter(
 
 
     companion object {
-        private const val JOURNAL = "gpx_append.json"
-
-        private fun journalFile(context: Context) = File(context.filesDir, JOURNAL)
+        /** Start of the names of the journals: one per track, as a repair can wait for later */
+        private const val JOURNAL = "gpx_append_"
 
         /**
-         * Repairs the file if the last append was interrupted, e.g. because Android ended the app:
+         * Repairs the files whose last append was interrupted, e.g. because Android ended the app:
          * without its points, but complete and valid. Only call this while no append is running.
          */
         fun recover(context: Context) {
-            val journal = journalFile(context)
-            if (!journal.exists()) return
+            context.filesDir.listFiles { file -> file.name.startsWith(JOURNAL) }
+                ?.forEach { recover(context, it) }
+        }
+
+        private fun recover(context: Context, journal: File) {
             try {
                 val json = JSONObject(journal.readText())
                 val end = json.getLong("end")
@@ -414,6 +417,8 @@ class GpxTrackWriter(
                 val newSize = json.getLong("newSize")
                 val uri = json.optString("uri").takeIf { it.isNotEmpty() }?.toUri()
                 val file = json.optString("file").takeIf { it.isNotEmpty() }?.let { File(it) }
+                // It would be created again otherwise
+                if (file != null && !file.exists()) throw FileNotFoundException(file.path)
                 withFile(context, uri, file) { input, output ->
                     // The closing tags are written last: if they are there, all points are
                     if (endsWith(input, newTail, newSize)) {
@@ -426,10 +431,13 @@ class GpxTrackWriter(
                     }
                     output.force(false)
                 }
+            } catch (e: FileNotFoundException) {
+                Log.w(TAG, "The GPX track was deleted", e)
             } catch (e: IOException) {
-                // E.g. deleted by the user, or no space left. A failed append keeps its points and
-                // is repeated, which writes a new journal
+                // Keep the journal: this works again at the next start of the app, or the append is
+                // repeated before
                 Log.e(TAG, "Unable to repair the GPX track", e)
+                return
             } catch (e: JSONException) {
                 // Interrupted while writing the journal, so the append hadn't started
                 Log.w(TAG, "Incomplete journal, the GPX track wasn't touched", e)
@@ -455,6 +463,7 @@ class GpxTrackWriter(
             context: Context, uri: Uri?, file: File?, block: (FileChannel, FileChannel) -> Unit
         ) {
             val descriptor = if (uri != null) {
+                // Throws a FileNotFoundException if it was deleted
                 context.contentResolver.openFileDescriptor(uri, "rw")
                     ?: throw IOException("Unable to open $uri")
             } else {
