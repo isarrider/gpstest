@@ -110,7 +110,7 @@ class SignalCheckCsvLog {
                 "SYSTEM_POSITIONS", utcMillis, data.systems.reference,
                 *SystemPositions.SYSTEMS.flatMap { system ->
                     val state = data.systems.systems[system]
-                    listOf(state?.result, state?.satellites?.size, meters(state?.distanceMeters))
+                    listOf<Any?>(state?.result, state?.satellites?.size, meters(state?.distanceMeters))
                 }.toTypedArray()
             )
         }
