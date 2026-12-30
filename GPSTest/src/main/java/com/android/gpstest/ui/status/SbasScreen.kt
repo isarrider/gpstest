@@ -223,7 +223,7 @@ fun SbasScreen(
         FoldingCard(stringResource(R.string.signal_check_technical)) {
             if (source == SbasSource.PHONE) {
                 PhoneChip(phoneSnapshot?.dontUse == true)
-            } else {
+            } else if (state.enabled) {
                 ConnectionChip(state, ageMillis)
             }
             if (galmonOn) GalmonRow(galmonState, now)
@@ -441,7 +441,7 @@ private fun PhoneSbas(stats: PhoneSbasStats) {
 @Composable
 private fun ConnectionChip(state: EgnosUiState, ageMillis: Long?) {
     val (color, textId) = when (state.connection) {
-        EgnosConnection.OFF -> Pair(ChipColors.Gray, R.string.egnos_chip_on_device)
+        EgnosConnection.OFF -> return
         EgnosConnection.NOT_CONFIGURED -> Pair(ChipColors.Amber, R.string.egnos_chip_setup)
         EgnosConnection.IDLE -> Pair(ChipColors.Gray, R.string.egnos_chip_idle)
         EgnosConnection.CONNECTING -> Pair(ChipColors.Amber, R.string.egnos_chip_connecting)

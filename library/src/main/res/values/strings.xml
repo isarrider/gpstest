@@ -814,7 +814,6 @@
     <string name="osnma_trusting_parity">The device doesn\'t seem to provide I/NAV CRC bits, so its parity check is used instead.</string>
     <string name="osnma_explanation">OSNMA lets receivers check that Galileo ephemeris, clock and health data really come from Galileo. A satellite is authenticated once at least 40 bits of MAC tags have been verified on the data it currently broadcasts. In the satellite list and the sky view, a green seal with a check mark next to a Galileo satellite means its data is authenticated, a red seal with an exclamation mark that one of its tags failed in the last 10 minutes. Failed tags can come from corrupted data or wrong timing, but also from spoofing.</string>
     <!-- EGNOS card on the Status screen -->
-    <string name="egnos_chip_on_device">On device</string>
     <string name="egnos_chip_setup">Setup needed</string>
     <string name="egnos_chip_idle">Not tracking</string>
     <string name="egnos_chip_connecting">Connecting</string>
