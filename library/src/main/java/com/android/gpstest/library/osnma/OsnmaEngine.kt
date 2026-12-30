@@ -95,8 +95,8 @@ class OsnmaEngine internal constructor(
         set(value) {
             if (value.ordinal > field.ordinal) {
                 satellites.values.forEach { s ->
-                    s.timing = null
-                    if (value == TimeSync.NONE) s.ced = null
+                    s.timing.clear()
+                    if (value == TimeSync.NONE) s.ced.clear()
                 }
             }
             field = value
@@ -185,14 +185,49 @@ class OsnmaEngine internal constructor(
         val by = sortedSetOf<Int>()
     }
 
+    /**
+     * What's verified of a satellite's data, for each of its last versions. When a satellite
+     * changes to new data, tags for the previous version still arrive for a while (Slow MAC tags
+     * for more than 5 minutes). They mustn't undo what's verified of the new version.
+     */
+    private class AuthRecords {
+        // The one verified last at the end
+        private val records = ArrayList<AuthRecord>()
+
+        val latest: AuthRecord? get() = records.lastOrNull()
+
+        val latestVerified: AuthRecord?
+            get() = records.filter { it.bits >= SatelliteAuthStatus.MIN_AUTH_BITS }
+                .maxByOrNull { it.lastGst }
+
+        fun of(data: ByteArray): AuthRecord? = records.firstOrNull { it.data.contentEquals(data) }
+
+        fun add(data: ByteArray, bits: Int, gst: Gst, repaired: Boolean, by: Int) {
+            val record = of(data)?.also {
+                records.remove(it)
+                it.bits += bits
+                if (gst > it.lastGst) it.lastGst = gst
+            } ?: AuthRecord(data, bits, gst, repaired)
+            record.by += by
+            records += record
+            if (records.size > MAX_VERSIONS) records.removeAt(0)
+        }
+
+        fun clear() = records.clear()
+
+        private companion object {
+            const val MAX_VERSIONS = 3
+        }
+    }
+
     private class SatTracking {
         var lastPageGst: Gst? = null
         /** Time of the satellite's latest page placed with certainty (see [confirmedTime]) */
         var lastCertainGst: Gst? = null
         var transmitsOsnma = false
         var lastOsnmaGst: Gst? = null
-        var ced: AuthRecord? = null
-        var timing: AuthRecord? = null
+        val ced = AuthRecords()
+        val timing = AuthRecords()
         var tagsOk = 0
         var tagsFailed = 0
         var lastFailureGst: Gst? = null
@@ -1367,15 +1402,8 @@ class OsnmaEngine internal constructor(
             sat.tagsOk++
             // Only an operational or test NMA status lets the tag count towards authentication
             if (nmaStatus == NmaStatus.OPERATIONAL || nmaStatus == NmaStatus.TEST) {
-                val rec = if (isTiming) sat.timing else sat.ced
-                if (rec != null && rec.data.contentEquals(nav.bits)) {
-                    rec.bits += tagLength
-                    rec.by += prna
-                    if (gstTag > rec.lastGst) rec.lastGst = gstTag
-                } else {
-                    val fresh = AuthRecord(nav.bits, tagLength, gstTag, nav.repaired).also { it.by += prna }
-                    if (isTiming) sat.timing = fresh else sat.ced = fresh
-                }
+                (if (isTiming) sat.timing else sat.ced)
+                    .add(nav.bits, tagLength, gstTag, nav.repaired, prna)
             }
         } else {
             stats.tagsFailed++
@@ -1428,11 +1456,9 @@ class OsnmaEngine internal constructor(
         val now = latestGst ?: return emptyMap()
         if (alertReceived || lastHeader?.nmaStatus == NmaStatus.DONT_USE) return emptyMap()
         return satellites.mapNotNull { (svn, s) ->
-            val ced = s.ced ?: return@mapNotNull null
             val latest = navData.cedAndStatus(svn, now.subframe()) ?: return@mapNotNull null
-            if (ced.bits < SatelliteAuthStatus.MIN_AUTH_BITS ||
-                !ced.data.contentEquals(latest.bits)
-            ) {
+            val ced = s.ced.of(latest.bits)
+            if (ced == null || ced.bits < SatelliteAuthStatus.MIN_AUTH_BITS) {
                 return@mapNotNull null
             }
             svn to ced.data.copyOf()
@@ -1445,8 +1471,7 @@ class OsnmaEngine internal constructor(
      */
     fun authenticatedUtc(): UtcParameters? {
         if (alertReceived || lastHeader?.nmaStatus == NmaStatus.DONT_USE) return null
-        return satellites.values.mapNotNull { it.timing }
-            .filter { it.bits >= SatelliteAuthStatus.MIN_AUTH_BITS }
+        return satellites.values.mapNotNull { it.timing.latestVerified }
             .maxByOrNull { it.lastGst }
             ?.let { UtcParameters.fromTiming(it.data) }
     }
@@ -1459,17 +1484,19 @@ class OsnmaEngine internal constructor(
         val current = currentKey()
         val sats = satellites.entries.sortedBy { it.key }.map { (svn, s) ->
             val latestCed = now?.let { navData.cedAndStatus(svn, it.subframe()) }
+            val currentCed = latestCed?.let { s.ced.of(it.bits) }
+            val ced = currentCed ?: s.ced.latest
+            val timing = s.timing.latestVerified ?: s.timing.latest
             SatelliteAuthStatus(
                 svn = svn,
                 transmitsOsnma = s.transmitsOsnma && s.lastOsnmaGst.recent(now, 120),
-                cedAuthBits = s.ced?.bits ?: 0,
-                cedAuthGst = s.ced?.lastGst,
-                cedCurrent = s.ced != null && latestCed != null &&
-                    s.ced!!.data.contentEquals(latestCed.bits),
-                cedAuthenticatedBy = s.ced?.by?.toList().orEmpty(),
-                cedRepaired = s.ced?.repaired == true,
-                timingAuthBits = s.timing?.bits ?: 0,
-                timingAuthGst = s.timing?.lastGst,
+                cedAuthBits = ced?.bits ?: 0,
+                cedAuthGst = ced?.lastGst,
+                cedCurrent = currentCed != null,
+                cedAuthenticatedBy = ced?.by?.toList().orEmpty(),
+                cedRepaired = ced?.repaired == true,
+                timingAuthBits = timing?.bits ?: 0,
+                timingAuthGst = timing?.lastGst,
                 tagsOk = s.tagsOk,
                 tagsFailed = s.tagsFailed,
                 lastFailureGst = s.lastFailureGst,
