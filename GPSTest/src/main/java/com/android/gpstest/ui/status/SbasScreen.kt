@@ -223,7 +223,7 @@ fun SbasScreen(
         FoldingCard("sbas_technical", stringResource(R.string.signal_check_technical)) {
             if (source == SbasSource.PHONE) {
                 PhoneChip(phoneSnapshot?.dontUse == true)
-            } else if (state.enabled) {
+            } else if (edasShown) {
                 ConnectionChip(state, ageMillis)
             }
             if (galmonOn) GalmonRow(galmonState, now)
@@ -232,7 +232,11 @@ fun SbasScreen(
                 // No EDAS: a hint, unless the phone delivers the messages itself
                 EgnosConnection.OFF ->
                     if (phoneSnapshot == null) SmallText(stringResource(R.string.egnos_off_hint))
-                EgnosConnection.NOT_CONFIGURED -> SmallText(stringResource(R.string.egnos_setup_hint))
+                EgnosConnection.NOT_CONFIGURED -> {
+                    // Right above its hint: it's only about EDAS, not about the rows before
+                    if (state.enabled) ConnectionChip(state, ageMillis)
+                    SmallText(stringResource(R.string.egnos_setup_hint))
+                }
                 else -> EdasConnection(state)
             }
             when (source) {
@@ -328,7 +332,7 @@ private fun SbasUsageCard(usage: SbasUsageState) {
         val text = percent?.let { stringResource(R.string.sbas_answer_share, it) }
             ?: stringResource(R.string.sbas_usage_early)
         Text(text, fontSize = 13.sp)
-        // Right-aligned: the minutes before the app started are left empty
+        // Right-aligned: minutes in which the app didn't listen have no state
         val slots = usage.slots.ifEmpty { List(SbasUsageState.MINUTES) { null } }
         Row(
             horizontalArrangement = Arrangement.spacedBy(2.dp),
@@ -352,6 +356,7 @@ private fun SbasUsageCard(usage: SbasUsageState) {
             UsageLegend(SbasMinute.State.USED, R.string.sbas_usage_used)
             UsageLegend(SbasMinute.State.RECEIVED, R.string.sbas_usage_received)
             UsageLegend(SbasMinute.State.NONE, R.string.sbas_usage_none)
+            if (slots.any { it == null }) UsageLegend(null, R.string.sbas_usage_no_data)
         }
     }
 }
@@ -365,12 +370,12 @@ private fun UsageBlock(state: SbasMinute.State?, modifier: Modifier) {
         SbasMinute.State.USED -> Box(modifier.clip(shape).background(ChipColors.Green))
         SbasMinute.State.RECEIVED -> Box(modifier.clip(shape).background(line.copy(alpha = 0.35f)))
         SbasMinute.State.NONE -> Box(modifier.border(1.dp, line.copy(alpha = 0.5f), shape))
-        null -> Box(modifier.clip(shape).background(line.copy(alpha = 0.06f)))
+        null -> Box(modifier.clip(shape).background(line.copy(alpha = 0.1f)))
     }
 }
 
 @Composable
-private fun UsageLegend(state: SbasMinute.State, @StringRes label: Int) {
+private fun UsageLegend(state: SbasMinute.State?, @StringRes label: Int) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         UsageBlock(state, Modifier.size(12.dp))
         LightText(stringResource(label), modifier = Modifier.padding(start = 4.dp))
@@ -558,11 +563,13 @@ private fun GalmonRow(state: GalmonSbasStatus.State, now: Long) {
     DetailRow(
         R.string.sbas_label_galmon,
         when {
+            state.offline -> stringResource(R.string.sbas_galmon_offline)
             error != null -> stringResource(R.string.sbas_galmon_error, error)
             fetched == null -> stringResource(R.string.sbas_galmon_loading)
             else -> stringResource(R.string.sbas_galmon_updated, (now - fetched) / 1000)
         },
-        color = if (error != null) MaterialTheme.colors.error else Color.Unspecified,
+        // Being offline is no fault, e.g. in airplane mode
+        color = if (error != null && !state.offline) MaterialTheme.colors.error else Color.Unspecified,
         meaning = R.string.sbas_meaning_row_galmon
     )
 }

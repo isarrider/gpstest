@@ -25,6 +25,7 @@ import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
+import java.net.UnknownHostException
 
 /**
  * Fork only (isarrider/gpstest): the worldwide status of the SBAS GEOs from galmon
@@ -79,7 +80,9 @@ object GalmonSbasStatus {
         /** SystemClock.elapsedRealtime() of the last successful fetch, null before the first */
         val fetchedElapsedMillis: Long? = null,
         /** Why the last fetch failed, null if it worked */
-        val error: String? = null
+        val error: String? = null,
+        /** It failed because the server's address couldn't be looked up: most likely offline */
+        val offline: Boolean = false
     )
 
     private val _state = MutableStateFlow(State())
@@ -117,7 +120,10 @@ object GalmonSbasStatus {
             _state.value = State(parse(json), SystemClock.elapsedRealtime(), null)
         } catch (e: Exception) {
             Log.w(TAG, "galmon SBAS status failed: $e")
-            _state.value = _state.value.copy(error = e.message ?: e.javaClass.simpleName)
+            _state.value = _state.value.copy(
+                error = e.message ?: e.javaClass.simpleName,
+                offline = e is UnknownHostException
+            )
         }
     }
 

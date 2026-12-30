@@ -890,6 +890,7 @@
     <string name="sbas_galmon_updated">galmon.eu, updated %1$d s ago</string>
     <string name="sbas_galmon_loading">galmon.eu, loading…</string>
     <string name="sbas_galmon_error">galmon.eu: couldn\'t load (%1$s)</string>
+    <string name="sbas_galmon_offline">Needs an internet connection</string>
     <string name="sbas_galmon_ok">worldwide OK</string>
     <string name="sbas_galmon_dont_use">worldwide: don\'t use</string>
     <string name="sbas_galmon_not_heard">not heard worldwide</string>
@@ -1499,6 +1500,7 @@
     <string name="sbas_usage_used">Used</string>
     <string name="sbas_usage_received">Received, not used</string>
     <string name="sbas_usage_none">Not received</string>
+    <string name="sbas_usage_no_data">App wasn\'t listening</string>
     <string name="signal_check_row_sbas_share">%1$s, used %2$d%% of the time</string>
     <!-- What does this mean? -->
     <string name="sbas_meaning_what">What is SBAS?</string>
