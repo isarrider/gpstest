@@ -62,7 +62,7 @@ Each satellite sends a page every 2 seconds, so the app knows how many to expect
 
 | Phone | Pages received |
 | --- | --- |
-| Pixel 8 Pro | 6 to 35 % |
+| Pixel 8 Pro | 6 to 35 % in October, 64 to 96 % with a good view of the sky in December |
 | Pixel 10 Pro XL | 14 to 83 % |
 | Pixel 11 Pro | 33 to 74 % |
 
@@ -101,8 +101,7 @@ Code: `library/…/signalcheck/SignalAlertMonitor.kt`. Also in the background, w
 
 ## Verified time
 
-The difference between Galileo time and UTC (word type 6) is authenticated by OSNMA with ADKD 4. The card shows UTC from it, and how far the phone's clock is ahead. The time a page needs until the app gets it, some tenths of a second, is part of that.
-
+The difference between Galileo time and UTC (word type 6) is authenticated by OSNMA with ADKD 4. The card shows UTC from it, and how far the phone's clock is ahead. 
 The difference includes the time from the end of a page until the app gets it. In logs of a Pixel 8 Pro, it's 1.0 to 1.1 s compared with the time in the NMEA sentences, so the app only warns from 3 s on. The same logs show what it's good for: the phone's clock really was 3 s fast one night, and right again the next morning.
 
 ## Orbit data check
@@ -147,6 +146,20 @@ It can't make up for a satellite with fewer than 4 blocks, or for the tags.
 | Repair (17 to 20) | 10, 12: two of the four, the other two in the next subframe | 60 s |
 
 So without any loss, a complete set takes 14 to 32 seconds, depending on when the phone starts to listen, and 14 to 22 seconds with the repair blocks. A lost data block comes again 30 seconds later; often a repair block arrives sooner.
+
+**What more would help.** Replaying logs with complete orbit data from the start (`orbit known`) shows the most that any further repair could bring. OSNMA also needs word type 5 (health and signal delays), which comes every 30 s and has no repair data. Most of the gain is from that word:
+
+| Log | Satellites verified now | With complete orbit data | Time verified, summed over the satellites |
+| --- | --- | --- | --- |
+| Pixel 10 Pro XL, November | 6 | 8 | 10,598 s → 18,560 s |
+| Pixel 11 Pro, November | 4 | 4 | 4,066 s → 4,458 s |
+| Pixel 8 Pro, 29 December, 2 minutes | 0 | 4 | 0 s → 96 s |
+| Pixel 8 Pro, 30 December, night | 5 | 6 | 300 s → 504 s |
+| Pixel 8 Pro, 30 December, noon | 5 | 6 | 632 s → 1,146 s |
+| Pixel 8 Pro, October | 0 | 0 | none: no tags could be checked |
+
+- **Using older words** than the tag allows (its cut-off point), if the tag still matches, would be safe: they were received before the key was published. On the Pixel 10 Pro XL it brings 13,452 s and 8 satellites, on the others nothing. Not built.
+- **Using words that arrive later** wouldn't be safe: the key is public by then, so a forger could look for data that matches the tag.
 
 **Error correction at other levels.**
 
