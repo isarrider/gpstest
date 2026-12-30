@@ -1,4 +1,4 @@
 **New in this build**
 
-- Harvester57's newest update of the repair: repaired orbit data stays up to date for the verification, and never replaces data received directly
-- Only the osmdroid version (OpenStreetMap) is built from now on
+- SBAS: satellites of KASS, Pak-SBAS and others show their band (L1, L5) instead of the frequency
+- Known Android issues: a GLONASS message sent again in a later frame no longer counts as "delivered twice"
