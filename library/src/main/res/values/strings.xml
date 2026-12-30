@@ -384,7 +384,7 @@
     <!-- What goes into which file. %1$s: the names of the lines, e.g. "Raw, NMEA, Nav" -->
     <string name="pref_file_output_info_off_title">Off: no log file is written</string>
     <string name="pref_file_output_info_on_title">On: %1$s</string>
-    <string name="pref_file_output_info_summary">All switches here write into one text file. Each adds its own lines, which start with the name given below. A new file starts with the app and after sharing. When GNSS is stopped, it\'s copied to Download/GPSTest. While it\'s on, the app keeps running in the background.</string>
+    <string name="pref_file_output_info_summary">All switches here write into one text file. Each adds its own lines, which start with the name given below. A new file starts with the app and after sharing. When you share it or stop GNSS, it\'s copied to Download/GPSTest. While it\'s on, the app keeps running in the background.</string>
     <string name="pref_file_output_osnma_lines">OSNMA and Signal check</string>
     <string name="pref_antenna_file_category_title">Antenna file (gnss_log_….json)</string>
     <string name="pref_gpx_info_title">Starts with the record button, not here</string>
