@@ -56,8 +56,8 @@ class PrScreenshots {
             SystemClock.sleep(8_000)
             save("1-status", theme)
             for ((name, item) in listOf(
-                "2-sky" to NavigationDrawerFragment.NAVDRAWER_ITEM_SKY,
-                "3-map" to NavigationDrawerFragment.NAVDRAWER_ITEM_MAP
+                "2-sky" to 2,
+                "3-map" to 1
             )) {
                 scenario.onActivity { it.onNavigationDrawerItemSelected(item) }
                 SystemClock.sleep(4_000)
