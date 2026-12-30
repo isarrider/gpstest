@@ -180,6 +180,11 @@ fun GalileoRepairedCard(status: OsnmaStatus?, comparison: RepairComparisonState?
             (status?.statistics?.tagsOkOlderData ?: 0).toString(),
             stringResource(R.string.osnma_older_data_meaning)
         )
+        ExplainedRow(
+            stringResource(R.string.osnma_partial_tags_label),
+            (status?.statistics?.tagsOkPartial ?: 0).toString(),
+            stringResource(R.string.osnma_partial_tags_meaning)
+        )
         CardNote(stringResource(R.string.osnma_repairs_credit))
     }
 }

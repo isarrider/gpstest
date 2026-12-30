@@ -32,7 +32,9 @@ internal data class OsnmaConfig(
     /** Expire unverified DSM buffers after 1 h (KROOT) / 13 h (PKR) per Receiver Guidelines */
     val dsmExpiry: Boolean = true,
     /** Recover missing CED words (WT 1-4) from Reed-Solomon parity words (WT 17-20) */
-    val reedSolomonRecovery: Boolean = true
+    val reedSolomonRecovery: Boolean = true,
+    /** Count the received bits of tags whose other bits were lost */
+    val partialTags: Boolean = true
 ) {
     /** True when all optimization toggles are disabled to reproduce pre-optimization behavior */
     val isBaseline: Boolean get() = this == BASELINE
@@ -44,7 +46,8 @@ internal data class OsnmaConfig(
             dsmHeaderInference = false,
             krootPaddingSkip = false,
             dsmExpiry = false,
-            reedSolomonRecovery = false
+            reedSolomonRecovery = false,
+            partialTags = false
         )
     }
 }
