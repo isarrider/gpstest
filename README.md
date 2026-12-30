@@ -16,11 +16,11 @@ What was offered to [barbeau/gpstest](https://github.com/barbeau/gpstest/pulls?q
 
 When a feature that was already offered changes in this fork, its PR is updated, or gets a new PR if it's merged.
 
-**Offered: 9 merged, 11 open, 1 ready**
+**Offered: 9 merged, 12 open**
 
 | Status | PR | What | Lines of code | Lines of tests | Merged | In this fork | Branch |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 🔵 ready | to be opened | Themes: light, dark, black (for OLED screens), night (red on black) or like the phone, and a dark street map ([#277](https://github.com/barbeau/gpstest/issues/277)); goes further than [#881](https://github.com/barbeau/gpstest/pull/881) | 🟢 650 | 120 | – | already in; whoever had the dark theme on gets black instead of dark | [`feature/themes-pr`](https://github.com/isarrider/gpstest/tree/feature/themes-pr) |
+| 🟡 open | [#933](https://github.com/barbeau/gpstest/pull/933) | Themes: light, dark, black (for OLED screens), night (red on black) or like the phone, and a dark street map ([#277](https://github.com/barbeau/gpstest/issues/277)); goes further than [#881](https://github.com/barbeau/gpstest/pull/881) | 🟢 650 | 120 | – | already in; whoever had the dark theme on gets black instead of dark | [`feature/themes-pr`](https://github.com/isarrider/gpstest/tree/feature/themes-pr) |
 | 🟡 open | [#929](https://github.com/barbeau/gpstest/pull/929) | GNSS keeps running while the app is only paused, e.g. in split screen or after a tap on its notification ([#913](https://github.com/barbeau/gpstest/issues/913)) | 🟢 11 | 95 | – | already in | [`fix/stop-gnss-in-onstop`](https://github.com/isarrider/gpstest/tree/fix/stop-gnss-in-onstop) |
 | 🟡 open | [#930](https://github.com/barbeau/gpstest/pull/930) | Coming back to the app starts nothing twice: no repeated message, progress bar or observers ([#914](https://github.com/barbeau/gpstest/issues/914)) | 🟢 35 | 75 | – | already in | [`fix/duplicate-observers`](https://github.com/isarrider/gpstest/tree/fix/duplicate-observers) |
 | 🟡 open | [#931](https://github.com/barbeau/gpstest/pull/931) | The map stays where you moved it when GNSS restarts ([#915](https://github.com/barbeau/gpstest/issues/915)) | 🟢 90 | 65 | – | already in | [`fix/map-keep-camera`](https://github.com/isarrider/gpstest/tree/fix/map-keep-camera) |
