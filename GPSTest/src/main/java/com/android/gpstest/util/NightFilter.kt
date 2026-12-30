@@ -36,13 +36,13 @@ import com.android.gpstest.library.util.ColorTheme
  */
 object NightFilter : Application.ActivityLifecycleCallbacks {
 
-    // The usual weights for brightness, times 1.5: red looks darker than white, and faded text (e.g.
+    // The usual weights for brightness, times 1.25: red looks darker than white, and faded text (e.g.
     // satellites not used in the fix) must stay readable. More than full red is cut off.
     private val redPaint = Paint().apply {
         colorFilter = ColorMatrixColorFilter(
             ColorMatrix(
                 floatArrayOf(
-                    0.45f, 0.88f, 0.17f, 0f, 0f,
+                    0.37f, 0.73f, 0.14f, 0f, 0f,
                     0f, 0f, 0f, 0f, 0f,
                     0f, 0f, 0f, 0f, 0f,
                     0f, 0f, 0f, 1f, 0f
