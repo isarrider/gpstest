@@ -38,7 +38,10 @@ import kotlin.math.sin
 @RunWith(AndroidJUnit4ClassRunner::class)
 class PrScreenshots {
 
-    private fun satellites(count: Int) = (1..count).flatMap { i ->
+    /** Kept, as 2,400 points with new lists each are too much for the emulator */
+    private val satellites = HashMap<Int, List<SatelliteStatus>>()
+
+    private fun satellites(count: Int) = satellites.getOrPut(count) { (1..count).flatMap { i ->
         val type = listOf(GnssType.NAVSTAR, GnssType.GALILEO, GnssType.BEIDOU)[i % 3]
         listOf(1575.42, 1176.45).map { mhz ->
             SatelliteStatus(i, type, 30f + i % 12, true, true, true, 20f + 2 * i, 14f * i).apply {
@@ -46,7 +49,7 @@ class PrScreenshots {
                 carrierFrequencyHz = mhz * 1e6
             }
         }
-    }
+    } }
 
     /** A made-up ride of 40 minutes, in the middle of the Atlantic */
     @Before
@@ -56,6 +59,7 @@ class PrScreenshots {
             Shots.shell("pm grant ${app.packageName} android.permission.$p")
         }
         Application.prefs.edit().putInt("whatsNewVer", Int.MAX_VALUE).commit()
+        if (File(app.filesDir, "gpx_last_track.json").exists()) return
         val start = 1_798_000_000_000
         val track = GpxTrackStatsAccumulator(
             "Download/GPSTest/gpstest_track_example.gpx", "gpstest_track_example.gpx", null, start
