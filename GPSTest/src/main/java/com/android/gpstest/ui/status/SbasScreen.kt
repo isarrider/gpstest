@@ -280,8 +280,8 @@ private fun SbasAnswer(
     local: SbasType?
 ) {
     val used = geos.firstOrNull { it.usedInFix }
-    val percent = usage.usedPercent
-    val share = percent?.let { stringResource(R.string.sbas_answer_share, it) }
+    val percent = usage.usedPercent ?: 0
+    val share = usage.usedPercent?.let { stringResource(R.string.sbas_answer_share, it) }
     when {
         used != null -> AnswerCard(
             AnswerLevel.GOOD,
@@ -297,9 +297,7 @@ private fun SbasAnswer(
             stringResource(
                 R.string.sbas_answer_not_used, stringResource(sbasSystemName(geos.first().system))
             ),
-            if (share != null && percent > 0) share else {
-                stringResource(R.string.sbas_answer_not_used_text)
-            }
+            share?.takeIf { percent > 0 } ?: stringResource(R.string.sbas_answer_not_used_text)
         )
         else -> AnswerCard(
             AnswerLevel.NEUTRAL,
@@ -432,7 +430,11 @@ private fun PhoneSbas(stats: PhoneSbasStats) {
             secondLine = stringResource(R.string.egnos_phone_sbas_delivers, others),
             meaning = R.string.sbas_meaning_row_phone_sbas
         )
-        else -> DetailRow(R.string.egnos_label_phone_sbas, stringResource(R.string.egnos_phone_sbas_none), meaning = R.string.sbas_meaning_row_phone_sbas)
+        else -> DetailRow(
+            R.string.egnos_label_phone_sbas,
+            stringResource(R.string.egnos_phone_sbas_none),
+            meaning = R.string.sbas_meaning_row_phone_sbas
+        )
     }
 }
 
