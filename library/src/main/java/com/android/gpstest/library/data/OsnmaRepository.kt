@@ -247,8 +247,12 @@ class OsnmaRepository @Inject constructor(
     private val layout = InavLayoutDetector()
     private val powerManager = context.getSystemService(PowerManager::class.java)
     private val servicesTracker = GalileoServicesTracker()
-    private val otherChecks = NavMessageChecks()
     private var lastArrivalMillis = 0L
+
+    // The messages of GPS, BeiDou and GLONASS: a session of their own, as a phone may deliver them
+    // without any Galileo pages, or the other way round
+    private val otherChecks = NavMessageChecks()
+    private var lastOtherArrivalMillis = 0L
     private var lastPublishMillis = 0L
     private var inavPages = 0L
     private var crcFailures = 0
@@ -347,7 +351,10 @@ class OsnmaRepository @Inject constructor(
     private val prefListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
         when (key) {
             context.getString(R.string.pref_key_osnma_enabled) -> executor.execute {
-                if (!isEnabled()) resetEngine()
+                if (!isEnabled()) {
+                    resetEngine()
+                    otherChecks.reset()
+                }
                 publish(force = true)
             }
             context.getString(R.string.pref_key_osnma_public_keys),
@@ -378,14 +385,22 @@ class OsnmaRepository @Inject constructor(
      * logs would keep showing the old session's results until the next page arrives.
      */
     private fun checkStalled() {
-        if (inavPages == 0L) return
-        if (lastArrivalMillis != 0L &&
-            SystemClock.elapsedRealtime() - lastArrivalMillis > RESET_GAP_MILLIS
-        ) {
+        if (inavPages == 0L && otherChecks.counts.messages == 0L) return
+        val now = SystemClock.elapsedRealtime()
+        if (lastArrivalMillis != 0L && now - lastArrivalMillis > RESET_GAP_MILLIS) {
             resetEngine()
             lastArrivalMillis = 0L
         }
+        resetOtherChecksAfterGap(now)
         publish(force = true)
+    }
+
+    /** Starts the checks of the GPS, BeiDou and GLONASS messages over after a long gap */
+    private fun resetOtherChecksAfterGap(now: Long) {
+        if (lastOtherArrivalMillis != 0L && now - lastOtherArrivalMillis > RESET_GAP_MILLIS) {
+            otherChecks.reset()
+            lastOtherArrivalMillis = 0L
+        }
     }
 
     private fun pagesStalled(): Boolean =
@@ -426,13 +441,16 @@ class OsnmaRepository @Inject constructor(
             else -> return
         }
         val data = message.data ?: return
+        val arrival = SystemClock.elapsedRealtime()
         val svid = message.svid
         val messageId = message.messageId
         val submessageId = message.submessageId
         val parityPassed = (message.status and GnssNavigationMessage.STATUS_PARITY_PASSED) != 0
         executor.execute {
             if (!isEnabled()) return@execute
-            otherChecks.add(type, svid, messageId, submessageId, parityPassed, data)
+            resetOtherChecksAfterGap(arrival)
+            lastOtherArrivalMillis = arrival
+            otherChecks.add(type, svid, messageId, submessageId, parityPassed, data, arrival)
             publish(force = false)
         }
     }
@@ -694,7 +712,6 @@ class OsnmaRepository @Inject constructor(
         comparison = null
         estimator.reset()
         servicesTracker.onGap()
-        otherChecks.reset()
         timeTracker.reset()
         assembler.reset()
         if (layout.layout == null) layout.reset()
