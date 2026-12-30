@@ -16,12 +16,12 @@ What was offered to [barbeau/gpstest](https://github.com/barbeau/gpstest/pulls?q
 
 When a feature that was already offered changes in this fork, its PR is updated, or gets a new PR if it's merged.
 
-**Offered: 9 merged, 12 open, 2 ready**
+**Offered: 9 merged, 14 open**
 
 | Status | PR | What | Lines of code | Lines of tests | Merged | In this fork | Branch |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 🔵 ready | to be opened | OSNMA: satellites stay verified when tags for their previous orbit data arrive; 15 % more time verified in the Pixel 10 Pro XL log | 🟢 50 | 40 | – | already in | [`feature/osnma-data-versions-pr`](https://github.com/isarrider/gpstest/tree/feature/osnma-data-versions-pr) |
-| 🔵 ready | to be opened | OSNMA: tags also checked against orbit data received before their cut-off point; a match verifies satellites whose newest pages were lost (E07 in the Pixel 10 Pro XL log), a mismatch isn't counted as a failure | 🟢 20 | 50 | – | already in | [`feature/osnma-older-data-pr`](https://github.com/isarrider/gpstest/tree/feature/osnma-older-data-pr) |
+| 🟡 open | [#936](https://github.com/barbeau/gpstest/pull/936) | OSNMA: satellites stay verified when tags for their previous orbit data arrive; 15 % more time verified in the Pixel 10 Pro XL log | 🟢 50 | 40 | – | already in | [`feature/osnma-data-versions-pr`](https://github.com/isarrider/gpstest/tree/feature/osnma-data-versions-pr) |
+| 🟡 open | [#935](https://github.com/barbeau/gpstest/pull/935) | OSNMA: tags also checked against orbit data received before their cut-off point; a match verifies satellites whose newest pages were lost (E07 in the Pixel 10 Pro XL log), a mismatch isn't counted as a failure | 🟢 20 | 90 | – | already in | [`feature/osnma-older-data-pr`](https://github.com/isarrider/gpstest/tree/feature/osnma-older-data-pr) |
 | 🟡 open | [#933](https://github.com/barbeau/gpstest/pull/933) | Themes: light, dark, black (for OLED screens), night (red on black) or like the phone, and a dark street map ([#277](https://github.com/barbeau/gpstest/issues/277)); goes further than [#881](https://github.com/barbeau/gpstest/pull/881) | 🟢 650 | 120 | – | already in; whoever had the dark theme on gets black instead of dark | [`feature/themes-pr`](https://github.com/isarrider/gpstest/tree/feature/themes-pr) |
 | 🟡 open | [#929](https://github.com/barbeau/gpstest/pull/929) | GNSS keeps running while the app is only paused, e.g. in split screen or after a tap on its notification ([#913](https://github.com/barbeau/gpstest/issues/913)) | 🟢 11 | 95 | – | already in | [`fix/stop-gnss-in-onstop`](https://github.com/isarrider/gpstest/tree/fix/stop-gnss-in-onstop) |
 | 🟡 open | [#930](https://github.com/barbeau/gpstest/pull/930) | Coming back to the app starts nothing twice: no repeated message, progress bar or observers ([#914](https://github.com/barbeau/gpstest/issues/914)) | 🟢 35 | 75 | – | already in | [`fix/duplicate-observers`](https://github.com/isarrider/gpstest/tree/fix/duplicate-observers) |
@@ -51,14 +51,15 @@ When a feature that was already offered changes in this fork, its PR is updated,
 | 🟡 open | [#907](https://github.com/barbeau/gpstest/pull/907) | Repair of missing orbit data words with the Reed-Solomon error correction | 🟢 600 | 1,270 | [Harvester57](https://github.com/Harvester57) |
 | 🟡 open | [#906](https://github.com/barbeau/gpstest/pull/906) | Repair of missing root key and TESLA key parts | 🟡 1,110 | 3,430 | [Harvester57](https://github.com/Harvester57) |
 
-**Not offered: 4 could be, 3 decided against in a review, 4 only useful here**
+**Not offered: 5 could be, 3 decided against in a review, 4 only useful here**
 
 | | Change | What | Lines of code | Lines of tests | Can be offered |
 | --- | --- | --- | --- | --- | --- |
 | ⚪ | Background switch | GNSS keeps running after closing the app only if you want | 🟢 75 | – | changes what the toolbar switch does, so ask first |
 | ⚪ | Signals screen | C/N0 of every signal as bars, table and history | 🟡 1,500 | 360 | alone |
 | ⚪ | SBAS screen (EGNOS and others) | whether SBAS is used, where its satellites stand, time used, corrections | 🔴 3,100 | 970 | after the SBAS systems (#922); the EDAS login would be left out |
-| ⚪ | Signal check | OSNMA, position, orbits, SBAS, warnings and page reception in one answer | 🔴 5,200 | 1,650 | in several PRs; the views of the repairs after #906 and #907 |
+| ⚪ | Signal check | OSNMA, position and time (with seals on the Status screen), GPS and BeiDou, SBAS, warnings and page reception in one answer | 🔴 5,800 | 2,100 | in seven PRs, asked in [#918](https://github.com/barbeau/gpstest/issues/918); the views of the repairs after #906 and #907 |
+| ⚪ | Incomplete check codes | OSNMA: the received bits of tags with lost pages count, too | 🟢 90 | 100 | after #935 and #906; brings little |
 | 🚫 | Size of the constellation | "8/12 in view of 31" | 🟢 25 | – | the numbers change too often for an app release (#890) |
 | 🚫 | "By satellite" as the default, OSNMA card open at the start | – | 🟢 2 | – | the classic list stays the default (#890) |
 | 🚫 | Known Android issues and GNSS capabilities in the side menu | – | 🟢 20 | – | they belong in the Help list (#894) |
