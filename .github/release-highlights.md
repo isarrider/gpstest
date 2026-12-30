@@ -1,7 +1,7 @@
 **New in this build**
 
-- Dark street map in the Dark, Black and Night themes, with water still blue and parks still green. Dialogs of Settings, the QR code button, "Save" and the switch are readable in the dark themes now
-- GNSS keeps running while the app is only paused, e.g. in split screen or after a tap on its notification
-- The map stays where you moved it when GNSS restarts
-- GPX track: points whose write failed are kept and written later, an interrupted write is repaired at the next start, and sharing writes the newest points first. The average speed no longer counts the distance across gaps
-- All flags have the same size
+- Signal check: position and time are step 4 of the Galileo screen. A green seal next to them on the Status screen means they were checked with verified Galileo satellites; a tap on it says more
+- New row "Other systems": a position from GPS alone and one from BeiDou alone, orbit data that jumps, and unusual signal strength
+- Satellites stay verified when check codes for their previous orbit data arrive, 10 % longer in a Pixel 10 Pro XL log
+- Incomplete check codes count with the bits that arrived
+- The Galileo screen shows everything only once, and its cards can be folded
