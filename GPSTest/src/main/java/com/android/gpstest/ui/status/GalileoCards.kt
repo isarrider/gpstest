@@ -52,7 +52,6 @@ import com.android.gpstest.ui.components.ChipColors
 import com.android.gpstest.ui.components.ExplainedRow
 import com.android.gpstest.ui.components.Explanation
 import com.android.gpstest.ui.components.FoldingCard
-import com.android.gpstest.ui.components.TitledCard
 
 /*
  * The Galileo screen of the Signal check. The orbit data of a satellite goes through three steps,
@@ -101,7 +100,8 @@ fun GalileoAnswer(state: OsnmaUiState) {
 @Composable
 fun GalileoReceivedCard(services: GalileoServicesState) {
     val percent = services.receptionPercent
-    TitledCard(
+    FoldingCard(
+        id = "galileo_received",
         step = 1,
         title = stringResource(R.string.galileo_received_title),
         subtitle = stringResource(R.string.galileo_received_subtitle)
@@ -138,7 +138,8 @@ fun GalileoReceivedCard(services: GalileoServicesState) {
 @Composable
 fun GalileoRepairedCard(status: OsnmaStatus?, comparison: RepairComparisonState?) {
     val orbits = (comparison ?: RepairComparisonState()).orbits
-    TitledCard(
+    FoldingCard(
+        id = "galileo_repaired",
         step = 2,
         title = stringResource(R.string.galileo_repaired_title),
         subtitle = stringResource(R.string.galileo_repaired_subtitle)
@@ -185,7 +186,8 @@ fun GalileoRepairedCard(status: OsnmaStatus?, comparison: RepairComparisonState?
 @Composable
 fun GalileoVerifiedCard(state: OsnmaUiState) {
     val result = state.repairComparison ?: RepairComparisonState()
-    TitledCard(
+    FoldingCard(
+        id = "galileo_verified",
         step = 3,
         title = stringResource(R.string.galileo_verified_title),
         subtitle = stringResource(R.string.galileo_verified_subtitle)
@@ -233,7 +235,9 @@ fun GalileoVerifiedCard(state: OsnmaUiState) {
 /** The terms of the three steps in plain words */
 @Composable
 fun GalileoExplanationCard() {
-    FoldingCard(stringResource(R.string.signal_check_meaning)) { GalileoExplanation() }
+    FoldingCard("galileo_meaning", stringResource(R.string.signal_check_meaning)) {
+        GalileoExplanation()
+    }
 }
 
 @Composable
@@ -243,6 +247,7 @@ internal fun GalileoExplanation() {
         R.string.galileo_meaning_page to R.string.galileo_meaning_page_text,
         R.string.galileo_meaning_repair to R.string.galileo_meaning_repair_text,
         R.string.galileo_meaning_osnma to R.string.galileo_meaning_osnma_text,
+        R.string.galileo_meaning_seals to R.string.galileo_meaning_seals_text,
         R.string.galileo_meaning_kroot to R.string.galileo_meaning_kroot_text,
         R.string.galileo_meaning_limits to R.string.galileo_meaning_limits_text
     ).forEach { (term, meaning) -> Explanation(stringResource(term), stringResource(meaning)) }
@@ -251,7 +256,9 @@ internal fun GalileoExplanation() {
 /** The diagnostic values of OSNMA: only few need them */
 @Composable
 fun GalileoTechnicalCard(state: OsnmaUiState) {
-    FoldingCard(stringResource(R.string.signal_check_technical)) { OsnmaTechnical(state) }
+    FoldingCard("galileo_technical", stringResource(R.string.signal_check_technical)) {
+        OsnmaTechnical(state)
+    }
 }
 
 /** "With repair    4 satellites verified" and a bar below */

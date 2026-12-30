@@ -1379,6 +1379,8 @@
     <string name="galileo_meaning_repair_text">Galileo sends more than the bare minimum, so lost parts can be calculated. The orbit data has 4 blocks, plus 4 made with the Reed-Solomon method, which also makes scratched CDs playable. Any 4 of the 8 are enough. Parts of the keys can be completed as well.</string>
     <string name="galileo_meaning_osnma">Verified (OSNMA)</string>
     <string name="galileo_meaning_osnma_text">The satellites send short check codes and, half a minute later, the key they were made with. If the code matches the data received, the data comes from Galileo. Repaired data is checked in exactly the same way, so a wrong repair can\'t slip through.</string>
+    <string name="galileo_meaning_seals">Seals in the satellite list and the sky view</string>
+    <string name="galileo_meaning_seals_text">Green with a check mark: the data of this satellite is verified. That takes check codes of at least 40 bits that match the data it sends right now. Red with an exclamation mark: a code didn\'t match in the last 10 minutes. Damaged data or a wrong time can cause that, but also spoofing.</string>
     <string name="galileo_meaning_kroot">Root key</string>
     <string name="galileo_meaning_kroot_text">All keys go back to one root key that Galileo signs. The app has it built in or remembers it from last time. Otherwise it has to arrive first, which takes a few minutes.</string>
     <string name="galileo_meaning_limits">What it doesn\'t tell</string>
