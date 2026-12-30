@@ -45,12 +45,17 @@ import com.android.gpstest.library.galservices.ReceivedWarning
 import com.android.gpstest.library.galservices.ReceptionMinute
 import com.android.gpstest.library.galservices.RescueReply
 import com.android.gpstest.library.galservices.SatelliteReception
+import com.android.gpstest.library.data.FixState
+import com.android.gpstest.library.model.DilutionOfPrecision
 import com.android.gpstest.library.model.GnssType
+import com.android.gpstest.library.model.SatelliteMetadata
 import com.android.gpstest.library.model.SatelliteStatus
 import com.android.gpstest.library.model.SbasType
 import com.android.gpstest.library.orbit.OrbitCheckState
 import com.android.gpstest.library.orbit.OrbitSystem
 import com.android.gpstest.library.orbit.PositionCheckState
+import com.android.gpstest.library.orbit.PositionReference
+import com.android.gpstest.library.orbit.SystemPositionsState
 import com.android.gpstest.library.osnma.Gst
 import com.android.gpstest.library.osnma.HashFunction
 import com.android.gpstest.library.osnma.MacFunction
@@ -65,17 +70,26 @@ import com.android.gpstest.library.osnma.SatelliteOrbitBlocks
 import com.android.gpstest.library.osnma.TeslaChain
 import com.android.gpstest.library.osnma.TeslaKeyInfo
 import com.android.gpstest.library.signalcheck.SignalCheckSection
+import com.android.gpstest.library.signalcheck.SignalStrengthState
+import com.android.gpstest.library.signalcheck.VerifiedSeal
 import com.android.gpstest.library.util.ColorTheme
 import com.android.gpstest.ui.signalcheck.SignalCheckCard
 import com.android.gpstest.ui.signalcheck.SignalCheckDetails
 import com.android.gpstest.ui.signalcheck.SignalCheckOverviewContent
 import com.android.gpstest.ui.signalcheck.SignalCheckStates
+import com.android.gpstest.ui.status.FixSeals
 import com.android.gpstest.ui.status.GalileoAnswer
 import com.android.gpstest.ui.status.GalileoExplanationCard
 import com.android.gpstest.ui.status.GalileoRepairedCard
 import com.android.gpstest.ui.status.GalileoTechnicalCard
 import com.android.gpstest.ui.status.GalileoVerifiedCard
+import com.android.gpstest.ui.status.LocationCard
+import com.android.gpstest.ui.status.OtherSystemsAnswer
+import com.android.gpstest.ui.status.PositionAndTimeCard
 import com.android.gpstest.ui.status.SbasScreen
+import com.android.gpstest.ui.status.SignalStrengthCard
+import com.android.gpstest.ui.status.SystemPositionsCard
+import com.android.gpstest.ui.status.previewLocation
 import com.android.gpstest.ui.theme.AppTheme
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -203,18 +217,68 @@ class SignalCheckScreenshotTest {
     @Test
     fun galileoAnswers() = inAllThemes("galileo-answers") {
         LazyColumn(modifier = Modifier.padding(vertical = 40.dp)) {
-            item { GalileoAnswer(osnma) }
+            item { GalileoAnswer(osnma, PositionCheckState()) }
             item { GalileoVerifiedCard(osnma) }
             item { GalileoRepairedCard(null, null) }
         }
     }
 
     @Test
-    fun detailsPositionAndTime() = inAllThemes("details-position-time") {
+    fun detailsPositionAndTime() = inAllThemes("galileo-position-time") {
+        LazyColumn(modifier = Modifier.padding(vertical = 40.dp)) {
+            item { PositionAndTimeCard(verified, matching) }
+            item { PositionAndTimeCard(osnma.copy(phoneClockOffsetMillis = 4_200), differing) }
+        }
+    }
+
+    /** The seals in the fix card: checked, not checked yet, and doesn't fit */
+    @Test
+    fun fixCard() = inAllThemes("fix-card") {
+        Column(modifier = Modifier.padding(vertical = 40.dp)) {
+            VerifiedSeal.values().forEach {
+                LocationCard(
+                    previewLocation(), "5s", 1.4, DilutionOfPrecision(1.0, 2.0, 3.0),
+                    SatelliteMetadata(), FixState.Acquired, seals = FixSeals(it, it)
+                )
+            }
+        }
+    }
+
+    @Test
+    fun detailsOtherSystems() = inAllThemes("other-systems") {
         SignalCheckDetails(
-            SignalCheckSection.POSITION_TIME, states(verified, services, matching)
+            SignalCheckSection.OTHER_SYSTEMS, states(verified, services, matching)
         ) {}
     }
+
+    /** GPS forged, and everything about its signals unusual */
+    @Test
+    fun detailsOtherSystemsForged() = inAllThemes("other-systems-forged") {
+        LazyColumn {
+            item { OtherSystemsAnswer(forged, orbits, unusual) }
+            item { SystemPositionsCard(forged) }
+            item { SignalStrengthCard(unusual) }
+        }
+    }
+
+    private val fitting = SystemPositionsState(
+        PositionReference.GALILEO,
+        mapOf(
+            OrbitSystem.GPS to
+                PositionCheckState(PositionCheckState.Result.MATCHES, (1..9).toList(), 8.0),
+            OrbitSystem.BEIDOU to
+                PositionCheckState(PositionCheckState.Result.MATCHES, (20..26).toList(), 7.0)
+        )
+    )
+    private val forged = SystemPositionsState(
+        PositionReference.GALILEO,
+        fitting.systems + (
+            OrbitSystem.GPS to
+                PositionCheckState(PositionCheckState.Result.DIFFERS, (1..9).toList(), 2_986.0)
+            )
+    )
+    private val usual = SignalStrengthState(gainChangeDb = 0.6, spreadDb = 6.9, satellites = 15)
+    private val unusual = SignalStrengthState(-18.0, 0.7, 15, strongSignal = true, tooEven = true)
 
     @Test
     fun detailsWarnings() = inAllThemes("details-warnings") {
@@ -307,7 +371,7 @@ class SignalCheckScreenshotTest {
         osnma: OsnmaUiState, services: GalileoServicesState, position: PositionCheckState
     ) = SignalCheckStates(
         osnma, services, orbits, position, somewhere, sbas, EgnosUiState(), PhoneSbasStats(),
-        sbasUsage
+        sbasUsage, fitting, usual
     )
 
     private fun inAllThemes(name: String, content: @Composable () -> Unit) {

@@ -29,6 +29,7 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -38,6 +39,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
@@ -65,6 +67,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -84,6 +87,8 @@ import com.android.gpstest.library.data.FixState
 import com.android.gpstest.library.model.CoordinateType
 import com.android.gpstest.library.model.DilutionOfPrecision
 import com.android.gpstest.library.model.SatelliteMetadata
+import com.android.gpstest.library.signalcheck.VerifiedSeal
+import com.android.gpstest.library.signalcheck.VerifiedSeals
 import com.android.gpstest.library.util.DateTimeUtils
 import com.android.gpstest.library.util.FormatUtils.formatAccuracy
 import com.android.gpstest.library.util.FormatUtils.formatAltitude
@@ -155,6 +160,8 @@ fun LocationCard(
     fixState: FixState,
     firstFixElapsedMillis: Long? = null,
     visible: Boolean = true,
+    seals: FixSeals? = null,
+    onSealClick: () -> Unit = {},
 ) {
     val context = LocalContext.current
     Card(
@@ -174,11 +181,14 @@ fun LocationCard(
             ) {
                 Row {
                     LabelColumn1()
-                    ValueColumn1(context, location, altitudeMsl, dop)
+                    ValueColumn1(context, location, altitudeMsl, dop, seals?.position, onSealClick)
                 }
                 Row {
                     LabelColumn2(location)
-                    ValueColumn2(location, ttff, dop, satelliteMetadata, firstFixElapsedMillis, visible)
+                    ValueColumn2(
+                        location, ttff, dop, satelliteMetadata, firstFixElapsedMillis, visible,
+                        seals?.time, onSealClick
+                    )
                 }
             }
             LockIcon(fixState)
@@ -221,6 +231,8 @@ fun ValueColumn1(
     location: Location,
     altitudeMsl: Double,
     dop: DilutionOfPrecision,
+    seal: VerifiedSeal? = null,
+    onSealClick: () -> Unit = {},
 ) {
     Column(
         modifier = Modifier
@@ -230,13 +242,61 @@ fun ValueColumn1(
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.Start
     ) {
-        Latitude(location)
+        WithSeal(
+            seal,
+            when (seal) {
+                VerifiedSeal.CHECKED -> R.string.seal_position_checked
+                VerifiedSeal.DIFFERS -> R.string.seal_position_differs
+                else -> R.string.seal_position_not_checked
+            },
+            onSealClick
+        ) { Latitude(location) }
         Longitude(location)
         Altitude(location)
         AltitudeMsl(altitudeMsl)
         Speed(location)
         SpeedAccuracy(location)
         Pdop(dop)
+    }
+}
+
+/** What Galileo says about the position and the time of the fix, see [VerifiedSeals] */
+data class FixSeals(val position: VerifiedSeal, val time: VerifiedSeal)
+
+/**
+ * A value of the fix card followed by its seal: green if it was checked with verified Galileo
+ * satellites, gray if not (yet), red if it doesn't fit. A tap on the seal says more.
+ *
+ * @param seal null for no seal at all: OSNMA is off, or the phone doesn't deliver Galileo pages
+ */
+@Composable
+private fun WithSeal(
+    seal: VerifiedSeal?,
+    @StringRes description: Int,
+    onClick: () -> Unit,
+    value: @Composable () -> Unit
+) {
+    if (seal == null) {
+        value()
+        return
+    }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        value()
+        Image(
+            painter = painterResource(
+                when (seal) {
+                    VerifiedSeal.CHECKED -> R.drawable.ic_osnma_authenticated
+                    VerifiedSeal.DIFFERS -> R.drawable.ic_osnma_failed
+                    VerifiedSeal.NOT_CHECKED -> R.drawable.ic_seal_not_checked
+                }
+            ),
+            contentDescription = stringResource(description),
+            // The space around the seal belongs to it: easier to hit
+            modifier = Modifier
+                .clickable(role = Role.Button, onClick = onClick)
+                .padding(start = 2.dp, end = 8.dp)
+                .size(14.dp)
+        )
     }
 }
 
@@ -283,6 +343,8 @@ fun ValueColumn2(
     satelliteMetadata: SatelliteMetadata,
     firstFixElapsedMillis: Long? = null,
     visible: Boolean = true,
+    seal: VerifiedSeal? = null,
+    onSealClick: () -> Unit = {},
 ) {
     Column(
         modifier = Modifier
@@ -292,7 +354,15 @@ fun ValueColumn2(
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.Start
     ) {
-        Time(location)
+        WithSeal(
+            seal,
+            when (seal) {
+                VerifiedSeal.CHECKED -> R.string.seal_time_checked
+                VerifiedSeal.DIFFERS -> R.string.seal_time_differs
+                else -> R.string.seal_time_not_checked
+            },
+            onSealClick
+        ) { Time(location) }
         TTFF(ttff, firstFixElapsedMillis, visible)
         Accuracy(location)
         NumSats(satelliteMetadata)

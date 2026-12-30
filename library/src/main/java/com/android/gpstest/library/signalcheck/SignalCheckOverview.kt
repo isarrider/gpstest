@@ -21,8 +21,11 @@ import com.android.gpstest.library.signalcheck.SignalCheckLine.Topic
 
 /** The rows of the Signal check screen, always all of them and in this order */
 enum class SignalCheckSection(vararg val topics: Topic) {
-    GALILEO(Topic.OSNMA, Topic.PAGES, Topic.REPAIRS),
-    POSITION_TIME(Topic.POSITION, Topic.TIME, Topic.ORBITS),
+    /** The checks that OSNMA makes trustworthy, so position and time belong to them */
+    GALILEO(Topic.OSNMA, Topic.PAGES, Topic.REPAIRS, Topic.POSITION, Topic.TIME),
+
+    /** GPS and BeiDou don't protect their open signals: here only plausibility can be checked */
+    OTHER_SYSTEMS(Topic.SYSTEMS, Topic.ORBITS, Topic.STRENGTH),
     CORRECTION(Topic.SBAS),
     WARNINGS(Topic.WARNINGS)
 }
@@ -64,14 +67,17 @@ object SignalCheckOverview {
      * The most serious level of a section's lines. Neutral lines ("nothing to judge") only count
      * if there's no other one, so a check that isn't ready doesn't hide one that passed.
      *
-     * For Galileo, what counts is whether satellites are verified. Many pages or repairs are only
+     * For Galileo, what counts is what's verified: satellites, position and time. Many pages or repairs are only
      * the way there, so without a verified satellite they aren't good news. Missing pages are worth
      * a look in any case: they delay the check, and warnings can get lost.
      */
     fun level(section: SignalCheckSection, lines: List<SignalCheckLine>): Level {
         val own = lines.filter {
-            it.topic in section.topics && (section != SignalCheckSection.GALILEO ||
-                it.topic == Topic.OSNMA || it.topic == Topic.PAGES && it.level == Level.ATTENTION)
+            it.topic in section.topics && when (it.topic) {
+                Topic.REPAIRS -> false
+                Topic.PAGES -> it.level == Level.ATTENTION
+                else -> true
+            }
         }
         return own.minByOrNull { it.level.ordinal }?.level ?: Level.NEUTRAL
     }

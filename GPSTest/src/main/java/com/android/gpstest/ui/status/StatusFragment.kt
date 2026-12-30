@@ -84,9 +84,12 @@ class StatusFragment : Fragment() {
                         galileoServicesState = osnmaRepository.galileoServices,
                         orbitCheckState = signalCheckRepository.orbits,
                         positionCheckState = signalCheckRepository.position,
+                        systemPositionsState = signalCheckRepository.systems,
+                        signalStrengthState = signalCheckRepository.strength,
                         closeDetails = closeDetails,
                         visible = visible.value,
-                        onOpenSignalCheck = { (activity as? MainActivity)?.openSignalCheck() }
+                        onOpenSignalCheck = { (activity as? MainActivity)?.openSignalCheck() },
+                        onOpenGalileo = { (activity as? MainActivity)?.openGalileoCheck() }
                     )
                 }
             }

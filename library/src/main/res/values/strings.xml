@@ -1170,7 +1170,7 @@
     <string name="galserv_pages_missing_hint">The phone misses many Galileo pages. A warning needs 8 pages in a row and a rescue reply 4, so some can be missed. More may arrive with \"Force full GNSS measurements\" on in Settings, the screen on and a clear view of the sky.</string>
     <string name="galserv_explanation">Galileo also sends public emergency warnings and tells emergency beacons that their distress call was received. The warning service hasn\'t officially started, so there may be none for a long time. Don\'t rely on this app for warnings. Beacon IDs are never shown or saved.</string>
 
-    <!-- Orbit data check in the OSNMA card -->
+    <!-- Orbit data check -->
     <string name="orbit_check_section">Orbit data check</string>
     <string name="orbit_check_label_satellites">Satellites</string>
     <string name="orbit_check_galileo">Galileo %1$d</string>
@@ -1181,32 +1181,21 @@
     <string name="orbit_check_jump">%1$d, last one %2$s by %3$d m</string>
     <string name="orbit_check_waiting">Waiting for new data to compare</string>
 
-    <!-- Position check card -->
-    <string name="poscheck_title">Position check</string>
-    <string name="poscheck_chip_matches">Matches</string>
-    <string name="poscheck_chip_differs">Differs</string>
+    <!-- Comparing positions -->
     <string name="poscheck_chip_inconclusive">Not clear</string>
     <string name="poscheck_chip_waiting">Waiting</string>
-    <string name="poscheck_summary_distance">%1$.0f m apart</string>
     <string name="poscheck_summary_satellites">%1$d of %2$d satellites</string>
-    <string name="poscheck_label_verified">Verified</string>
     <string name="poscheck_label_used">Measured now</string>
-    <string name="poscheck_label_distance">Distance</string>
     <string name="poscheck_label_height">Height difference</string>
     <string name="poscheck_label_accuracy">Expected error</string>
-    <string name="poscheck_label_note">Note</string>
-    <string name="poscheck_none">None</string>
-    <string name="poscheck_meters">%1$.0f m</string>
     <string name="poscheck_meters_signed">%1$+.0f m</string>
     <string name="poscheck_accuracy_value">about %1$.0f m</string>
     <string name="poscheck_hint_satellites">At least four Galileo satellites must be verified by OSNMA and measured at the same time.</string>
     <string name="poscheck_hint_no_fix">The phone has no position to compare with yet.</string>
     <string name="poscheck_hint_inconclusive">The satellites stand too close together in the sky, or their distances don\'t fit together.</string>
     <string name="poscheck_hint_differs">The phone\'s position doesn\'t fit the verified satellites. Forged signals are one possible reason, reflected signals between buildings another.</string>
-    <string name="poscheck_explanation">Calculates a position only from Galileo satellites whose orbit data is verified by OSNMA, and compares it with the phone\'s. OSNMA verifies the data, not the measured distances, so this is a strong hint but no proof.</string>
 
-    <!-- Verified time in the OSNMA card -->
-    <string name="verified_time_section">Verified time</string>
+    <!-- Verified time -->
     <string name="verified_time_label_utc">UTC from Galileo</string>
     <string name="verified_time_label_phone">Phone clock</string>
     <string name="verified_time_phone_value">%1$+.1f s (incl. up to 1 s until the data arrives)</string>
@@ -1225,7 +1214,6 @@
     <!-- E.g. "1:42 with, 5:10 without repair" -->
     <string name="repair_comparison_first_value">%1$s with, %2$s without repair</string>
     <string name="repair_comparison_never">not yet</string>
-    <string name="repair_comparison_explanation">The app checks the same signals twice, once with and once without repair. The app itself always uses the result with repair. With the built-in or a stored key and good reception, there\'s often no difference.</string>
     <string name="orbit_repair_section">Orbit data of the satellites</string>
     <string name="orbit_repair_waiting">Waiting for orbit data</string>
     <string name="orbit_repair_earlier">Complete earlier</string>
@@ -1246,7 +1234,6 @@
     <string name="orbit_repair_legend_received">Received</string>
     <string name="orbit_repair_legend_rebuilt">Rebuilt</string>
     <string name="orbit_repair_legend_missing">Missing</string>
-    <string name="orbit_repair_explanation">Each satellite sends its orbit data in 4 blocks, and 4 more for repair (Reed-Solomon). Any 4 of the 8 are enough. A block takes 2 seconds. The data blocks come again every 30 seconds, those for repair every minute, so lost blocks often arrive later: then the repair only saves the wait.</string>
     <string name="osnma_repairs_since_start">Root keys and TESLA keys repaired</string>
     <string name="osnma_repairs_label_blocks">Root key parts</string>
     <string name="osnma_repairs_label_keys">TESLA keys</string>
@@ -1306,14 +1293,12 @@
     <string name="signal_check_verdict_limited_text">The phone hasn\'t delivered any Galileo pages yet. Most checks need them.</string>
     <!-- A check and its result, e.g. "Position: Differs by 2986 m" -->
     <string name="signal_check_line">%1$s: %2$s</string>
-    <string name="signal_check_row_position_time">Position and time</string>
     <string name="signal_check_row_correction">Correction (SBAS)</string>
     <string name="signal_check_row_warnings">Emergency warnings</string>
     <string name="signal_check_row_needs_pages">Needs Galileo pages</string>
     <string name="signal_check_row_no_sbas">No correction satellite received</string>
     <string name="signal_check_row_clock">clock %1$s</string>
     <string name="signal_check_row_pages">%1$d%% of the Galileo pages</string>
-    <string name="signal_check_row_pages_early">Counting the Galileo pages</string>
     <plurals name="signal_check_row_gained">
         <item quantity="one">repair adds %1$d satellite</item>
         <item quantity="other">repair adds %1$d satellites</item>
@@ -1340,13 +1325,60 @@
     <string name="signal_check_sbas_in_view">In view, not used</string>
     <string name="signal_check_no_warnings">None</string>
     <string name="signal_check_percent">%1$d%%</string>
-    <string name="time_orbits_title">Time and orbits</string>
-    <string name="time_orbits_chip_ok">OK</string>
-    <string name="time_orbits_chip_jump">Jump</string>
-    <string name="time_orbits_chip_clock">Clock off</string>
     <string name="verified_time_waiting">Waiting for verified data</string>
 
-    <!-- Signal check: Galileo screen, in three steps -->
+    <!-- Signal check: short lines and the screen of the other systems -->
+    <string name="signal_check_row_other_systems">Other systems</string>
+    <string name="signal_check_row_position_matches">position matches</string>
+    <string name="signal_check_row_collecting">Collecting data</string>
+    <string name="signal_check_row_strength_usual">strength usual</string>
+    <string name="signal_check_line_systems">Position by system</string>
+    <string name="signal_check_strength_strong">Strong signal</string>
+    <string name="signal_check_strength_even">Evenly strong</string>
+    <string name="system_gps">GPS</string>
+    <string name="system_beidou">BeiDou</string>
+    <string name="other_systems_answer_ok">No contradictions</string>
+    <string name="other_systems_answer_ok_text">What GPS and BeiDou send fits together. They don\'t sign their data, so it can\'t be verified.</string>
+    <string name="other_systems_answer_position">%1$s doesn\'t fit</string>
+    <string name="other_systems_answer_position_text">For at least 30 seconds, the position from this system alone has been far away from the other one. Forged signals are one possible reason, strong reflections another.</string>
+    <string name="other_systems_answer_jump">Orbit data jumped</string>
+    <string name="other_systems_answer_jump_text">New orbit data doesn\'t continue the earlier one. That\'s rare with genuine satellites.</string>
+    <string name="other_systems_answer_strength">Unusual signals</string>
+    <string name="other_systems_answer_strength_text">A transmitter nearby is one possible reason. This alone doesn\'t mean that the position is wrong.</string>
+    <string name="other_systems_answer_waiting">Nothing to compare yet</string>
+    <string name="other_systems_answer_waiting_text">Four GPS or BeiDou satellites with complete orbit data are needed. That takes about a minute with good reception.</string>
+    <string name="system_positions_title">Position by system</string>
+    <string name="system_positions_with_galileo">Compared with verified Galileo satellites</string>
+    <string name="system_positions_with_phone">Compared with the phone\'s position, as Galileo has no verified one yet</string>
+    <string name="system_positions_gps">GPS only</string>
+    <string name="system_positions_beidou">BeiDou only</string>
+    <!-- Result and number of satellites, e.g. "Matches, 8 m (9 satellites)" -->
+    <string name="system_positions_value">%1$s (%2$d satellites)</string>
+    <string name="orbit_check_subtitle">Whether new data continues the earlier one</string>
+    <string name="signal_strength_title">Signal strength</string>
+    <string name="signal_strength_subtitle">GPS and Galileo on 1575.42 MHz</string>
+    <string name="signal_strength_label_gain">Receiver gain</string>
+    <string name="signal_strength_gain_waiting">Learning the usual value</string>
+    <string name="signal_strength_gain_usual">Usual (%1$+.1f dB)</string>
+    <string name="signal_strength_gain_low">Much lower (%1$+.1f dB)</string>
+    <string name="signal_strength_gain_meaning">Drops when something strong is on the frequency, e.g. a jammer.</string>
+    <string name="signal_strength_label_spread">Differences</string>
+    <string name="signal_strength_spread_usual">Usual (%1$.1f dB)</string>
+    <string name="signal_strength_spread_even">Hardly any (%1$.1f dB)</string>
+    <string name="signal_strength_spread_meaning">Satellites high and low in the sky aren\'t equally strong. Signals from a single transmitter often are.</string>
+    <string name="other_systems_meaning_why">Why only contradictions?</string>
+    <string name="other_systems_meaning_why_text">Only Galileo signs its data. GPS and BeiDou don\'t do that in their open signals, so nobody can tell for sure that they\'re genuine. But forged signals often contradict something, and that\'s what these checks look for.</string>
+    <string name="other_systems_meaning_positions_text">The app calculates one position from GPS alone and one from BeiDou alone. If someone forges only GPS, the usual case, only that position moves away. A short difference isn\'t reported, as reflections between houses cause it as well.</string>
+    <string name="other_systems_meaning_orbits_text">Satellites send new orbit data every hour or two. Where the satellite is right now stays the same to within a few meters. Forged data often jumps by much more.</string>
+    <string name="other_systems_meaning_strength_text">Both values are only hints and never a problem by themselves. The usual gain is learned during the first minute, so interference that\'s already there at the start can\'t be noticed.</string>
+    <string name="seal_position_checked">Position checked with Galileo</string>
+    <string name="seal_position_not_checked">Position not checked with Galileo yet</string>
+    <string name="seal_position_differs">Position doesn\'t fit the verified Galileo satellites</string>
+    <string name="seal_time_checked">Time checked with Galileo</string>
+    <string name="seal_time_not_checked">Time not checked with Galileo yet</string>
+    <string name="seal_time_differs">Time doesn\'t fit the verified Galileo satellites</string>
+
+    <!-- Signal check: Galileo screen, in four steps -->
     <string name="card_expanded">Expanded</string>
     <string name="card_collapsed">Collapsed</string>
     <string name="signal_check_meaning">What does this mean?</string>
@@ -1369,26 +1401,37 @@
     <string name="galileo_repaired_subtitle">Lost parts, calculated from the rest</string>
     <string name="galileo_verified_title">Verified</string>
     <string name="galileo_verified_subtitle">Signature checked, also of repaired data</string>
-    <string name="galileo_repaired_none">No orbit data had to be rebuilt in the last 5 minutes</string>
-    <plurals name="galileo_repaired_satellites">
-        <item quantity="one">Orbit data of %1$d satellite rebuilt</item>
-        <item quantity="other">Orbit data of %1$d satellites rebuilt</item>
+    <string name="galileo_answer_checked">Position and time checked</string>
+    <plurals name="galileo_answer_checked_text">
+        <item quantity="one">%1$d satellite is genuine, the position matches and the clock is right.</item>
+        <item quantity="other">%1$d satellites are genuine, the position matches and the clock is right.</item>
     </plurals>
+    <string name="galileo_answer_position">The position doesn\'t fit</string>
+    <string name="position_time_title">Position and time</string>
+    <string name="position_time_subtitle">Compared with the verified satellites only</string>
+    <string name="position_time_label_result">Phone\'s position</string>
+    <string name="position_time_section_time">Time</string>
     <!-- What does this mean? -->
     <string name="galileo_meaning_why">Why check at all?</string>
     <string name="galileo_meaning_why_text">Signals of navigation satellites can be imitated (spoofing), and a phone then shows a wrong position. Galileo signs its orbit data, so a receiver can tell the real data from an imitation.</string>
     <string name="galileo_meaning_page">Pages</string>
-    <string name="galileo_meaning_page_text">Satellites send their data in small parts, one every two seconds. Phones miss many of them: with a weak signal, or while the GNSS chip saves power. A satellite can only be verified once enough pages have arrived. Each page has its own error correction, which the GNSS chip applies before the app gets it. If too much is damaged, the whole page is lost.</string>
+    <string name="galileo_meaning_page_text">Satellites send their data in small parts, one every two seconds. Phones miss some of them, with a weak signal more, but also with a good one. A satellite can only be verified once enough pages have arrived. Each page has its own error correction, which the GNSS chip applies before the app gets it. If too much is damaged, the whole page is lost.</string>
     <string name="galileo_meaning_repair">Repair</string>
-    <string name="galileo_meaning_repair_text">Galileo sends more than the bare minimum, so lost parts can be calculated. The orbit data has 4 blocks, plus 4 made with the Reed-Solomon method, which also makes scratched CDs playable. Any 4 of the 8 are enough. Parts of the keys can be completed as well.</string>
+    <string name="galileo_meaning_repair_text">Galileo sends more than the bare minimum, so lost parts can be calculated from the rest, with the Reed-Solomon method that also makes scratched CDs playable. Parts of the keys can be completed as well.</string>
+    <string name="galileo_meaning_blocks">Blocks</string>
+    <string name="galileo_meaning_blocks_text">Each satellite sends its orbit data in 4 blocks, and 4 more for repair. Any 4 of the 8 are enough. A block takes 2 seconds. The data blocks come again every 30 seconds, those for repair every minute, so lost blocks often arrive later: then the repair only saves the wait.</string>
+    <string name="galileo_meaning_comparison">With and without repair</string>
+    <string name="galileo_meaning_comparison_text">The app checks the same signals twice, once with and once without repair, and always uses the result with repair. With a stored key and good reception, there\'s often no difference.</string>
     <string name="galileo_meaning_osnma">Verified (OSNMA)</string>
     <string name="galileo_meaning_osnma_text">The satellites send short check codes and, half a minute later, the key they were made with. If the code matches the data received, the data comes from Galileo. Repaired data is checked in exactly the same way, so a wrong repair can\'t slip through.</string>
-    <string name="galileo_meaning_seals">Seals in the satellite list and the sky view</string>
-    <string name="galileo_meaning_seals_text">Green with a check mark: the data of this satellite is verified. That takes check codes of at least 40 bits that match the data it sends right now. Red with an exclamation mark: a code didn\'t match in the last 10 minutes. Damaged data or a wrong time can cause that, but also spoofing.</string>
+    <string name="galileo_meaning_seals">Seals</string>
+    <string name="galileo_meaning_seals_text">At a satellite, green with a check mark: its data is verified. That takes check codes of at least 40 bits that match the data it sends right now. Red with an exclamation mark: a code didn\'t match in the last 10 minutes. Damaged data or a wrong time can cause that, but also spoofing. At the position and the time on the Status screen, green: checked with Galileo. Gray: not enough to check it with yet. Red: it doesn\'t fit.</string>
+    <string name="galileo_meaning_position">Position and time</string>
+    <string name="galileo_meaning_position_text">With at least four verified satellites, the app calculates a position of its own and compares it with the phone\'s, which also uses GPS and other systems. The time comes from the verified data as well.</string>
     <string name="galileo_meaning_kroot">Root key</string>
     <string name="galileo_meaning_kroot_text">All keys go back to one root key that Galileo signs. The app has it built in or remembers it from last time. Otherwise it has to arrive first, which takes a few minutes.</string>
     <string name="galileo_meaning_limits">What it doesn\'t tell</string>
-    <string name="galileo_meaning_limits_text">OSNMA proves where the data comes from, not that the signal took the direct way: a recorded and replayed signal can still give a wrong position. The row "Position and time" checks for that as far as possible. The app can\'t verify other systems, such as GPS.</string>
+    <string name="galileo_meaning_limits_text">OSNMA proves where the data comes from, not that the signal took the direct way. Someone who records all genuine signals and sends them again right away can still cause a wrong position. That\'s hard to do and rare, but it\'s why this screen says checked and not proven. GPS and BeiDou can\'t be verified this way: see \"Other systems\".</string>
     <!-- One line below each technical value -->
     <string name="orbit_repair_meaning_earlier">The orbit data was ready before all of it had arrived.</string>
     <string name="orbit_repair_meaning_only">Without the repair, it never got complete.</string>
@@ -1396,6 +1439,7 @@
     <string name="osnma_repairs_meaning_blocks">Used although their number was lost: it follows from the parts before and after.</string>
     <string name="osnma_repairs_meaning_padding">Used right away, as the last part is only filler.</string>
     <string name="osnma_repairs_meaning_keys">Up to 16 missing bits, found by trying all 65,536 values.</string>
+    <string name="osnma_meaning_authenticated">In brackets the satellite whose check codes verified it: Galileo satellites also vouch for each other.</string>
     <string name="osnma_meaning_kroot">The key all others go back to, signed by Galileo. It\'s sent in numbered parts.</string>
     <string name="osnma_meaning_status">What Galileo says about the service. ✓: this was signed, too.</string>
     <string name="osnma_meaning_public_key">Checks Galileo\'s signature of the root key. It rarely changes.</string>
