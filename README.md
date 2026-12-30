@@ -16,38 +16,37 @@ What was offered to [barbeau/gpstest](https://github.com/barbeau/gpstest/pulls?q
 
 When a feature that was already offered changes in this fork, its PR is updated, or gets a new PR if it's merged.
 
-**Offered: 9 merged, 1 open, 1 ready**
+**Offered: 9 merged, 2 open, 3 ready**
 
-| Status | PR | What | Merged | In this fork | Branch |
-| --- | --- | --- | --- | --- | --- |
-| 🔵 ready | to be opened | Known Android issues: four more bugs, of GPS, BeiDou and GLONASS messages (addition to #894) | – | already in | [`feature/known-issues-gps-beidou-glonass`](https://github.com/isarrider/gpstest/tree/feature/known-issues-gps-beidou-glonass) |
-| 🟡 open | [#893](https://github.com/barbeau/gpstest/pull/893) | Target Android 17 (API 37) | – | already in | [`feature/target-sdk-37`](https://github.com/isarrider/gpstest/tree/feature/target-sdk-37) |
-| 🟢 merged | [#899](https://github.com/barbeau/gpstest/pull/899) | GNSS capabilities screen (declared vs. seen) | 2026-12-29 | in the side menu instead of the Help list | [`feature/gnss-capabilities-pr`](https://github.com/isarrider/gpstest/tree/feature/gnss-capabilities-pr) |
-| 🟢 merged | [#892](https://github.com/barbeau/gpstest/pull/892) | Time since first fix (TSFF) next to the TTFF | 2026-12-29 | same; the card's second column is at the right edge | [`feature/tsff-pr`](https://github.com/isarrider/gpstest/tree/feature/tsff-pr) |
-| 🟢 merged | [#900](https://github.com/barbeau/gpstest/pull/900) | Settings: no empty space above the first category | 2026-12-29 | same | [`fix/settings-top-gap-pr`](https://github.com/isarrider/gpstest/tree/fix/settings-top-gap-pr) |
-| 🟢 merged | [#894](https://github.com/barbeau/gpstest/pull/894) | Known Android issues screen (Galileo bugs per phone and build) | 2026-12-29 | in the side menu instead of the Help list; four more bugs, of GPS, BeiDou and GLONASS messages | [`feature/known-android-issues`](https://github.com/isarrider/gpstest/tree/feature/known-android-issues) |
-| 🟢 merged | [#890](https://github.com/barbeau/gpstest/pull/890) | Status screen: "By satellite" layout | 2026-12-29 | shown by default (upstream: "All signals"); plus size of the constellation, average C/N0, names of SBAS satellites | [`feature/status-layout-toggle`](https://github.com/isarrider/gpstest/tree/feature/status-layout-toggle) |
-| 🟢 merged | [#897](https://github.com/barbeau/gpstest/pull/897) | Opening the app from the notification keeps its state | 2026-12-29 | same | [`fix/notification-keep-state`](https://github.com/isarrider/gpstest/tree/fix/notification-keep-state) |
-| 🟢 merged | [#891](https://github.com/barbeau/gpstest/pull/891) | Gradle 9.9, Android Gradle Plugin 9.5, KSP instead of kapt | 2026-12-21 | same | [`feature/gradle-9`](https://github.com/isarrider/gpstest/tree/feature/gradle-9) |
-| 🟢 merged | [#864](https://github.com/barbeau/gpstest/pull/864) | Galileo OSNMA (authentication of the navigation messages), see [OSNMA.md](OSNMA.md) | 2026-11-27, in 3.11.0 | part of the Signal check instead of a card of its own | [`feature/galileo-osnma`](https://github.com/isarrider/gpstest/tree/feature/galileo-osnma) |
-| 🟢 merged | [#871](https://github.com/barbeau/gpstest/pull/871) | GPS times more than 5 days in the future are invalid | 2026-11-04, in 3.11.0 | same | – |
+| Status | PR | What | Lines of code | Lines of tests | Merged | In this fork | Branch |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 🔵 ready | to be opened | SBAS systems by the current PRN list (e.g. 121 is EGNOS, 139 is MSAS; KASS, Pak-SBAS, ANGA, A-SBAS and UK SBAS are new), and their bands | 🟢 60 | 60 | – | already in | [`fix/sbas-prn-assignments`](https://github.com/isarrider/gpstest/tree/fix/sbas-prn-assignments) |
+| 🔵 ready | to be opened | Location turned off: no "have a fix" after a rotation (suggested in the review of #892) | 🟢 3 | – | – | already in | [`fix/location-off-fix-state`](https://github.com/isarrider/gpstest/tree/fix/location-off-fix-state) |
+| 🔵 ready | to be opened | Status: average C/N0 in the satellite details, fix card with its second column at the right edge | 🟢 85 | 10 | – | already in | [`feature/status-cn0-average-and-fix-card`](https://github.com/isarrider/gpstest/tree/feature/status-cn0-average-and-fix-card) |
+| 🟡 open | [#921](https://github.com/barbeau/gpstest/pull/921) | Known Android issues: four more bugs, of GPS, BeiDou and GLONASS messages (addition to #894) | 🟢 330 | 150 | – | already in | [`feature/known-issues-gps-beidou-glonass`](https://github.com/isarrider/gpstest/tree/feature/known-issues-gps-beidou-glonass) |
+| 🟡 open | [#893](https://github.com/barbeau/gpstest/pull/893) | Target Android 17 (API 37) | 🟢 3 | – | – | already in | [`feature/target-sdk-37`](https://github.com/isarrider/gpstest/tree/feature/target-sdk-37) |
+| 🟢 merged | [#899](https://github.com/barbeau/gpstest/pull/899) | GNSS capabilities screen (declared vs. seen) | 🟡 1,370 | 320 | 2026-12-29 | in the side menu instead of the Help list | [`feature/gnss-capabilities-pr`](https://github.com/isarrider/gpstest/tree/feature/gnss-capabilities-pr) |
+| 🟢 merged | [#892](https://github.com/barbeau/gpstest/pull/892) | Time since first fix (TSFF) next to the TTFF | 🟢 160 | 100 | 2026-12-29 | same | [`feature/tsff-pr`](https://github.com/isarrider/gpstest/tree/feature/tsff-pr) |
+| 🟢 merged | [#900](https://github.com/barbeau/gpstest/pull/900) | Settings: no empty space above the first category | 🟢 4 | – | 2026-12-29 | same | [`fix/settings-top-gap-pr`](https://github.com/isarrider/gpstest/tree/fix/settings-top-gap-pr) |
+| 🟢 merged | [#894](https://github.com/barbeau/gpstest/pull/894) | Known Android issues screen (Galileo bugs per phone and build) | 🟡 1,590 | 290 | 2026-12-29 | in the side menu instead of the Help list; four more bugs, of GPS, BeiDou and GLONASS messages | [`feature/known-android-issues`](https://github.com/isarrider/gpstest/tree/feature/known-android-issues) |
+| 🟢 merged | [#890](https://github.com/barbeau/gpstest/pull/890) | Status screen: "By satellite" layout | 🟡 1,830 | 530 | 2026-12-29 | shown by default (upstream: "All signals"); plus size of the constellation, average C/N0, names of SBAS satellites | [`feature/status-layout-toggle`](https://github.com/isarrider/gpstest/tree/feature/status-layout-toggle) |
+| 🟢 merged | [#897](https://github.com/barbeau/gpstest/pull/897) | Opening the app from the notification keeps its state | 🟢 40 | – | 2026-12-29 | same | [`fix/notification-keep-state`](https://github.com/isarrider/gpstest/tree/fix/notification-keep-state) |
+| 🟢 merged | [#891](https://github.com/barbeau/gpstest/pull/891) | Gradle 9.9, Android Gradle Plugin 9.5, KSP instead of kapt | 🟢 90 | – | 2026-12-21 | same | [`feature/gradle-9`](https://github.com/isarrider/gpstest/tree/feature/gradle-9) |
+| 🟢 merged | [#864](https://github.com/barbeau/gpstest/pull/864) | Galileo OSNMA (authentication of the navigation messages), see [OSNMA.md](OSNMA.md) | 🔴 6,540 | 1,780 | 2026-11-27, in 3.11.0 | part of the Signal check instead of a card of its own | [`feature/galileo-osnma`](https://github.com/isarrider/gpstest/tree/feature/galileo-osnma) |
+| 🟢 merged | [#871](https://github.com/barbeau/gpstest/pull/871) | GPS times more than 5 days in the future are invalid | 🟢 10 | 10 | 2026-11-04, in 3.11.0 | same | – |
 
 **Offered by someone else, already in this fork: 2 open**
 
-| Status | PR | What | Author |
-| --- | --- | --- | --- |
-| 🟡 open | [#907](https://github.com/barbeau/gpstest/pull/907) | Repair of missing orbit data words with the Reed-Solomon error correction | [Harvester57](https://github.com/Harvester57) |
-| 🟡 open | [#906](https://github.com/barbeau/gpstest/pull/906) | Repair of missing root key and TESLA key parts | [Harvester57](https://github.com/Harvester57) |
+| Status | PR | What | Lines of code | Lines of tests | Author |
+| --- | --- | --- | --- | --- | --- |
+| 🟡 open | [#907](https://github.com/barbeau/gpstest/pull/907) | Repair of missing orbit data words with the Reed-Solomon error correction | 🟢 600 | 1,270 | [Harvester57](https://github.com/Harvester57) |
+| 🟡 open | [#906](https://github.com/barbeau/gpstest/pull/906) | Repair of missing root key and TESLA key parts | 🟡 1,110 | 3,430 | [Harvester57](https://github.com/Harvester57) |
 
-**Not offered: 12 could be, 3 decided against in a review, 4 only useful here**
+**Not offered: 8 could be, 3 decided against in a review, 4 only useful here**
 
 | | Change | What | Lines of code | Lines of tests | Can be offered |
 | --- | --- | --- | --- | --- | --- |
-| ⚪ | Location turned off: no "have a fix" after a rotation | Suggested by the maintainer in the review of #892 | 🟢 3 | – | alone |
-| ⚪ | SBAS systems by PRN | The current gps.gov list: e.g. PRN 121 is EGNOS (unknown upstream), 139 is MSAS (GAGAN upstream); five new systems, e.g. KASS | 🟢 130 | 70 | alone |
-| ⚪ | Average C/N0 in the satellite details | As a value and a dashed line in the chart | 🟢 40 | 40 | alone |
-| ⚪ | Fix card: second column at the right edge | Uses the free space on wide screens | 🟢 45 | – | alone |
-| ⚪ | Black top bar | For AMOLED screens, in the dark theme | 🟢 13 | – | alone |
+| ⚪ | Black theme | For AMOLED screens; so far the top bar in the dark theme | 🟢 13 | – | alone |
 | ⚪ | Constellation order | Drag the constellations into your own order | 🟢 320 | 50 | alone |
 | ⚪ | Background switch | GNSS keeps running after closing the app only if you want | 🟢 75 | – | changes what the toolbar switch does, so ask first |
 | ⚪ | Signals screen | C/N0 of every signal as bars, table and history | 🟡 1,500 | 360 | alone |
@@ -63,7 +62,7 @@ When a feature that was already offered changes in this fork, its PR is updated,
 | 🔒 | CI and Upstream reviews workflow | Builds of `all-features`, and a log of the upstream reviews | 🟢 360 | – | – |
 | 🔒 | Acknowledgment | This fork in the About screen | 🟢 12 | – | – |
 
-Checked against the whole difference to upstream `master` on 30 December 2026. The lines are those added, rounded, with texts and layouts, without documentation and recorded test data. 🟢 small, 🟡 medium, 🔴 large. This fork needs Android 15, upstream runs from Android 7 on, so each change has to be adapted and tested for older versions first.
+Checked against the whole difference to upstream `master` on 30 December 2026. In all these tables, the lines are those added, rounded, with texts and layouts, without documentation and recorded test data. 🟢 small, 🟡 medium, 🔴 large. This fork needs Android 15, upstream runs from Android 7 on, so each change has to be adapted and tested for older versions first.
 
 Details of each change are in [What the changes do](#what-the-changes-do). The [Upstream reviews workflow](https://github.com/isarrider/gpstest/actions/workflows/upstream-reviews.yml) shows the current checks and review threads of the PRs. UI changes need before/after screenshots in light and dark theme (upstream AGENTS.md, #901).
 
@@ -94,7 +93,7 @@ Taken over from the reviews, so different from earlier builds of this fork:
 | **GPX track recording.** A record button in the toolbar writes a GPX track to `Download/GPSTest`: standard fields plus GNSS details per point (satellites, HDOP, dual-frequency, SBAS, optionally every satellite), battery level, the OSNMA state, and the air pressure on phones with a barometer. Written every few minutes to spare the flash, with a configurable segment gap. See [LOGGING.md](LOGGING.md). | `GPSTest/…/io/Gpx*.kt`, `ForegroundOnlyLocationService.kt`, `LOGGING.md` | [`feature/gpx-track`](https://github.com/isarrider/gpstest/tree/feature/gpx-track), [`feature/gpx-battery`](https://github.com/isarrider/gpstest/tree/feature/gpx-battery), [`feature/gpx-osnma`](https://github.com/isarrider/gpstest/tree/feature/gpx-osnma), [`feature/track-barometer`](https://github.com/isarrider/gpstest/tree/feature/track-barometer) |
 | **Track screen.** Cards for the summary (duration, moving and stopped time, distance), speed (current, averages, max, direction, pace), elevation (current, range, ascent and descent, gradient; from the barometer calibrated with GNSS where there is one), GNSS (satellites used, accuracy, HDOP, dual-frequency, SBAS, OSNMA), battery and the file (points, logging settings). Charts of distance, splits per km/mi/nmi, elevation, speed, speed distribution (with a slider for 10 to 500 bars), satellites and battery, with a values window when you touch them. Track distance units (km, mi, nautical miles) are separate from elevation units. "Arrange cards" in the toolbar sets the order of the cards and hides the ones you don't need. | `GPSTest/…/ui/track/`, `GPSTest/…/io/GpxTrackStats.kt` | [`feature/track-units`](https://github.com/isarrider/gpstest/tree/feature/track-units), [`feature/track-chart-marker`](https://github.com/isarrider/gpstest/tree/feature/track-chart-marker), [`feature/track-speed-card`](https://github.com/isarrider/gpstest/tree/feature/track-speed-card), [`feature/track-file-settings`](https://github.com/isarrider/gpstest/tree/feature/track-file-settings), [`feature/track-current-values`](https://github.com/isarrider/gpstest/tree/feature/track-current-values), [`feature/track-stopped-time`](https://github.com/isarrider/gpstest/tree/feature/track-stopped-time), [`feature/track-pace`](https://github.com/isarrider/gpstest/tree/feature/track-pace), [`feature/track-splits`](https://github.com/isarrider/gpstest/tree/feature/track-splits), [`feature/track-gradient`](https://github.com/isarrider/gpstest/tree/feature/track-gradient), [`feature/track-card-order`](https://github.com/isarrider/gpstest/tree/feature/track-card-order), [`feature/track-speed-distribution`](https://github.com/isarrider/gpstest/tree/feature/track-speed-distribution), [`feature/track-speed-bars`](https://github.com/isarrider/gpstest/tree/feature/track-speed-bars) |
 | **Background switch.** GNSS always runs while the app is open; the toolbar switch decides whether it keeps running after the app is closed. It stays on while a track records. | `GPSTest/…/ui/MainActivity.kt`, `ForegroundOnlyLocationService.kt` | [`feature/background-switch`](https://github.com/isarrider/gpstest/tree/feature/background-switch) |
-| **Black top bar** in the dark theme, for AMOLED screens. | `library/…/res/values/styles.xml`, `attrs.xml` | [`feature/amoled-black-bar`](https://github.com/isarrider/gpstest/tree/feature/amoled-black-bar) |
+| **Black theme** for AMOLED screens, so far the top bar in the dark theme. | `library/…/res/values/styles.xml`, `attrs.xml` | [`feature/amoled-black-bar`](https://github.com/isarrider/gpstest/tree/feature/amoled-black-bar) |
 | **Android 15 or newer** (API 35), for the phone app, library and watch app; upstream supports Android 7 and newer. | `build.gradle` files | [`raise-min-version`](https://github.com/isarrider/gpstest/tree/raise-min-version) |
 | **Known Android issues: four more, and in the side menu.** The screen is in upstream since [#894](https://github.com/barbeau/gpstest/pull/894), in the Help list, with the Galileo bugs. The fork also checks for four bugs in the messages of GPS, BeiDou and GLONASS, and has the screen in the side menu, below GNSS capabilities, on purpose; its Help list stays What's New and About. See [OSNMA.md](OSNMA.md#known-android-issues-screen). | `GPSTest/…/ui/knownissues/`, `library/…/osnma/KnownIssues.kt` | [`fork/known-issues-drawer-only`](https://github.com/isarrider/gpstest/tree/fork/known-issues-drawer-only), [`test/galileo-features`](https://github.com/isarrider/gpstest/tree/test/galileo-features) |
 | **Target Android 17 (API 37)** instead of Android 16. | `build.gradle` files | proposed upstream in [#893](https://github.com/barbeau/gpstest/pull/893), [`feature/target-sdk-37`](https://github.com/isarrider/gpstest/tree/feature/target-sdk-37) |
