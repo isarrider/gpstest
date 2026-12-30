@@ -78,7 +78,6 @@ import com.android.gpstest.ui.components.Explanation
 import com.android.gpstest.ui.components.FoldingCard
 import com.android.gpstest.ui.components.LightText
 import com.android.gpstest.ui.components.StatusChip
-import com.android.gpstest.ui.components.TitledCard
 import java.text.NumberFormat
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
@@ -207,7 +206,8 @@ fun SbasScreen(
 
     Column {
         SbasAnswer(geos, usage, shownSnapshot, local)
-        TitledCard(
+        FoldingCard(
+            id = "sbas_where",
             title = stringResource(R.string.sbas_where_title),
             subtitle = stringResource(R.string.sbas_where_subtitle)
         ) {
@@ -220,7 +220,7 @@ fun SbasScreen(
             }
         }
         SbasUsageCard(usage)
-        FoldingCard(stringResource(R.string.signal_check_technical)) {
+        FoldingCard("sbas_technical", stringResource(R.string.signal_check_technical)) {
             if (source == SbasSource.PHONE) {
                 PhoneChip(phoneSnapshot?.dontUse == true)
             } else if (state.enabled) {
@@ -254,7 +254,7 @@ fun SbasScreen(
                 null -> Unit
             }
         }
-        FoldingCard(stringResource(R.string.signal_check_meaning)) {
+        FoldingCard("sbas_meaning", stringResource(R.string.signal_check_meaning)) {
             listOf(
                 R.string.sbas_meaning_what to R.string.sbas_meaning_what_text,
                 R.string.sbas_meaning_where to R.string.sbas_meaning_where_text,
@@ -282,25 +282,21 @@ private fun SbasAnswer(
     val used = geos.firstOrNull { it.usedInFix }
     val percent = usage.usedPercent ?: 0
     val share = usage.usedPercent?.let { stringResource(R.string.sbas_answer_share, it) }
-    when {
-        used != null -> AnswerCard(
-            AnswerLevel.GOOD,
+    // Known as soon as there are messages, whether or not the phone itself uses SBAS
+    val corrected = snapshot?.takeIf { it.hasMask }?.usableSatellites?.size
+        ?.let { quantity(R.plurals.sbas_answer_corrected, it) }
+    val (title, reason) = when {
+        used != null -> Pair(
             stringResource(R.string.sbas_answer_used, stringResource(sbasSystemName(used.system))),
-            listOfNotNull(
-                share ?: stringResource(R.string.sbas_answer_used_text),
-                snapshot?.takeIf { it.hasMask }?.usableSatellites?.size
-                    ?.let { quantity(R.plurals.sbas_answer_corrected, it) }
-            ).joinToString("\n")
+            share ?: stringResource(R.string.sbas_answer_used_text)
         )
-        geos.isNotEmpty() -> AnswerCard(
-            AnswerLevel.NEUTRAL,
+        geos.isNotEmpty() -> Pair(
             stringResource(
                 R.string.sbas_answer_not_used, stringResource(sbasSystemName(geos.first().system))
             ),
             share?.takeIf { percent > 0 } ?: stringResource(R.string.sbas_answer_not_used_text)
         )
-        else -> AnswerCard(
-            AnswerLevel.NEUTRAL,
+        else -> Pair(
             stringResource(R.string.sbas_none_in_view),
             if (local != null) {
                 stringResource(
@@ -311,13 +307,19 @@ private fun SbasAnswer(
             }
         )
     }
+    AnswerCard(
+        if (used != null) AnswerLevel.GOOD else AnswerLevel.NEUTRAL,
+        title,
+        listOfNotNull(reason, corrected).joinToString("\n")
+    )
 }
 
 /** How much of the last 30 minutes the position used SBAS, minute by minute */
 @Composable
 private fun SbasUsageCard(usage: SbasUsageState) {
     val percent = usage.usedPercent
-    TitledCard(
+    FoldingCard(
+        id = "sbas_usage",
         title = stringResource(R.string.sbas_usage_title),
         subtitle = stringResource(R.string.sbas_usage_subtitle)
     ) {

@@ -34,7 +34,7 @@ import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,30 +48,57 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.android.gpstest.Application
 import com.android.gpstest.R
 
 /**
- * A card with a title and one line that says what it's about, always open
+ * Which cards are folded, kept in the preferences: whoever folds a card isn't interested in it, so
+ * it stays that way, also after the app was closed.
+ */
+private object CardFolds {
+    private const val PREFIX = "card_folded_"
+
+    fun isFolded(id: String) = Application.prefs.getBoolean(PREFIX + id, false)
+
+    fun setFolded(id: String, folded: Boolean) =
+        Application.prefs.edit().putBoolean(PREFIX + id, folded).apply()
+}
+
+/**
+ * A card that's open at first and folds to its title with a tap on it
  *
+ * @param id name under which it's remembered whether the card is folded; don't change it later
+ * @param subtitle one line that says what it's about
  * @param step its number, if the cards of a screen build on each other
  */
 @Composable
-fun TitledCard(
+fun FoldingCard(
+    id: String,
     title: String,
-    subtitle: String,
+    subtitle: String? = null,
     step: Int? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
+    var folded by remember(id) { mutableStateOf(CardFolds.isFolded(id)) }
+    val state = stringResource(if (folded) R.string.card_collapsed else R.string.card_expanded)
     Card(
         modifier = Modifier
             .fillMaxWidth()
             .padding(5.dp),
         elevation = 2.dp
     ) {
-        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+        Column {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padding(bottom = 4.dp)
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(role = Role.Button) {
+                        folded = !folded
+                        CardFolds.setFolded(id, folded)
+                    }
+                    .semantics { stateDescription = state }
+                    .defaultMinSize(minHeight = 48.dp)
+                    .padding(horizontal = 12.dp, vertical = 8.dp)
             ) {
                 if (step != null) {
                     Box(
@@ -90,52 +117,18 @@ fun TitledCard(
                         )
                     }
                 }
-                Column {
+                Column(modifier = Modifier.weight(1f)) {
                     Text(title, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                    LightText(subtitle)
+                    if (subtitle != null) LightText(subtitle)
                 }
-            }
-            content()
-        }
-    }
-}
-
-/** A card that's open at first and folds to its title with a tap, e.g. for explanations */
-@Composable
-fun FoldingCard(title: String, content: @Composable ColumnScope.() -> Unit) {
-    // Kept when the phone is rotated and when the card was scrolled out of view
-    var expanded by rememberSaveable { mutableStateOf(true) }
-    val state = stringResource(if (expanded) R.string.card_expanded else R.string.card_collapsed)
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(5.dp),
-        elevation = 2.dp
-    ) {
-        Column {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable(role = Role.Button) { expanded = !expanded }
-                    .semantics { stateDescription = state }
-                    .defaultMinSize(minHeight = 48.dp)
-                    .padding(horizontal = 12.dp)
-            ) {
-                Text(
-                    title,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.weight(1f)
-                )
                 Icon(
                     Icons.Filled.KeyboardArrowDown,
                     contentDescription = null, // The state is read aloud
                     tint = MaterialTheme.colors.onSurface.copy(alpha = 0.6f),
-                    modifier = Modifier.rotate(if (expanded) 180f else 0f)
+                    modifier = Modifier.rotate(if (folded) 0f else 180f)
                 )
             }
-            if (expanded) {
+            if (!folded) {
                 Column(
                     modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
                     content = content

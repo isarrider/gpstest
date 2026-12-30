@@ -65,15 +65,13 @@ object SignalCheckOverview {
      * if there's no other one, so a check that isn't ready doesn't hide one that passed.
      *
      * For Galileo, what counts is whether satellites are verified. Many pages or repairs are only
-     * the way there, so without a verified satellite they aren't good news, and missing pages only
-     * matter as long as there's none.
+     * the way there, so without a verified satellite they aren't good news. Missing pages are worth
+     * a look in any case: they delay the check, and warnings can get lost.
      */
     fun level(section: SignalCheckSection, lines: List<SignalCheckLine>): Level {
-        val own = lines.filter { it.topic in section.topics }
-        if (section == SignalCheckSection.GALILEO) {
-            val osnma = own.firstOrNull { it.topic == Topic.OSNMA }?.level ?: Level.NEUTRAL
-            val pages = own.firstOrNull { it.topic == Topic.PAGES }?.level
-            return if (osnma == Level.NEUTRAL && pages == Level.ATTENTION) pages else osnma
+        val own = lines.filter {
+            it.topic in section.topics && (section != SignalCheckSection.GALILEO ||
+                it.topic == Topic.OSNMA || it.topic == Topic.PAGES && it.level == Level.ATTENTION)
         }
         return own.minByOrNull { it.level.ordinal }?.level ?: Level.NEUTRAL
     }
