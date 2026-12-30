@@ -43,8 +43,8 @@ import com.android.gpstest.library.osnma.OrbitBlock
 import com.android.gpstest.library.osnma.OrbitRepairState
 import com.android.gpstest.library.osnma.SatelliteOrbitBlocks
 import com.android.gpstest.ui.components.CardNote
-import com.android.gpstest.ui.components.CardRow
 import com.android.gpstest.ui.components.CardSection
+import com.android.gpstest.ui.components.ExplainedRow
 import com.android.gpstest.ui.components.ChipColors
 
 private val BLOCK = 18.dp
@@ -63,7 +63,7 @@ internal fun OrbitRepair(state: OrbitRepairState) {
         Text(stringResource(R.string.orbit_repair_waiting), fontSize = 13.sp)
     } else {
         val seconds = state.typicalSecondsEarlier
-        CardRow(
+        ExplainedRow(
             stringResource(R.string.orbit_repair_earlier),
             if (seconds == null) {
                 stringResource(R.string.orbit_repair_of_sets, state.earlier, state.sets)
@@ -71,13 +71,15 @@ internal fun OrbitRepair(state: OrbitRepairState) {
                 stringResource(
                     R.string.orbit_repair_of_sets_by, state.earlier, state.sets, seconds
                 )
-            }
+            },
+            stringResource(R.string.orbit_repair_meaning_earlier)
         )
-        CardRow(
+        ExplainedRow(
             stringResource(R.string.orbit_repair_only),
-            stringResource(R.string.orbit_repair_of_sets, state.onlyByRepair, state.sets)
+            stringResource(R.string.orbit_repair_of_sets, state.onlyByRepair, state.sets),
+            stringResource(R.string.orbit_repair_meaning_only)
         )
-        CardRow(
+        ExplainedRow(
             stringResource(R.string.orbit_repair_lost),
             if (state.notReceived == 0) {
                 stringResource(R.string.orbit_repair_lost_none)
@@ -86,7 +88,8 @@ internal fun OrbitRepair(state: OrbitRepairState) {
                     R.string.orbit_repair_lost_value, state.rebuilt, state.notReceived,
                     state.rebuilt * 100 / state.notReceived
                 )
-            }
+            },
+            stringResource(R.string.orbit_repair_meaning_lost)
         )
         if (state.satellites.isNotEmpty()) {
             Header()

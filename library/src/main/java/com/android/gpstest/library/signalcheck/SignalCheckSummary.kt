@@ -85,6 +85,21 @@ object SignalCheckSummary {
                     else -> SignalCheckLine.Level.NEUTRAL
                 }
             )
+            // The way there: pages received and repaired
+            services.receptionPercent?.let {
+                add(
+                    SignalCheckLine.Topic.PAGES,
+                    if (it >= GOOD_RECEPTION_PERCENT) {
+                        SignalCheckLine.Level.GOOD
+                    } else {
+                        SignalCheckLine.Level.ATTENTION
+                    }
+                )
+            }
+            add(
+                SignalCheckLine.Topic.REPAIRS,
+                if (repairs > 0) SignalCheckLine.Level.GOOD else SignalCheckLine.Level.NEUTRAL
+            )
             add(
                 SignalCheckLine.Topic.POSITION,
                 when (position.result) {
@@ -116,20 +131,6 @@ object SignalCheckSummary {
                 } else {
                     SignalCheckLine.Level.NEUTRAL
                 }
-            )
-            services.receptionPercent?.let {
-                add(
-                    SignalCheckLine.Topic.PAGES,
-                    if (it >= GOOD_RECEPTION_PERCENT) {
-                        SignalCheckLine.Level.GOOD
-                    } else {
-                        SignalCheckLine.Level.ATTENTION
-                    }
-                )
-            }
-            add(
-                SignalCheckLine.Topic.REPAIRS,
-                if (repairs > 0) SignalCheckLine.Level.GOOD else SignalCheckLine.Level.NEUTRAL
             )
         }
         return lines.sortedBy { it.level != SignalCheckLine.Level.PROBLEM }

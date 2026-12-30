@@ -44,8 +44,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -70,16 +68,22 @@ import com.android.gpstest.library.signalcheck.SignalCheckOverview
 import com.android.gpstest.library.signalcheck.SignalCheckSection
 import com.android.gpstest.library.signalcheck.SignalCheckSummary
 import com.android.gpstest.library.signalcheck.SignalCheckVerdict
+import com.android.gpstest.ui.components.AnswerCard
+import com.android.gpstest.ui.components.AnswerLevel
 import com.android.gpstest.ui.components.Card
 import com.android.gpstest.ui.components.ChipColors
 import com.android.gpstest.ui.status.GalileoServicesCard
-import com.android.gpstest.ui.status.OsnmaCard
+import com.android.gpstest.ui.status.GalileoAnswer
+import com.android.gpstest.ui.status.GalileoExplanationCard
+import com.android.gpstest.ui.status.GalileoReceivedCard
+import com.android.gpstest.ui.status.GalileoRepairedCard
+import com.android.gpstest.ui.status.GalileoTechnicalCard
+import com.android.gpstest.ui.status.GalileoVerifiedCard
 import com.android.gpstest.ui.status.PositionCheckCard
-import com.android.gpstest.ui.status.ReceptionCard
-import com.android.gpstest.ui.status.RepairsCard
 import com.android.gpstest.ui.status.SbasCard
 import com.android.gpstest.ui.status.TimeAndOrbitsCard
 import com.android.gpstest.ui.status.osnmaShown
+import com.android.gpstest.ui.status.quantity
 
 /** The current results of all checks */
 internal class SignalCheckStates(
@@ -136,9 +140,8 @@ fun SignalCheckScreen(
 
 @StringRes
 private fun title(section: SignalCheckSection): Int = when (section) {
-    SignalCheckSection.GENUINE -> R.string.signal_check_row_genuine
+    SignalCheckSection.GALILEO -> R.string.signal_check_row_galileo
     SignalCheckSection.POSITION_TIME -> R.string.signal_check_row_position_time
-    SignalCheckSection.RECEPTION -> R.string.signal_check_row_reception
     SignalCheckSection.CORRECTION -> R.string.signal_check_row_correction
     SignalCheckSection.WARNINGS -> R.string.signal_check_row_warnings
 }
@@ -199,46 +202,14 @@ private fun VerdictCard(
     lines: List<SignalCheckLine>,
     states: SignalCheckStates
 ) {
-    val (title, color) = when (verdict) {
-        SignalCheckVerdict.PROBLEM -> R.string.signal_check_verdict_problem to ChipColors.Red
-        SignalCheckVerdict.EMERGENCY -> R.string.signal_check_verdict_emergency to ChipColors.Red
-        SignalCheckVerdict.OK -> R.string.signal_check_verdict_ok to ChipColors.Green
-        SignalCheckVerdict.CHECKING -> R.string.signal_check_verdict_checking to ChipColors.Gray
-        SignalCheckVerdict.LIMITED -> R.string.signal_check_verdict_limited to ChipColors.Gray
+    val (title, level) = when (verdict) {
+        SignalCheckVerdict.PROBLEM -> R.string.signal_check_verdict_problem to AnswerLevel.PROBLEM
+        SignalCheckVerdict.EMERGENCY -> R.string.signal_check_verdict_emergency to AnswerLevel.PROBLEM
+        SignalCheckVerdict.OK -> R.string.signal_check_verdict_ok to AnswerLevel.GOOD
+        SignalCheckVerdict.CHECKING -> R.string.signal_check_verdict_checking to AnswerLevel.NEUTRAL
+        SignalCheckVerdict.LIMITED -> R.string.signal_check_verdict_limited to AnswerLevel.NEUTRAL
     }
-    Card(
-        backgroundColor = color,
-        contentColor = Color.White,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(5.dp),
-        elevation = 2.dp
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 14.dp)
-        ) {
-            Icon(
-                when (verdict) {
-                    SignalCheckVerdict.OK -> Icons.Filled.CheckCircle
-                    SignalCheckVerdict.PROBLEM, SignalCheckVerdict.EMERGENCY -> Icons.Filled.Warning
-                    else -> Icons.Filled.Info
-                },
-                contentDescription = null, // The title says the same
-                modifier = Modifier.size(28.dp)
-            )
-            Column(modifier = Modifier.padding(start = 12.dp)) {
-                // Set here, as the default makes text a bit transparent: too little contrast on red
-                Text(
-                    stringResource(title),
-                    color = Color.White,
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(verdictText(verdict, lines, states), color = Color.White, fontSize = 14.sp)
-            }
-        }
-    }
+    AnswerCard(level, stringResource(title), verdictText(verdict, lines, states))
 }
 
 @Composable
@@ -275,8 +246,7 @@ private fun verdictText(
 @Composable
 private fun verifiedText(states: SignalCheckStates): String {
     val count = states.osnma.status?.authenticatedSatellites?.size ?: 0
-    return LocalContext.current.resources
-        .getQuantityString(R.plurals.signal_check_verified, count, count)
+    return quantity(R.plurals.signal_check_verified, count)
 }
 
 @Composable
@@ -298,9 +268,20 @@ private fun rowText(
     val needsPages = stringResource(R.string.signal_check_row_needs_pages)
     fun line(topic: Topic) = lines.firstOrNull { it.topic == topic }
     return when (section) {
-        SignalCheckSection.GENUINE -> line(Topic.OSNMA)?.let {
-            if (it.level == Level.GOOD) verifiedText(states) else lineValue(it, states)
-        } ?: needsPages
+        SignalCheckSection.GALILEO -> if (!available) needsPages else {
+            // The three steps of the Galileo screen: received, repaired, verified
+            val pages = states.services.receptionPercent
+                ?.let { stringResource(R.string.signal_check_row_pages, it) }
+                ?: stringResource(R.string.signal_check_row_pages_early)
+            val osnma = line(Topic.OSNMA)?.let {
+                if (it.level == Level.GOOD) verifiedText(states) else lineValue(it, states)
+            }
+            val gained = states.osnma.repairComparison?.gained.orEmpty().size
+            val repair = if (gained == 0) null else {
+                quantity(R.plurals.signal_check_row_gained, gained)
+            }
+            listOfNotNull(osnma, repair, pages).joinToString(" · ")
+        }
         SignalCheckSection.POSITION_TIME -> {
             val position = line(Topic.POSITION)?.let { lineValue(it, states) }
             val clock = states.osnma.phoneClockOffsetMillis?.let {
@@ -311,14 +292,6 @@ private fun rowText(
             }
             val jumps = line(Topic.ORBITS)?.let { lineValue(it, states) }
             listOfNotNull(position, clock, jumps).joinToString(" · ").ifEmpty { needsPages }
-        }
-        SignalCheckSection.RECEPTION -> if (!available) needsPages else {
-            val pages = states.services.receptionPercent
-                ?.let { stringResource(R.string.signal_check_row_pages, it) }
-                ?: stringResource(R.string.signal_check_row_pages_early)
-            val gained = states.osnma.repairComparison?.gained.orEmpty().size
-            if (gained == 0) pages else pages + " · " + LocalContext.current.resources
-                .getQuantityString(R.plurals.signal_check_row_gained, gained, gained)
         }
         SignalCheckSection.CORRECTION -> line(Topic.SBAS)?.let {
             stringResource(
@@ -391,14 +364,17 @@ internal fun SignalCheckDetails(
         if (needsPages && !osnma.enabled) item(key = "osnma_off") { OsnmaOff(onOpenSettings) }
         if (needsPages && osnma.enabled && !shown) item(key = "no_pages") { NoPages() }
         when (section) {
-            SignalCheckSection.GENUINE -> item(key = "osnma") { OsnmaCard(osnma) }
+            SignalCheckSection.GALILEO -> if (shown && osnma.enabled) {
+                item(key = "answer") { GalileoAnswer(osnma) }
+                item(key = "received") { GalileoReceivedCard(states.services) }
+                item(key = "repaired") { GalileoRepairedCard(osnma.status, osnma.repairComparison) }
+                item(key = "verified") { GalileoVerifiedCard(osnma) }
+                item(key = "technical") { GalileoTechnicalCard(osnma) }
+                item(key = "meaning") { GalileoExplanationCard() }
+            }
             SignalCheckSection.POSITION_TIME -> {
                 if (shown) item(key = "position") { PositionCheckCard(states.position, osnma) }
                 item(key = "time_orbits") { TimeAndOrbitsCard(osnma, states.orbits) }
-            }
-            SignalCheckSection.RECEPTION -> if (shown && osnma.enabled) {
-                item(key = "reception") { ReceptionCard(states.services) }
-                item(key = "repairs") { RepairsCard(osnma.status, osnma.repairComparison) }
             }
             SignalCheckSection.CORRECTION -> item(key = "sbas") {
                 SbasCard(states.egnos, states.sbas, states.phoneSbas)
