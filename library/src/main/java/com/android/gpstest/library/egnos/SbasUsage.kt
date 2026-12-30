@@ -50,6 +50,14 @@ data class SbasUsageState(val minutes: List<SbasMinute> = emptyList()) {
             return if (withFix < MIN_SAMPLES) null else minutes.sumOf { it.used } * 100 / withFix
         }
 
+    /**
+     * No SBAS satellite in all the minutes with a position, long enough that reception alone
+     * hardly explains it: some phones never report them to apps, e.g. the Pixel 8 Pro
+     */
+    val maybeNotReported: Boolean
+        get() = minutes.none { it.received > 0 } &&
+            minutes.sumOf { it.withFix } >= NOT_REPORTED_SAMPLES
+
     /** One entry per minute, the newest last; null for a minute without data */
     val slots: List<SbasMinute?>
         get() {
@@ -63,6 +71,9 @@ data class SbasUsageState(val minutes: List<SbasMinute> = emptyList()) {
 
         /** About half a minute */
         const val MIN_SAMPLES = 30
+
+        /** About 3 minutes */
+        const val NOT_REPORTED_SAMPLES = 180
     }
 }
 

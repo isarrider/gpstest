@@ -298,7 +298,9 @@ private fun SbasAnswer(
         )
         else -> Pair(
             stringResource(R.string.sbas_none_in_view),
-            if (local != null) {
+            if (usage.maybeNotReported) {
+                stringResource(R.string.sbas_answer_not_reported)
+            } else if (local != null) {
                 stringResource(
                     R.string.sbas_answer_none_local, stringResource(sbasSystemName(local))
                 )

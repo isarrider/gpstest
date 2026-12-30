@@ -87,7 +87,7 @@ data class OsnmaUiState(
     val verifiedUtcMillis: Long? = null,
     /**
      * How far the phone's clock is ahead of [verifiedUtcMillis], incl. the time a page needs from
-     * its end until the app gets it (some tenths of a second)
+     * its end until the app gets it (about a second on a Pixel 8 Pro)
      */
     val phoneClockOffsetMillis: Long? = null,
     /** Where the reference time for [clockOffsetSeconds] comes from */

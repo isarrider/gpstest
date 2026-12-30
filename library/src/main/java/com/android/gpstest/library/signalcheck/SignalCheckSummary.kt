@@ -42,8 +42,11 @@ data class SignalCheckLine(val topic: Topic, val level: Level) {
 /** Decides which lines the short card shows, and in which order */
 object SignalCheckSummary {
 
-    /** The delay of a page (some tenths of a second) is part of the difference */
-    const val PHONE_CLOCK_OK_MILLIS = 2_000L
+    /**
+     * The delay of a page is part of the difference: about 1 s on a Pixel 8 Pro (measured against
+     * the time in the NMEA sentences). So this warns from about 2 s on
+     */
+    const val PHONE_CLOCK_OK_MILLIS = 3_000L
 
     /** At least this share of the pages: messages of several pages usually arrive complete */
     const val GOOD_RECEPTION_PERCENT = 80

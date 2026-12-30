@@ -16,6 +16,7 @@
 package com.android.gpstest.library.egnos
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -50,6 +51,16 @@ class SbasUsageTest {
         )
         seconds(180L until 240L, received = false, used = false)
         assertEquals(SbasMinute.State.NONE, tracker.state.minutes.last().state)
+    }
+
+    @Test
+    fun neverReportedAlthoughThereIsAPosition() {
+        seconds(0L until 170L, received = false, used = false)
+        assertFalse(tracker.state.maybeNotReported)
+        seconds(170L until 200L, received = false, used = false)
+        assertTrue(tracker.state.maybeNotReported)
+        seconds(200L until 201L, used = false)
+        assertFalse(tracker.state.maybeNotReported)
     }
 
     @Test

@@ -103,6 +103,8 @@ Code: `library/…/signalcheck/SignalAlertMonitor.kt`. Also in the background, w
 
 The difference between Galileo time and UTC (word type 6) is authenticated by OSNMA with ADKD 4. The card shows UTC from it, and how far the phone's clock is ahead. The time a page needs until the app gets it, some tenths of a second, is part of that.
 
+The difference includes the time from the end of a page until the app gets it. In logs of a Pixel 8 Pro, it's 1.0 to 1.1 s compared with the time in the NMEA sentences, so the app only warns from 3 s on. The same logs show what it's good for: the phone's clock really was 3 s fast one night, and right again the next morning.
+
 ## Orbit data check
 
 New orbit data of a satellite must continue the orbit and clock of the data before. The app decodes the broadcast orbits of Galileo (I/NAV), GPS (L1 C/A) and BeiDou (D1) and compares both at the moment of the change. More than 50 m counts as a jump. Code: `library/…/orbit/`.

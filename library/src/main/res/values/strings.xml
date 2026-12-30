@@ -1209,7 +1209,7 @@
     <string name="verified_time_section">Verified time</string>
     <string name="verified_time_label_utc">UTC from Galileo</string>
     <string name="verified_time_label_phone">Phone clock</string>
-    <string name="verified_time_phone_value">%1$+.1f s (incl. the delay of the signal)</string>
+    <string name="verified_time_phone_value">%1$+.1f s (incl. up to 1 s until the data arrives)</string>
 
     <!-- Repaired reception in the OSNMA card -->
     <string name="osnma_repairs_chip">%1$d repaired</string>
@@ -1416,6 +1416,7 @@
     <string name="sbas_answer_not_used">%1$s is received, but not used</string>
     <string name="sbas_answer_not_used_text">The phone decides that itself, e.g. because the signal is too weak.</string>
     <string name="sbas_answer_none_local">%1$s is the system for your area. See below where its satellites stand.</string>
+    <string name="sbas_answer_not_reported">Not one for minutes, although the phone knows its position. Some phones never report these satellites to apps, so it may use them anyway.</string>
     <string name="sbas_answer_none_text">Something may be in the way, or there\'s no system for your area.</string>
     <string name="sbas_where_title">Where to look</string>
     <string name="sbas_where_subtitle">Fixed points in the sky, so keep this direction clear</string>
