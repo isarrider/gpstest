@@ -17,6 +17,7 @@ Fork only. What the app finds out about the signals beyond the position: whether
 | --- | --- | --- |
 | Galileo | [Received, repaired, verified, position and time](#the-galileo-screen) | Is the orbit data of the satellites signed by Galileo? Do the phone's position and clock fit the verified satellites? |
 | Other systems | [GPS and BeiDou](#other-systems) | Does anything contradict? These systems can't be verified |
+| Cross-check | [Position, movement, altitude and time](#cross-check) | Does GNSS fit what the phone knows without satellites? |
 | Correction (SBAS) | [SBAS](SBAS.md) | Does the phone receive EGNOS, WAAS or another system, use it, and where do the satellites stand? |
 | Emergency warnings | Galileo services | Is there a public warning (EWSS)? Is Galileo answering emergency beacons (SAR)? |
 
@@ -136,6 +137,30 @@ Replayed logs of a Pixel 8 Pro (all received orbit data, incl. unverified Galile
 | Differences in strength | never below 3 dB |
 
 No log contains forged signals or interference, so whether these are found is only tested with calculated data.
+
+## Cross-check
+
+Forged signals change what GNSS says, but not the Wi-Fi networks around, the motion sensors, the air pressure or the time on the internet. These comparisons work on every phone, also without navigation messages. The idea is from upstream's [#231](https://github.com/barbeau/gpstest/issues/231). Code: `library/…/signalcheck/CrossCheck.kt`, `library/…/data/CrossCheckRepository.kt`, `GPSTest/…/ui/status/CrossCheckCards.kt`.
+
+| Card | Compared with | Differs if | Harmless reasons | Needs |
+| --- | --- | --- | --- | --- |
+| **Position** | Wi-Fi and cell towers (Android's network provider, every 20 s) | at least 500 m apart, and more than three times both accuracies plus 10 s of driving, in three comparisons in a row over 40 s | a router that moved house, the Wi-Fi in a train | a network, and location accuracy turned on in the phone's settings |
+| **Movement** | acceleration sensor | GNSS is clearly faster than 3 m/s for 40 s while the phone lies perfectly still (acceleration varies by less than 0.05 m/s² in every second) | a very smooth ride | the sensor |
+| **Altitude** | barometer, only the change within up to 5 minutes | at least 50 m apart (or 4 times the vertical accuracy) for 30 s, plus a tenth of the change. Not above 90 m/s, as a plane's cabin has its own pressure | tunnels, cable cars, poor reception | a barometer, otherwise there's no card |
+| **Time** | the time Android got from the internet (`SystemClock.currentNetworkTimeClock()`) | more than 5 s apart for 30 s. Android asks only about once a day and counts on by itself | – | an internet connection once after a restart |
+
+One difference is a hint (🟡 in this row, the answer at the top stays as it is). Two at the same time are a problem (🔴, also in the short card on the Status screen). What isn't available doesn't count. That everything fits is no proof: a forger who sends the right place and time isn't noticed.
+
+GNSS that stands while the phone is shaken is no contradiction: that's what holding it looks like. The phone's own clock is compared with authenticated Galileo time on the [Galileo screen](#verified-time), so it's not repeated here.
+
+What it's tested with:
+
+| | Result |
+| --- | --- |
+| Altitude, on a recorded walk with a Pixel 8 Pro | 611 comparisons, all fit; median 3 m apart, at most 10 m |
+| Position, movement and time | only with calculated data so far: no earlier recording contains the other source. The log file has it from now on (`CROSS_CHECK`) |
+
+The app sends nothing itself. Android's network provider may ask its own service (Google's on most phones) which place belongs to the networks around, as it does for every app that asks for a position. All of it runs only while GNSS is running.
 
 ## Notifications
 
@@ -261,6 +286,7 @@ EWSS_WARNING,UnixTimeMillis,Satellites,CamfHex
 POSITION_CHECK,UnixTimeMillis,Result,Satellites,DistanceMeters,HeightDifferenceMeters,ExpectedErrorMeters
 SYSTEM_POSITIONS,UnixTimeMillis,ComparedWith,GpsResult,GpsSatellites,GpsDistanceMeters,BeiDouResult,BeiDouSatellites,BeiDouDistanceMeters
 SIGNAL_STRENGTH,UnixTimeMillis,GainChangeDb,SpreadDb,Satellites,StrongSignal,TooEven
+CROSS_CHECK,UnixTimeMillis,PositionResult,PositionDistanceMeters,GnssAccuracyMeters,NetworkAccuracyMeters,MovementResult,GnssSpeedMps,ShakeMps2,AltitudeResult,GnssChangeMeters,BarometerChangeMeters,AltitudeSeconds,TimeResult,GnssMinusInternetMillis
 ORBIT_CHECK,UnixTimeMillis,Galileo,Gps,BeiDou,Comparisons,LargestMeters,JumpsOrbitAndClockMeters
 OSNMA_REPAIRS,UnixTimeMillis,Words,RootKeyParts,TeslaKeys,RootKeysWithoutPadding,BytesDropped,VerifiedThanksTo
 REPAIR_COMPARISON,UnixTimeMillis,VerifiedWithRepair,VerifiedWithoutRepair,FirstWithRepairSeconds,FirstWithoutRepairSeconds

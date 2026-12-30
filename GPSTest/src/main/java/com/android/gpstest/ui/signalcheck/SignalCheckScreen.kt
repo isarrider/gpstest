@@ -50,6 +50,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.android.gpstest.R
+import com.android.gpstest.library.data.CrossCheckRepository
 import com.android.gpstest.library.data.EgnosRepository
 import com.android.gpstest.library.data.EgnosUiState
 import com.android.gpstest.library.data.OsnmaRepository
@@ -63,6 +64,7 @@ import com.android.gpstest.library.orbit.OrbitCheckState
 import com.android.gpstest.library.orbit.PositionCheckState
 import com.android.gpstest.library.orbit.SystemPositionsState
 import com.android.gpstest.library.osnma.totalRepairs
+import com.android.gpstest.library.signalcheck.CrossCheckState
 import com.android.gpstest.library.signalcheck.SignalCheckLine
 import com.android.gpstest.library.signalcheck.SignalCheckLine.Level
 import com.android.gpstest.library.signalcheck.SignalCheckLine.Topic
@@ -75,6 +77,12 @@ import com.android.gpstest.ui.components.AnswerCard
 import com.android.gpstest.ui.components.AnswerLevel
 import com.android.gpstest.ui.components.Card
 import com.android.gpstest.ui.components.ChipColors
+import com.android.gpstest.ui.status.CrossAltitudeCard
+import com.android.gpstest.ui.status.CrossCheckAnswer
+import com.android.gpstest.ui.status.CrossCheckExplanationCard
+import com.android.gpstest.ui.status.CrossMovementCard
+import com.android.gpstest.ui.status.CrossPositionCard
+import com.android.gpstest.ui.status.CrossTimeCard
 import com.android.gpstest.ui.status.GalileoServicesCard
 import com.android.gpstest.ui.status.GalileoAnswer
 import com.android.gpstest.ui.status.GalileoExplanationCard
@@ -106,7 +114,8 @@ internal class SignalCheckStates(
     val phoneSbas: PhoneSbasStats,
     val sbasUsage: SbasUsageState,
     val systems: SystemPositionsState = SystemPositionsState(),
-    val strength: SignalStrengthState = SignalStrengthState()
+    val strength: SignalStrengthState = SignalStrengthState(),
+    val cross: CrossCheckState = CrossCheckState()
 )
 
 /**
@@ -122,6 +131,7 @@ internal class SignalCheckStates(
 fun SignalCheckScreen(
     osnmaRepository: OsnmaRepository,
     signalCheckRepository: SignalCheckRepository,
+    crossCheckRepository: CrossCheckRepository,
     egnosRepository: EgnosRepository,
     start: SignalCheckSection? = null,
     onTitle: (Int) -> Unit,
@@ -138,6 +148,7 @@ fun SignalCheckScreen(
     val sbasUsage by signalCheckRepository.sbasUsage.collectAsState()
     val systems by signalCheckRepository.systems.collectAsState()
     val strength by signalCheckRepository.strength.collectAsState()
+    val cross by crossCheckRepository.state.collectAsState()
 
     // Kept when the phone is rotated
     var section by rememberSaveable { mutableStateOf(start) }
@@ -147,7 +158,7 @@ fun SignalCheckScreen(
 
     val states = SignalCheckStates(
         osnma, services, orbits, position, location, sbas, egnos, phoneSbas,
-        sbasUsage, systems, strength
+        sbasUsage, systems, strength, cross
     )
     val open = section
     if (open == null) {
@@ -161,6 +172,7 @@ fun SignalCheckScreen(
 private fun title(section: SignalCheckSection): Int = when (section) {
     SignalCheckSection.GALILEO -> R.string.signal_check_row_galileo
     SignalCheckSection.OTHER_SYSTEMS -> R.string.signal_check_row_other_systems
+    SignalCheckSection.CROSS_CHECK -> R.string.cross_check_title
     SignalCheckSection.CORRECTION -> R.string.signal_check_row_correction
     SignalCheckSection.WARNINGS -> R.string.signal_check_row_warnings
 }
@@ -186,7 +198,8 @@ internal fun SignalCheckOverviewContent(
         sbasInView = states.sbas.isNotEmpty(),
         sbasUsed = states.sbas.any { it.usedInFix },
         systems = states.systems,
-        strength = states.strength
+        strength = states.strength,
+        cross = states.cross
     )
     LazyColumn(modifier = Modifier.fillMaxWidth()) {
         item(key = "verdict") {
@@ -274,7 +287,7 @@ private fun verifiedText(states: SignalCheckStates): String {
 private fun lineValue(line: SignalCheckLine, states: SignalCheckStates): String =
     value(
         line, states.osnma, states.services, states.position, states.orbits, states.sbas,
-        states.systems, states.strength
+        states.systems, states.strength, states.cross
     )
 
 /**
@@ -335,6 +348,8 @@ private fun rowText(
             line(Topic.STRENGTH)?.takeIf { it.level == Level.ATTENTION }
                 ?.let { lineValue(it, states) }
         ).joinToString(" · ").ifEmpty { stringResource(R.string.signal_check_row_collecting) }
+        SignalCheckSection.CROSS_CHECK -> line(Topic.CROSS_CHECK)?.let { lineValue(it, states) }
+            ?: stringResource(R.string.signal_check_row_collecting)
         SignalCheckSection.CORRECTION -> line(Topic.SBAS)?.let {
             val percent = states.sbasUsage.usedPercent
             if (it.level == Level.GOOD && percent != null) {
@@ -406,8 +421,8 @@ internal fun SignalCheckDetails(
     val osnma = states.osnma
     val shown = osnmaShown(osnma)
     // Which checks are possible at all; without them a card would be missing without a reason
-    val needsPages = section != SignalCheckSection.CORRECTION &&
-        section != SignalCheckSection.OTHER_SYSTEMS
+    val needsPages =
+        section == SignalCheckSection.GALILEO || section == SignalCheckSection.WARNINGS
     LazyColumn(modifier = Modifier.fillMaxWidth()) {
         if (needsPages && !osnma.enabled) item(key = "osnma_off") { OsnmaOff(onOpenSettings) }
         if (needsPages && osnma.enabled && !shown) item(key = "no_pages") { NoPages() }
@@ -429,6 +444,14 @@ internal fun SignalCheckDetails(
                 item(key = "orbits") { OrbitCheckCard(states.orbits) }
                 item(key = "strength") { SignalStrengthCard(states.strength) }
                 item(key = "meaning") { OtherSystemsExplanationCard() }
+            }
+            SignalCheckSection.CROSS_CHECK -> {
+                item(key = "answer") { CrossCheckAnswer(states.cross) }
+                item(key = "position") { CrossPositionCard(states.cross.position) }
+                states.cross.movement?.let { item(key = "movement") { CrossMovementCard(it) } }
+                states.cross.altitude?.let { item(key = "altitude") { CrossAltitudeCard(it) } }
+                item(key = "time") { CrossTimeCard(states.cross.time) }
+                item(key = "meaning") { CrossCheckExplanationCard(states.cross) }
             }
             SignalCheckSection.CORRECTION -> item(key = "sbas") {
                 SbasScreen(

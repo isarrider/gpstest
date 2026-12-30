@@ -53,7 +53,13 @@ class SignalCheckCsvLogTest {
         ),
         verifiedUtcMillis = 1_000_000L,
         phoneClockOffsetMillis = 230L,
-        issues = mapOf(KnownIssue.FILLER_WORDS to IssueResult(issue, 40, 5))
+        issues = mapOf(KnownIssue.FILLER_WORDS to IssueResult(issue, 40, 5)),
+        cross = CrossCheckState(
+            CrossPosition(CrossCheckResult.MATCHES, 18.2, 4.0, 25.0),
+            CrossMovement(CrossCheckResult.DIFFERS, 14.0, Motion.STILL, 0.0123),
+            altitude = null,
+            time = CrossTime(CrossCheckResult.UNAVAILABLE)
+        )
     )
 
     @Test
@@ -64,6 +70,10 @@ class SignalCheckCsvLogTest {
         assertEquals(
             "POSITION_CHECK,99,MATCHES,E07;E27;E29;E36,14.24,-3.00,20.50",
             records.of("POSITION_CHECK")
+        )
+        assertEquals(
+            "CROSS_CHECK,99,MATCHES,18.20,4.00,25.00,DIFFERS,14.00,0.012,,,,,UNAVAILABLE,",
+            records.of("CROSS_CHECK")
         )
         assertEquals("ORBIT_CHECK,99,6,0,0,4,0.08,", records.of("ORBIT_CHECK"))
         assertEquals("OSNMA_REPAIRS,99,12,7,0,0,0,E34", records.of("OSNMA_REPAIRS"))

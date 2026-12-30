@@ -42,7 +42,8 @@ class SignalCheckData(
     val phoneClockOffsetMillis: Long?,
     val issues: Map<KnownIssue, IssueResult>,
     val systems: SystemPositionsState = SystemPositionsState(),
-    val strength: SignalStrengthState = SignalStrengthState()
+    val strength: SignalStrengthState = SignalStrengthState(),
+    val cross: CrossCheckState = CrossCheckState()
 )
 
 /**
@@ -122,6 +123,17 @@ class SignalCheckCsvLog {
                 if (data.strength.strongSignal) 1 else 0, if (data.strength.tooEven) 1 else 0
             )
         }
+        val c = data.cross
+        records += row(
+            "CROSS_CHECK", utcMillis,
+            c.position.result, meters(c.position.distanceMeters),
+            meters(c.position.gnssAccuracyMeters), meters(c.position.networkAccuracyMeters),
+            c.movement?.result, meters(c.movement?.speedMps),
+            c.movement?.shake?.let { String.format(Locale.ROOT, "%.3f", it) },
+            c.altitude?.result, meters(c.altitude?.gnssChangeMeters),
+            meters(c.altitude?.barometerChangeMeters), c.altitude?.seconds,
+            c.time.result, c.time.differenceMillis
+        )
         val o = data.orbits
         records += row(
             "ORBIT_CHECK", utcMillis,
@@ -190,6 +202,10 @@ class SignalCheckCsvLog {
             "SYSTEM_POSITIONS,UnixTimeMillis,ComparedWith,GpsResult,GpsSatellites," +
                 "GpsDistanceMeters,BeiDouResult,BeiDouSatellites,BeiDouDistanceMeters",
             "SIGNAL_STRENGTH,UnixTimeMillis,GainChangeDb,SpreadDb,Satellites,StrongSignal,TooEven",
+            "CROSS_CHECK,UnixTimeMillis,PositionResult,PositionDistanceMeters," +
+                "GnssAccuracyMeters,NetworkAccuracyMeters,MovementResult,GnssSpeedMps," +
+                "ShakeMps2,AltitudeResult,GnssChangeMeters,BarometerChangeMeters," +
+                "AltitudeSeconds,TimeResult,GnssMinusInternetMillis",
             "ORBIT_CHECK,UnixTimeMillis,Galileo,Gps,BeiDou,Comparisons,LargestMeters," +
                 "JumpsOrbitAndClockMeters",
             "OSNMA_REPAIRS,UnixTimeMillis,Words,RootKeyParts,TeslaKeys,RootKeysWithoutPadding," +

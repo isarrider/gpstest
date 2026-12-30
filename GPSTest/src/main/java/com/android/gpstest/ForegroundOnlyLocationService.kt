@@ -59,6 +59,7 @@ import com.android.gpstest.library.galservices.Camf
 import com.android.gpstest.library.util.CarrierFreqUtils
 import com.android.gpstest.library.capabilities.SeenCapabilitiesTracker
 import com.android.gpstest.library.data.LocationRepository
+import com.android.gpstest.library.data.CrossCheckRepository
 import com.android.gpstest.library.data.EgnosRepository
 import com.android.gpstest.library.data.OsnmaRepository
 import com.android.gpstest.library.data.SignalCheckRepository
@@ -193,6 +194,10 @@ class ForegroundOnlyLocationService : LifecycleService() {
     // Checks of the orbit data and the position (fork only), injected via Hilt
     @Inject
     lateinit var signalCheckRepository: SignalCheckRepository
+
+    // What the phone knows without satellites, compared with GNSS (fork only), injected via Hilt
+    @Inject
+    lateinit var crossCheckRepository: CrossCheckRepository
 
     // What the phone delivers, for the GNSS capabilities screen, injected via Hilt. The screen
     // needs Android 14, and what was seen is kept per Android build, so nothing recorded before
@@ -505,6 +510,7 @@ class ForegroundOnlyLocationService : LifecycleService() {
         observeOsnmaFlow()
         observeSignalAlerts()
         egnosRepository.start()
+        crossCheckRepository.start()
         // Whatever GnssCapabilities.hasAntennaInfo() says, like the measurements and navigation
         // messages: some phones don't declare what they deliver, and Android can report the
         // capabilities only after GNSS started
@@ -525,6 +531,7 @@ class ForegroundOnlyLocationService : LifecycleService() {
         warningsFlow?.cancel()
         positionCheckFlow?.cancel()
         egnosRepository.stop()
+        crossCheckRepository.stop()
     }
 
     @ExperimentalCoroutinesApi
@@ -541,6 +548,7 @@ class ForegroundOnlyLocationService : LifecycleService() {
                 currentLocation = it
                 signalCheckRepository.onLocation(it)
                 osnmaRepository.onLocation(it)
+                crossCheckRepository.onLocation(it)
 
                 gpxTrackRecorder.onLocation(it, gpxFixContext.snapshot())
 
@@ -721,7 +729,8 @@ class ForegroundOnlyLocationService : LifecycleService() {
                                 phoneClockOffsetMillis = state.phoneClockOffsetMillis,
                                 issues = state.knownIssueResults,
                                 systems = signalCheckRepository.systems.value,
-                                strength = signalCheckRepository.strength.value
+                                strength = signalCheckRepository.strength.value,
+                                cross = crossCheckRepository.state.value
                             ),
                             SystemClock.elapsedRealtime(),
                             now
