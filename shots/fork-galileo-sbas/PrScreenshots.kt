@@ -112,7 +112,7 @@ class PrScreenshots {
         ),
         receptionHistory = (0L until 24L).map { i ->
             val percent = if (i in 9..15) (i % 3).toInt() * 7 else 35 + (i * 37 % 60).toInt()
-            ReceptionMinute(i, percent, screenOff = i in 9..15)
+            ReceptionMinute(i, percent, screenOff = i in 9..15, moving = i in 10..17)
         },
         replies = mapOf(RescueReply.Service.TEST to 3),
         lastReplySvn = 27,
@@ -190,6 +190,21 @@ class PrScreenshots {
     fun detailsGalileo() = inAllThemes("galileo") {
         SignalCheckDetails(
             SignalCheckSection.GALILEO, states(verified, services, matching)
+        ) {}
+    }
+
+    /** Walking for the last minutes: no pages, and the hint is about that */
+    @Test
+    fun detailsGalileoMoving() = inAllThemes("galileo-moving") {
+        SignalCheckDetails(
+            SignalCheckSection.GALILEO,
+            states(
+                verified,
+                services.copy(receptionHistory = services.receptionHistory.map {
+                    if (it.minute < 19) it else ReceptionMinute(it.minute, 0, false, true)
+                }),
+                matching
+            )
         ) {}
     }
 
@@ -311,7 +326,9 @@ class PrScreenshots {
         LazyColumn(state = LazyListState(0, 900)) {
             item {
                 SbasScreen(
-                    EgnosUiState(), emptyList(), PhoneSbasStats(), SbasUsageState(), somewhere
+                    EgnosUiState(
+                        enabled = true, connection = EgnosConnection.NOT_CONFIGURED
+                    ), emptyList(), PhoneSbasStats(), SbasUsageState(), somewhere
                 )
             }
         }
