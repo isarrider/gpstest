@@ -28,7 +28,6 @@ import com.android.gpstest.library.model.GnssType
 import com.android.gpstest.library.util.CarrierFreqUtils
 import java.io.File
 import java.io.FileInputStream
-import java.io.FileNotFoundException
 import java.io.FileOutputStream
 import java.io.IOException
 import java.nio.ByteBuffer
@@ -417,8 +416,11 @@ class GpxTrackWriter(
                 val newSize = json.getLong("newSize")
                 val uri = json.optString("uri").takeIf { it.isNotEmpty() }?.toUri()
                 val file = json.optString("file").takeIf { it.isNotEmpty() }?.let { File(it) }
-                // It would be created again otherwise
-                if (file != null && !file.exists()) throw FileNotFoundException(file.path)
+                if (!exists(context, uri, file)) {
+                    Log.w(TAG, "The GPX track was deleted, nothing to repair")
+                    journal.delete()
+                    return
+                }
                 withFile(context, uri, file) { input, output ->
                     // The closing tags are written last: if they are there, all points are
                     if (endsWith(input, newTail, newSize)) {
@@ -431,8 +433,6 @@ class GpxTrackWriter(
                     }
                     output.force(false)
                 }
-            } catch (e: FileNotFoundException) {
-                Log.w(TAG, "The GPX track was deleted", e)
             } catch (e: IOException) {
                 // Keep the journal: this works again at the next start of the app, or the append is
                 // repeated before
@@ -445,6 +445,18 @@ class GpxTrackWriter(
                 Log.e(TAG, "No access to the GPX track any more", e)
             }
             journal.delete()
+        }
+
+        /**
+         * Whether the file is still there. Trying to open it doesn't tell: that also fails if there's
+         * no access at the moment
+         */
+        private fun exists(context: Context, uri: Uri?, file: File?): Boolean {
+            if (uri == null) return file?.exists() == true
+            // Without an answer, assume it's there: the repair is tried again later then
+            val cursor = context.contentResolver
+                .query(uri, arrayOf(MediaStore.MediaColumns._ID), null, null, null) ?: return true
+            return cursor.use { it.moveToFirst() }
         }
 
         /** Whether the first [size] bytes of the file end with [expected] */
@@ -463,7 +475,6 @@ class GpxTrackWriter(
             context: Context, uri: Uri?, file: File?, block: (FileChannel, FileChannel) -> Unit
         ) {
             val descriptor = if (uri != null) {
-                // Throws a FileNotFoundException if it was deleted
                 context.contentResolver.openFileDescriptor(uri, "rw")
                     ?: throw IOException("Unable to open $uri")
             } else {
