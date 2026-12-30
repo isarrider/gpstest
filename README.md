@@ -16,12 +16,16 @@ What was offered to [barbeau/gpstest](https://github.com/barbeau/gpstest/pulls?q
 
 When a feature that was already offered changes in this fork, its PR is updated, or gets a new PR if it's merged.
 
-**Offered: 9 merged, 5 open, 2 ready**
+**Offered: 9 merged, 7 open, 4 ready**
 
 | Status | PR | What | Lines of code | Lines of tests | Merged | In this fork | Branch |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 🔵 ready | to be opened | GPX track recording and the Track screen with its values and charts | 🔴 4,060 | 700 | – | already in | [`feature/gpx-track-pr`](https://github.com/isarrider/gpstest/tree/feature/gpx-track-pr) |
-| 🔵 ready | to be opened | Constellation order: drag the constellations of the "By satellite" layout into your own order | 🟢 370 | 50 | – | already in, also for the Signals screen | [`feature/gnss-order-pr`](https://github.com/isarrider/gpstest/tree/feature/gnss-order-pr) |
+| 🔵 ready | to be opened | GNSS keeps running while the app is only paused, e.g. in split screen or after a tap on its notification ([#913](https://github.com/barbeau/gpstest/issues/913)) | 🟢 11 | 95 | – | in the next build | [`fix/stop-gnss-in-onstop`](https://github.com/isarrider/gpstest/tree/fix/stop-gnss-in-onstop) |
+| 🔵 ready | to be opened | Coming back to the app starts nothing twice: no repeated message, progress bar or observers ([#914](https://github.com/barbeau/gpstest/issues/914)) | 🟢 35 | 75 | – | in the next build | [`fix/duplicate-observers`](https://github.com/isarrider/gpstest/tree/fix/duplicate-observers) |
+| 🔵 ready | to be opened | The map stays where you moved it when GNSS restarts ([#915](https://github.com/barbeau/gpstest/issues/915)) | 🟢 90 | 65 | – | in the next build | [`fix/map-keep-camera`](https://github.com/isarrider/gpstest/tree/fix/map-keep-camera) |
+| 🔵 ready | to be opened | Same size for all flags on every screen ([#919](https://github.com/barbeau/gpstest/issues/919)) | 🟢 55 | – | – | in the next build | [`fix/flag-icon-size`](https://github.com/isarrider/gpstest/tree/fix/flag-icon-size) |
+| 🟡 open | [#926](https://github.com/barbeau/gpstest/pull/926) | GPX track recording and the Track screen with its values and charts | 🔴 4,380 | 930 | – | already in | [`feature/gpx-track-pr`](https://github.com/isarrider/gpstest/tree/feature/gpx-track-pr) |
+| 🟡 open | [#927](https://github.com/barbeau/gpstest/pull/927) | Constellation order: drag the constellations of the "By satellite" layout into your own order | 🟢 370 | 50 | – | already in, also for the Signals screen | [`feature/gnss-order-pr`](https://github.com/isarrider/gpstest/tree/feature/gnss-order-pr) |
 | 🟡 open | [#922](https://github.com/barbeau/gpstest/pull/922) | SBAS systems by the current PRN list (e.g. 121 is EGNOS, 139 is MSAS; KASS, Pak-SBAS, ANGA, A-SBAS and UK SBAS are new), and their bands | 🟢 60 | 60 | – | already in | [`fix/sbas-prn-assignments`](https://github.com/isarrider/gpstest/tree/fix/sbas-prn-assignments) |
 | 🟡 open | [#923](https://github.com/barbeau/gpstest/pull/923) | Location turned off: no "have a fix" after a rotation (suggested in the review of #892) | 🟢 3 | 120 | – | already in | [`fix/location-off-fix-state`](https://github.com/isarrider/gpstest/tree/fix/location-off-fix-state) |
 | 🟡 open | [#924](https://github.com/barbeau/gpstest/pull/924) | Status: average C/N0 in the satellite details, fix card with its second column at the right edge | 🟢 85 | 10 | – | already in | [`feature/status-cn0-average-and-fix-card`](https://github.com/isarrider/gpstest/tree/feature/status-cn0-average-and-fix-card) |
