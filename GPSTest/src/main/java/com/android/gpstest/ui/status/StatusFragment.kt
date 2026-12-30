@@ -36,7 +36,6 @@ import com.android.gpstest.library.data.EgnosRepository
 import com.android.gpstest.library.data.OsnmaRepository
 import com.android.gpstest.library.data.SignalCheckRepository
 import com.android.gpstest.library.ui.SignalInfoViewModel
-import com.android.gpstest.library.util.PreferenceUtil.darkTheme
 import com.android.gpstest.ui.theme.AppTheme
 import com.android.gpstest.util.UIUtils.isStatusLayoutNew
 import com.android.gpstest.ui.MainActivity
@@ -76,10 +75,7 @@ class StatusFragment : Fragment() {
             // Dispose the Composition when the view's LifecycleOwner is destroyed
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
             setContent {
-                AppTheme(
-                    // TODO - add "system dark setting" as an option in preferences - Issue #277
-                    darkTheme = darkTheme(app, prefs)
-                ) {
+                AppTheme {
                     StatusScreen(
                         viewModel = viewModel,
                         osnmaState = osnmaRepository.state,

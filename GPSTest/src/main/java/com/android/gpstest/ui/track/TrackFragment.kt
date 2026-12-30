@@ -20,10 +20,7 @@ import android.view.ViewGroup
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.fragment.app.Fragment
-import com.android.gpstest.Application.Companion.app
-import com.android.gpstest.Application.Companion.prefs
 import com.android.gpstest.io.GpxTrackRecorder
-import com.android.gpstest.library.util.PreferenceUtil.darkTheme
 import com.android.gpstest.ui.theme.AppTheme
 
 /**
@@ -38,7 +35,7 @@ class TrackFragment : Fragment() {
         return ComposeView(requireContext()).apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
             setContent {
-                AppTheme(darkTheme = darkTheme(app, prefs)) {
+                AppTheme {
                     TrackScreen()
                 }
             }

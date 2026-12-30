@@ -26,11 +26,8 @@ import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
-import com.android.gpstest.Application.Companion.app
-import com.android.gpstest.Application.Companion.prefs
 import com.android.gpstest.R
 import com.android.gpstest.library.ui.SignalInfoViewModel
-import com.android.gpstest.library.util.PreferenceUtil.darkTheme
 import com.android.gpstest.ui.theme.AppTheme
 import com.android.gpstest.util.UIUtils.showGroupedSortByDialog
 import dagger.hilt.android.AndroidEntryPoint
@@ -47,7 +44,7 @@ class SignalsFragment : Fragment() {
         return ComposeView(requireContext()).apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
             setContent {
-                AppTheme(darkTheme = darkTheme(app, prefs)) {
+                AppTheme {
                     SignalsScreen(viewModel = viewModel)
                 }
             }

@@ -33,6 +33,7 @@ import androidx.lifecycle.lifecycleScope
 import com.android.gpstest.Application
 import com.android.gpstest.R
 import com.android.gpstest.library.data.LocationRepository
+import com.android.gpstest.library.util.ColorTheme
 import com.android.gpstest.library.util.MathUtils
 import com.android.gpstest.library.util.PreferenceUtil
 import com.android.gpstest.library.util.PreferenceUtil.newStopTrackingListener
@@ -41,6 +42,7 @@ import com.android.gpstest.map.MapViewModelController
 import com.android.gpstest.map.MapViewModelController.MapInterface
 import com.android.gpstest.map.OnMapClickListener
 import com.android.gpstest.util.MapUtils
+import com.android.gpstest.util.ThemeUtils
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -57,6 +59,7 @@ import org.osmdroid.views.overlay.MapEventsOverlay
 import org.osmdroid.views.overlay.Marker
 import org.osmdroid.views.overlay.Polygon
 import org.osmdroid.views.overlay.Polyline
+import org.osmdroid.views.overlay.TilesOverlay
 import org.osmdroid.views.overlay.gestures.RotationGestureOverlay
 import java.io.UnsupportedEncodingException
 import javax.inject.Inject
@@ -106,6 +109,15 @@ class MapFragment : Fragment(), MapInterface {
         map.setMultiTouchControls(true)
         map.setBuiltInZoomControls(false)
         map.controller.setZoom(3.0)
+        if (ThemeUtils.current() == ColorTheme.NIGHT) {
+            // Dark streets on a light background would light up the whole screen
+            map.overlayManager.tilesOverlay.apply {
+                setColorFilter(TilesOverlay.INVERT_COLORS)
+                // Inverted too: black, with dark gray lines
+                loadingBackgroundColor = Color.WHITE
+                loadingLineColor = Color.LTGRAY
+            }
+        }
         rotationGestureOverlay = RotationGestureOverlay(map)
         rotationGestureOverlay!!.isEnabled = true
         map.overlays.apply {

@@ -62,6 +62,7 @@ import com.android.gpstest.library.util.PreferenceUtil.enableMeasurementsPref
 import com.android.gpstest.library.util.PreferenceUtil.enableNavMessagesPref
 import com.android.gpstest.library.util.PreferenceUtils
 import com.android.gpstest.library.util.SatelliteUtils
+import com.android.gpstest.util.ThemeUtils
 import java.io.IOException
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
@@ -70,7 +71,6 @@ class Preferences : PreferenceActivity(), OnSharedPreferenceChangeListener {
     var forceFullGnssMeasurements: CheckBoxPreference? = null
     var txtMinTime: EditTextPreference? = null
     var txtMinDistance: EditTextPreference? = null
-    var chkDarkTheme: CheckBoxPreference? = null
 
     private var actionBar: Toolbar? = null
 
@@ -94,9 +94,7 @@ class Preferences : PreferenceActivity(), OnSharedPreferenceChangeListener {
 
     public override fun onCreate(savedInstanceState: Bundle?) {
         // Set theme
-        if (prefs.getBoolean(getString(R.string.pref_key_dark_theme), false)) {
-            setTheme(R.style.AppTheme_Dark_NoActionBar)
-        }
+        ThemeUtils.apply(this)
         super.onCreate(savedInstanceState)
         addPreferencesFromResource(R.xml.preferences)
         actionBar?.title = title
@@ -179,9 +177,9 @@ class Preferences : PreferenceActivity(), OnSharedPreferenceChangeListener {
                 ok
             }
 
-        // Check Dark Theme
-        chkDarkTheme = findPreference(getString(R.string.pref_key_dark_theme)) as CheckBoxPreference
-        chkDarkTheme?.onPreferenceChangeListener =
+        val themePreference = findPreference(getString(R.string.pref_key_theme)) as ListPreference
+        themePreference.summary = themePreference.entry
+        themePreference.onPreferenceChangeListener =
             OnPreferenceChangeListener { _: Preference?, _: Any? ->
                 // Destroy and recreate Activity
                 recreate()
