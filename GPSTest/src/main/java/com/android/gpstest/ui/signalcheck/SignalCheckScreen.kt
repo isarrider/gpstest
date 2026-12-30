@@ -56,6 +56,7 @@ import com.android.gpstest.library.data.OsnmaRepository
 import com.android.gpstest.library.data.OsnmaUiState
 import com.android.gpstest.library.data.PhoneSbasStats
 import com.android.gpstest.library.data.SignalCheckRepository
+import com.android.gpstest.library.egnos.SbasUsageState
 import com.android.gpstest.library.galservices.GalileoServicesState
 import com.android.gpstest.library.model.SatelliteStatus
 import com.android.gpstest.library.orbit.OrbitCheckState
@@ -80,7 +81,7 @@ import com.android.gpstest.ui.status.GalileoRepairedCard
 import com.android.gpstest.ui.status.GalileoTechnicalCard
 import com.android.gpstest.ui.status.GalileoVerifiedCard
 import com.android.gpstest.ui.status.PositionCheckCard
-import com.android.gpstest.ui.status.SbasCard
+import com.android.gpstest.ui.status.SbasScreen
 import com.android.gpstest.ui.status.TimeAndOrbitsCard
 import com.android.gpstest.ui.status.osnmaShown
 import com.android.gpstest.ui.status.quantity
@@ -94,7 +95,8 @@ internal class SignalCheckStates(
     val location: Location?,
     val sbas: List<SatelliteStatus>,
     val egnos: EgnosUiState,
-    val phoneSbas: PhoneSbasStats
+    val phoneSbas: PhoneSbasStats,
+    val sbasUsage: SbasUsageState
 )
 
 /**
@@ -120,6 +122,7 @@ fun SignalCheckScreen(
     val sbas by signalCheckRepository.sbasSatellites.collectAsState()
     val egnos by egnosRepository.state.collectAsState()
     val phoneSbas by egnosRepository.phoneSbas.collectAsState()
+    val sbasUsage by signalCheckRepository.sbasUsage.collectAsState()
 
     // Kept when the phone is rotated
     var section by rememberSaveable { mutableStateOf<SignalCheckSection?>(null) }
@@ -128,7 +131,8 @@ fun SignalCheckScreen(
     LaunchedEffect(title) { onTitle(title) }
 
     val states = SignalCheckStates(
-        osnma, services, orbits, position, location, sbas, egnos, phoneSbas
+        osnma, services, orbits, position, location, sbas, egnos, phoneSbas,
+        sbasUsage
     )
     val open = section
     if (open == null) {
@@ -294,9 +298,14 @@ private fun rowText(
             listOfNotNull(position, clock, jumps).joinToString(" · ").ifEmpty { needsPages }
         }
         SignalCheckSection.CORRECTION -> line(Topic.SBAS)?.let {
-            stringResource(
-                R.string.signal_check_line, sbasName(states.sbas), lineValue(it, states)
-            )
+            val percent = states.sbasUsage.usedPercent
+            if (it.level == Level.GOOD && percent != null) {
+                stringResource(R.string.signal_check_row_sbas_share, sbasName(states.sbas), percent)
+            } else {
+                stringResource(
+                    R.string.signal_check_line, sbasName(states.sbas), lineValue(it, states)
+                )
+            }
         } ?: stringResource(R.string.signal_check_row_no_sbas)
         SignalCheckSection.WARNINGS ->
             line(Topic.WARNINGS)?.let { lineValue(it, states) } ?: needsPages
@@ -377,7 +386,9 @@ internal fun SignalCheckDetails(
                 item(key = "time_orbits") { TimeAndOrbitsCard(osnma, states.orbits) }
             }
             SignalCheckSection.CORRECTION -> item(key = "sbas") {
-                SbasCard(states.egnos, states.sbas, states.phoneSbas)
+                SbasScreen(
+                    states.egnos, states.sbas, states.phoneSbas, states.sbasUsage, states.location
+                )
             }
             SignalCheckSection.WARNINGS -> if (shown) item(key = "services") {
                 GalileoServicesCard(

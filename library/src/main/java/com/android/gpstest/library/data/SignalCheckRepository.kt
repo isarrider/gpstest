@@ -21,6 +21,8 @@ import android.location.GnssNavigationMessage
 import android.location.GnssStatus
 import android.location.Location
 import android.os.SystemClock
+import com.android.gpstest.library.egnos.SbasUsageState
+import com.android.gpstest.library.egnos.SbasUsageTracker
 import com.android.gpstest.library.model.GnssType
 import com.android.gpstest.library.model.SatelliteStatus
 import com.android.gpstest.library.orbit.BeidouOrbitReader
@@ -69,6 +71,13 @@ class SignalCheckRepository @Inject constructor(private val osnmaRepository: Osn
     /** The signals of all SBAS satellites the phone receives */
     val sbasSatellites: StateFlow<List<SatelliteStatus>> = _sbasSatellites
 
+    // Only used from the thread that delivers the satellites
+    private val sbasUsageTracker = SbasUsageTracker()
+    private val _sbasUsage = MutableStateFlow(SbasUsageState())
+
+    /** How much of the last 30 minutes the position used SBAS */
+    val sbasUsage: StateFlow<SbasUsageState> = _sbasUsage
+
     private var lastPositionCheckMillis = 0L
 
     // Only accessed from the executor thread
@@ -108,7 +117,15 @@ class SignalCheckRepository @Inject constructor(private val osnmaRepository: Osn
     }
 
     fun onSatellites(satellites: List<SatelliteStatus>) {
-        _sbasSatellites.value = satellites.filter { it.gnssType == GnssType.SBAS }
+        val sbas = satellites.filter { it.gnssType == GnssType.SBAS }
+        _sbasSatellites.value = sbas
+        sbasUsageTracker.add(
+            SystemClock.elapsedRealtime(),
+            hasFix = satellites.any { it.usedInFix },
+            received = sbas.isNotEmpty(),
+            used = sbas.any { it.usedInFix }
+        )
+        _sbasUsage.value = sbasUsageTracker.state
     }
 
     /** Called for every set of raw measurements, usually once a second */

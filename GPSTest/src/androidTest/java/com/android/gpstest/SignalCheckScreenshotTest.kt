@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -36,6 +37,8 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.android.gpstest.library.data.EgnosUiState
 import com.android.gpstest.library.data.OsnmaUiState
 import com.android.gpstest.library.data.PhoneSbasStats
+import com.android.gpstest.library.egnos.SbasUsageState
+import com.android.gpstest.library.egnos.SbasUsageTracker
 import com.android.gpstest.library.galservices.Camf
 import com.android.gpstest.library.galservices.GalileoServicesState
 import com.android.gpstest.library.galservices.ReceivedWarning
@@ -72,6 +75,7 @@ import com.android.gpstest.ui.status.GalileoExplanationCard
 import com.android.gpstest.ui.status.GalileoRepairedCard
 import com.android.gpstest.ui.status.GalileoTechnicalCard
 import com.android.gpstest.ui.status.GalileoVerifiedCard
+import com.android.gpstest.ui.status.SbasScreen
 import com.android.gpstest.ui.theme.AppTheme
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -220,6 +224,35 @@ class SignalCheckScreenshotTest {
         ) {}
     }
 
+    /** 30 minutes: first nothing, then received, then used with a gap */
+    private val sbasUsage = SbasUsageTracker().run {
+        for (second in 0L until 1_800L) {
+            val received = second > 300
+            val used = second > 600 && second !in 1_200..1_380
+            add(second * 1_000, hasFix = true, received = received, used = used)
+        }
+        state
+    }
+
+    @Test
+    fun detailsSbas() = inAllThemes("sbas") {
+        SignalCheckDetails(
+            SignalCheckSection.CORRECTION, states(verified, services, matching)
+        ) {}
+    }
+
+    /** Nothing received: what's for this place, further down the details and explanations */
+    @Test
+    fun detailsSbasNone() = inAllThemes("sbas-none") {
+        LazyColumn(state = LazyListState(0, 900)) {
+            item {
+                SbasScreen(
+                    EgnosUiState(), emptyList(), PhoneSbasStats(), SbasUsageState(), somewhere
+                )
+            }
+        }
+    }
+
     private fun satellite(svn: Int) = SatelliteAuthStatus(
         svn = svn, transmitsOsnma = true, cedAuthBits = 40, cedAuthGst = null, cedCurrent = true,
         cedRepaired = true, timingAuthBits = 0, timingAuthGst = null, tagsOk = 1, tagsFailed = 0,
@@ -273,7 +306,8 @@ class SignalCheckScreenshotTest {
     private fun states(
         osnma: OsnmaUiState, services: GalileoServicesState, position: PositionCheckState
     ) = SignalCheckStates(
-        osnma, services, orbits, position, somewhere, sbas, EgnosUiState(), PhoneSbasStats()
+        osnma, services, orbits, position, somewhere, sbas, EgnosUiState(), PhoneSbasStats(),
+        sbasUsage
     )
 
     private fun inAllThemes(name: String, content: @Composable () -> Unit) {
