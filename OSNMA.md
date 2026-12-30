@@ -40,6 +40,8 @@ tag failed in the last 10 minutes).*
 
 ## The Status card
 
+*In this fork, there's no card of its own: everything below is on the Galileo screen of the [Signal check](GALILEO-SERVICES.md#the-galileo-screen), the state and the satellites under "3 Verified", the other fields under "Technical details". The pictures are of the card in upstream.*
+
 | Field | Meaning |
 | --- | --- |
 | NMA status | Operational, Test or Don't use, as broadcast by Galileo. A ✓ means it was confirmed by a verified signature. |
