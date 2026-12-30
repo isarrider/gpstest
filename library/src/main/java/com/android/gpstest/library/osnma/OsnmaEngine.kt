@@ -1258,6 +1258,8 @@ class OsnmaEngine internal constructor(
      * - Each tag whose pages were received is checked against the MAC look-up table and verified.
      *   The tag MAC binds the PRND, PRNA, GST, counter and NMA status, and fixed tags' Tag-Info
      *   isn't covered by the MACSEQ anyway, so this is as strong as with the complete MACK.
+     * - Of a tag with lost pages, the received bits are compared if there are at least
+     *   [MIN_PARTIAL_BITS], and only those count. See [verifyTagFor].
      */
     private fun processMack(
         pages: PageStore.SubframePages,
@@ -1294,9 +1296,23 @@ class OsnmaEngine internal constructor(
             true
         } else false
 
+        // Tags of which only a part of the bits arrived, by number. The Tag-Info may be missing
+        // as well if it's clear without it that the tag is for the sending satellite
+        val partial = ArrayList<Int>()
+        fun enoughBits(j: Int) = config.partialTags && java.lang.Long.bitCount(
+            pages.receivedMackBits(j * step, chain.tagSizeBits)
+        ) >= MIN_PARTIAL_BITS
+
         val usable = ArrayList<Int>()
         for (j in 1 until mack.numTags) {
-            if (!pages.hasMackBits(j * step, step)) continue
+            if (!pages.hasMackBits(j * step, step)) {
+                if (!enoughBits(j)) continue
+                if (!pages.hasMackBits(j * step + chain.tagSizeBits, 16)) {
+                    partial.add(j)
+                    continue
+                }
+                // With its Tag-Info, it's checked like a complete tag
+            }
             if (j in flex && !macseqVerified) continue
             if (!chain.adkdValid(j, mack.tag(j), prna, gstMack)) {
                 if (macseqVerified && pages.complete) {
@@ -1314,11 +1330,21 @@ class OsnmaEngine internal constructor(
         }
 
         val gstNav = gstMack.addSeconds(-30)
+        fun received(j: Int) = pages.receivedMackBits(j * step, chain.tagSizeBits)
+        for (j in partial) {
+            val slot = MacLookupTable.slot(chain.macLookupTable, msg, j) as? MacLtSlot.Fixed
+            if (slot == null || !slot.selfAuth || (slot.adkd == Adkd.SLOW_MAC) != slowMac) continue
+            verifyTagFor(
+                tagKey, mack, j, null, slot.adkd, prna, prna, gstMack, gstNav, nmaStatus, received(j)
+            )
+        }
         if (!slowMac) {
             // Tag0: self-authentication of the CED and status of the transmitting satellite
-            if (tag0Received) {
+            if (tag0Received || enoughBits(0)) {
+                val cop = if (pages.hasMackBits(chain.tagSizeBits + 12, 4)) mack.cop else null
                 verifyTagFor(
-                    tagKey, mack, 0, mack.cop, Adkd.INAV_CED, prna, prna, gstMack, gstNav, nmaStatus
+                    tagKey, mack, 0, cop, Adkd.INAV_CED, prna, prna, gstMack, gstNav, nmaStatus,
+                    received(0)
                 )
             }
             for (j in usable) {
@@ -1327,7 +1353,7 @@ class OsnmaEngine internal constructor(
                 if (navAdkd && tag.prnd in 1..36) {
                     verifyTagFor(
                         tagKey, mack, j, tag.cop, tag.adkd, tag.prnd, prna, gstMack, gstNav,
-                        nmaStatus
+                        nmaStatus, received(j)
                     )
                 }
                 // Slow MAC tags need a key with an extra delay
@@ -1338,27 +1364,41 @@ class OsnmaEngine internal constructor(
                 if (tag.adkd == Adkd.SLOW_MAC && tag.prnd in 1..36) {
                     verifyTagFor(
                         tagKey, mack, j, tag.cop, Adkd.SLOW_MAC, tag.prnd, prna, gstMack, gstNav,
-                        nmaStatus
+                        nmaStatus, received(j)
                     )
                 }
             }
         }
     }
 
+    /**
+     * Verifies one tag.
+     *
+     * [receivedBits] marks the tag's bits that arrived (see [TeslaKey.verifyTag]). A tag with lost
+     * bits counts only with those it has, like a shorter tag: OSNMA allows tags of 20 bits and
+     * more, which are added up until a satellite has 40 bits ([SatelliteAuthStatus.MIN_AUTH_BITS]).
+     * Nothing is guessed, and a forged tag is as unlikely to get to 40 bits as with complete tags.
+     *
+     * [cop] is null if it was lost. It isn't part of what the tag protects, so a match is as good
+     * as with it; but a mismatch may be due to newer data and isn't a failure then.
+     */
     private fun verifyTagFor(
         key: TeslaKey,
         mack: Mack,
         index: Int,
-        cop: Int,
+        cop: Int?,
         adkd: Adkd,
         prnd: Int,
         prna: Int,
         gstTag: Gst,
         gstNav: Gst,
-        nmaStatus: NmaStatus
+        nmaStatus: NmaStatus,
+        receivedBits: Long
     ) {
         val tagOffset = if (index == 0) 0 else mack.tag(index).tagOffset
         val tagLength = key.chain.tagSizeBits
+        val bitsReceived = java.lang.Long.bitCount(receivedBits)
+        val isPartial = bitsReceived < tagLength
         val isTiming = adkd == Adkd.INAV_TIMING
         val navBits = if (isTiming) NavDataStore.TIMING_BITS else NavDataStore.CED_BITS
         val tagPrnd = if (index == 0) null else prnd
@@ -1367,7 +1407,7 @@ class OsnmaEngine internal constructor(
             // Dummy tag: the navigation data field is all zeros
             val ok = key.verifyTag(
                 mack.data, tagOffset, tagLength, gstTag, tagPrnd, prna, ctr, nmaStatus, null,
-                navBits
+                navBits, receivedBits
             )
             if (ok) stats.dummyTagsOk++ else stats.dummyTagsFailed++
             return
@@ -1380,11 +1420,15 @@ class OsnmaEngine internal constructor(
         // data was received before the TESLA key that verifies the tag was published, so it
         // can't have been made to match. Satellites send the same orbit data for up to some
         // hours, so this verifies satellites whose newest pages were lost.
-        val olderThanCop = nav.maxAge + 1 > cop
+        val olderThanCop = cop != null && nav.maxAge + 1 > cop
         val ok = key.verifyTag(
             mack.data, tagOffset, tagLength, gstTag, tagPrnd, prna, ctr, nmaStatus, nav.bits,
-            navBits
+            navBits, receivedBits
         )
+        if (cop == null && !ok) {
+            stats.tagsPartialNotMatching++
+            return
+        }
         if (olderThanCop && !ok) {
             stats.tagsOlderDataNotMatching++
             return
@@ -1393,6 +1437,7 @@ class OsnmaEngine internal constructor(
         val sat = satellites.getOrPut(prnd) { SatTracking() }
         if (ok) {
             stats.tagsOk++
+            if (isPartial) stats.tagsOkPartial++
             when (adkd) {
                 Adkd.INAV_CED -> stats.tagsOkAdkd0++
                 Adkd.INAV_TIMING -> stats.tagsOkAdkd4++
@@ -1403,7 +1448,7 @@ class OsnmaEngine internal constructor(
             // Only an operational or test NMA status lets the tag count towards authentication
             if (nmaStatus == NmaStatus.OPERATIONAL || nmaStatus == NmaStatus.TEST) {
                 (if (isTiming) sat.timing else sat.ced)
-                    .add(nav.bits, tagLength, gstTag, nav.repaired, prna)
+                    .add(nav.bits, bitsReceived, gstTag, nav.repaired, prna)
             }
         } else {
             stats.tagsFailed++
@@ -1551,6 +1596,12 @@ class OsnmaEngine internal constructor(
         private const val MAX_WARM_START_FAILURES = 3
         private const val LONG_DERIVATION_SUBFRAMES = 2
         private const val PAGE_STORE_DEPTH = 13
+
+        /**
+         * Fewest received bits of a tag that are worth comparing: the length of the shortest tags
+         * OSNMA allows (ICD Table 10). With fewer, a wrong tag could match by chance too often
+         */
+        internal const val MIN_PARTIAL_BITS = 20
         /** Pages into the next subframe (6 s) to wait before flushing the previous subframe */
         private const val SUBFRAME_FLUSH_JITTER_PAGES = 3
     }
@@ -1600,6 +1651,13 @@ data class OsnmaStatistics(
      * by now, so these aren't failures
      */
     var tagsOlderDataNotMatching: Int = 0,
+    /** Of [tagsOk], those of which some bits were lost: only the received ones count */
+    var tagsOkPartial: Int = 0,
+    /**
+     * Tags with lost bits whose cut-off point was lost, too, and that didn't match: they may be
+     * for newer data, so they aren't counted as failed
+     */
+    var tagsPartialNotMatching: Int = 0,
     var dummyTagsOk: Int = 0,
     var dummyTagsFailed: Int = 0
 ) {

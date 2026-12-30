@@ -165,6 +165,10 @@ class TeslaKey internal constructor(
     /**
      * Verifies a tag (ICD section 6.7). [prnd] is null for Tag0. [navData] holds [navDataBits]
      * bits; for a dummy tag (COP = 0) pass null to authenticate an all-zero navigation data field.
+     *
+     * [receivedBits] marks the bits of the tag to compare, the first one highest: those of lost
+     * pages say nothing. Every bit of a MAC is as good as any other, so what a match is worth only
+     * depends on their number.
      */
     internal fun verifyTag(
         mack: ByteArray,
@@ -176,7 +180,8 @@ class TeslaKey internal constructor(
         ctr: Int,
         nmaStatus: NmaStatus,
         navData: ByteArray?,
-        navDataBits: Int
+        navDataBits: Int,
+        receivedBits: Long = -1L ushr (64 - tagLength)
     ): Boolean {
         val w = BitWriter(96)
         if (prnd != null) w.put(prnd.toLong(), 8)
@@ -187,7 +192,8 @@ class TeslaKey internal constructor(
             .put(nmaStatus.ordinal.toLong(), 2)
         if (navData != null) w.putBits(navData, 0, navDataBits) else w.putZeros(navDataBits)
         val computed = mac(w.toByteArray())
-        return Bits.equal(computed, 0, mack, tagOffset, tagLength)
+        val difference = Bits.read(computed, 0, tagLength) xor Bits.read(mack, tagOffset, tagLength)
+        return difference and receivedBits == 0L
     }
 
     /**

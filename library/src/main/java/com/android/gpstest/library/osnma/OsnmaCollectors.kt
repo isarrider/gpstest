@@ -50,6 +50,18 @@ internal class PageStore(private val depthSubframes: Int = 13) {
             for (page in start / 32..(start + length - 1) / 32) if (!has(page)) return false
             return true
         }
+
+        /**
+         * One bit for each of the MACK bits [start, start + length), the first one highest: set if
+         * its page was received. At most 64 bits
+         */
+        fun receivedMackBits(start: Int, length: Int): Long {
+            var received = 0L
+            for (bit in start until start + length) {
+                received = received shl 1 or (if (has(bit / 32)) 1L else 0L)
+            }
+            return received
+        }
     }
 
     private val bySubframe = LinkedHashMap<Gst, HashMap<Int, SubframePages>>()
