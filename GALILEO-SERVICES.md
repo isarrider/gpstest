@@ -15,27 +15,41 @@ Fork only. What the app finds out about the signals beyond the position: whether
 
 | Row | Details | Answers |
 | --- | --- | --- |
-| Galileo | [Received, repaired, verified](#the-galileo-screen) | Is the orbit data of the satellites signed by Galileo, and how much of it arrives? |
-| Position and time | Position check | Does the phone's position fit the verified satellites? |
-| | Time and orbits | Is the phone's clock right, and does new orbit data fit the previous one? |
+| Galileo | [Received, repaired, verified, position and time](#the-galileo-screen) | Is the orbit data of the satellites signed by Galileo? Do the phone's position and clock fit the verified satellites? |
+| Other systems | [GPS and BeiDou](#other-systems) | Does anything contradict? These systems can't be verified |
 | Correction (SBAS) | [SBAS](SBAS.md) | Does the phone receive EGNOS, WAAS or another system, use it, and where do the satellites stand? |
 | Emergency warnings | Galileo services | Is there a public warning (EWSS)? Is Galileo answering emergency beacons (SAR)? |
 
-The Galileo row is green when satellites are verified and most pages arrive, and yellow when many pages are missing (less than 80 %), also while satellites are verified. Many pages or repairs alone don't make it green.
+The Galileo row is green when satellites are verified, position and clock fit and most pages arrive, and yellow when many pages are missing (less than 80 %), also while satellites are verified. Many pages or repairs alone don't make it green.
 
 ## The Galileo screen
 
-Orbit data goes through three steps, and the screen shows them in this order, below one answer ("4 satellites are genuine"). So it's visible that the repair is what makes some satellites verifiable. Code: `GPSTest/…/ui/status/GalileoCards.kt`, `OsnmaCard.kt`, `OrbitRepair.kt`.
+Orbit data goes through three steps, and the fourth uses the result to check position and time. The screen shows them in this order, below one answer ("Position and time checked"). So it's visible that the repair is what makes some satellites verifiable, and that position and time can only be trusted because of them. Code: `GPSTest/…/ui/status/GalileoCards.kt`, `OsnmaCard.kt`, `OrbitRepair.kt`, `PositionAndTimeCard.kt`.
 
 | Card | Shows |
 | --- | --- |
 | 1 Received | share of the pages that arrived, per satellite and over 30 minutes, see [Page reception](#page-reception) |
 | 2 Repaired | orbit data blocks received, rebuilt or missing, and repaired keys, see [Repaired reception](#repaired-reception) |
-| 3 Verified | state of [OSNMA](OSNMA.md), satellites verified with and without step 2, and which ones |
-| Technical details | keys, tags, pages, timing and the latest events, each with a line that says what it means |
+| 3 Verified | satellites verified with [OSNMA](OSNMA.md), with and without step 2, and which ones. While nothing is verified, the progress of the root key; failed satellites and warnings only if there are any |
+| 4 Position and time | the phone's position compared with one from the satellites of step 3 only, UTC from Galileo, and how far off the phone's clock is |
+| Technical details | which satellite verified which, keys, tags, pages, timing and the latest events, each with a line that says what it means |
 | What does this mean? | pages, repair, OSNMA, root key and the limits in plain words |
 
 All cards are open at first and fold with a tap on their title. The app remembers which are folded, also after it was closed.
+
+## Seals for position and time
+
+On the Status screen, the latitude and the time have a seal. A tap on it opens the Galileo screen. Without OSNMA, or on phones without Galileo pages, there's none. Code: `library/…/signalcheck/VerifiedSeal.kt`.
+
+| Seal | Position | Time |
+| --- | --- | --- |
+| 🟢 checked with Galileo | at least 4 verified satellites, and the position calculated from them matches | the time of the fix is within 3 s of the time from verified data |
+| ⚪ not checked (yet) | one of these is missing | no verified time yet |
+| 🔴 doesn't fit | the position differs | the time differs by more |
+
+Both green seals also need a trusted time from the network within 15 s of Galileo's, and no satellite that failed the check in the last 10 minutes. The time of the fix is judged, not the phone's clock: if only the clock is wrong, the seal stays green and step 4 says so.
+
+**Checked doesn't mean proven.** OSNMA proves where the data comes from, not how far away the satellite is. Someone who records all genuine signals and sends them again right away gets a green seal, too.
 
 ## Emergency warnings and rescue replies
 
@@ -88,7 +102,31 @@ Tested with calculated measurements and with real ones: two minutes of raw measu
 | GPS | 113 | all | 14 m | – |
 | BeiDou | 111 | all | 7 m | – |
 
-In the app only Galileo counts, and only satellites whose data OSNMA verified: at least four at once, which takes some minutes.
+For the position check only Galileo counts, and only satellites whose data OSNMA verified: at least four at once, which takes some minutes.
+
+## Other systems
+
+GPS and BeiDou don't sign the data of their open signals, so nobody can verify them. These checks only look for contradictions. They also work on phones without Galileo pages. Code: `library/…/orbit/SystemPositions.kt`, `library/…/signalcheck/SignalStrengthCheck.kt`, `GPSTest/…/ui/status/OtherSystemsCards.kt`.
+
+| Check | A problem or a hint |
+| --- | --- |
+| **Position by system**: one position from GPS alone and one from BeiDou alone, compared with the one from verified Galileo satellites, or with the phone's as long as there's none | 🔴 if one differs (limit as above) in every comparison for 30 seconds. Whoever forges only GPS, the usual case, moves only that one |
+| [Orbit data check](#orbit-data-check) | 🔴 if new data doesn't continue the previous one |
+| **Signal strength**: the receiver's gain (AGC) compared with its median in the first minute | 🟡 if it's more than 10 dB lower for 20 seconds: something strong is on the frequency |
+| **Signal strength**: how much the satellites differ (standard deviation of C/N0 of at least 8 GPS and Galileo satellites) | 🟡 if it's less than 1.5 dB for 20 seconds with an average of at least 30 dB-Hz: a single transmitter sends all of them equally strong |
+
+The strength is never a problem by itself, only a hint. GPS uses L1 C/A, BeiDou B1I of its MEO and IGSO satellites. GLONASS isn't used: its orbit data has another form.
+
+Replayed logs of a Pixel 8 Pro (all received orbit data, incl. unverified Galileo data):
+
+| | Result |
+| --- | --- |
+| GPS alone | 645 comparisons, all match; median 8 to 24 m, largest 241 m |
+| BeiDou alone | 580 comparisons, all match; median 7 to 21 m, largest 135 m |
+| Gain | at most 4.2 dB below its usual value |
+| Differences in strength | never below 3 dB |
+
+No log contains forged signals or interference, so whether these are found is only tested with calculated data.
 
 ## Notifications
 
@@ -210,6 +248,8 @@ GALILEO_PAGES,UnixTimeMillis,Percent5Min,ReceivedOfExpectedPerSatellite,PercentL
 RESCUE_REPLIES,UnixTimeMillis,Tests,Acknowledgements,Other,BeaconsAnswered
 EWSS_WARNING,UnixTimeMillis,Satellites,CamfHex
 POSITION_CHECK,UnixTimeMillis,Result,Satellites,DistanceMeters,HeightDifferenceMeters,ExpectedErrorMeters
+SYSTEM_POSITIONS,UnixTimeMillis,ComparedWith,GpsResult,GpsSatellites,GpsDistanceMeters,BeiDouResult,BeiDouSatellites,BeiDouDistanceMeters
+SIGNAL_STRENGTH,UnixTimeMillis,GainChangeDb,SpreadDb,Satellites,StrongSignal,TooEven
 ORBIT_CHECK,UnixTimeMillis,Galileo,Gps,BeiDou,Comparisons,LargestMeters,JumpsOrbitAndClockMeters
 OSNMA_REPAIRS,UnixTimeMillis,Words,RootKeyParts,TeslaKeys,RootKeysWithoutPadding,BytesDropped,VerifiedThanksTo
 REPAIR_COMPARISON,UnixTimeMillis,VerifiedWithRepair,VerifiedWithoutRepair,FirstWithRepairSeconds,FirstWithoutRepairSeconds
