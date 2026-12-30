@@ -328,7 +328,7 @@ class PrScreenshots {
             item {
                 SbasScreen(
                     EgnosUiState(
-                        enabled = true, connection = EgnosConnection.NOT_CONFIGURED
+                        connection = EgnosConnection.NOT_CONFIGURED
                     ), emptyList(), PhoneSbasStats(), SbasUsageState(), somewhere
                 )
             }
