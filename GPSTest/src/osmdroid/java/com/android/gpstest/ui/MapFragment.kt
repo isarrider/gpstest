@@ -113,8 +113,9 @@ class MapFragment : Fragment(), MapInterface {
             // Dark streets on a light background would light up the whole screen
             map.overlayManager.tilesOverlay.apply {
                 setColorFilter(TilesOverlay.INVERT_COLORS)
-                loadingBackgroundColor = Color.BLACK
-                loadingLineColor = Color.DKGRAY
+                // Inverted too: black, with dark gray lines
+                loadingBackgroundColor = Color.WHITE
+                loadingLineColor = Color.LTGRAY
             }
         }
         rotationGestureOverlay = RotationGestureOverlay(map)

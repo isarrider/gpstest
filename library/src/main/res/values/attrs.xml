@@ -20,6 +20,8 @@
     <attr name="appPopupOverlay" format="reference"/>
     <!-- Background of the cards on the Sky screen -->
     <attr name="appCardColor" format="reference|color"/>
+    <!-- Drawn over a card: the touch feedback, or the outline of a black card -->
+    <attr name="appCardForeground" format="reference"/>
 
     <declare-styleable name="ScrimInsetsView">
         <attr name="obaInsetForeground" format="reference|color"/>
