@@ -814,19 +814,12 @@
     <string name="osnma_trusting_parity">The device doesn\'t seem to provide I/NAV CRC bits, so its parity check is used instead.</string>
     <string name="osnma_explanation">OSNMA lets receivers check that Galileo ephemeris, clock and health data really come from Galileo. A satellite is authenticated once at least 40 bits of MAC tags have been verified on the data it currently broadcasts. In the satellite list and the sky view, a green seal with a check mark next to a Galileo satellite means its data is authenticated, a red seal with an exclamation mark that one of its tags failed in the last 10 minutes. Failed tags can come from corrupted data or wrong timing, but also from spoofing.</string>
     <!-- EGNOS card on the Status screen -->
-    <string name="egnos_chip_on_device">On device</string>
     <string name="egnos_chip_setup">Setup needed</string>
     <string name="egnos_chip_idle">Not tracking</string>
     <string name="egnos_chip_connecting">Connecting</string>
     <string name="egnos_chip_live">Live</string>
     <string name="egnos_chip_live_phone">Live from phone</string>
-    <string name="sbas_card_title">SBAS</string>
-    <string name="sbas_none_in_view">No SBAS satellite in view</string>
-    <string name="egnos_summary_in_view">%1$s in view</string>
-    <string name="egnos_summary_none_in_view">none in view</string>
-    <string name="egnos_summary_used">used in fix</string>
-    <string name="egnos_summary_not_used">not used in fix</string>
-    <string name="egnos_geo_not_in_view_value">%1$s, not in view</string>
+    <string name="sbas_none_in_view">No correction satellite received</string>
     <string name="egnos_geo_test">test (MT 0)</string>
     <string name="egnos_label_source">Data from</string>
     <string name="egnos_source_edas">EDAS (internet)</string>
@@ -835,7 +828,6 @@
     <string name="egnos_chip_dont_use">Don\'t use</string>
     <string name="egnos_chip_login_failed">Login failed</string>
     <string name="egnos_chip_offline">Offline</string>
-    <string name="egnos_summary_corrected">%1$d sats corrected</string>
     <string name="egnos_label_connection">Connection</string>
     <string name="egnos_label_messages">Messages</string>
     <string name="egnos_label_types">Types</string>
@@ -846,7 +838,6 @@
     <string name="egnos_label_long_term">Long-term</string>
     <string name="egnos_label_iono">Ionosphere</string>
     <string name="egnos_label_almanac">GEO almanac</string>
-    <string name="egnos_geo_value">%1$s, %2$s, %3$s</string>
     <string name="egnos_geo_used">used in fix</string>
     <string name="egnos_geo_not_used">not used in fix</string>
     <string name="egnos_geo_no_cn0">no signal</string>
@@ -881,7 +872,6 @@
     <string name="egnos_dont_use_warning">This GEO broadcasts Message Type 0: EGNOS must not be used (e.g. a GEO in test). The corrections below are shown for information only.</string>
     <string name="egnos_off_hint">No SBAS messages from this phone so far (see From phone). For EGNOS, a free EDAS account gets them over the internet instead: register for EDAS and enter the SISNeT server and your login in Settings.</string>
     <string name="egnos_setup_hint">Enter the SISNeT server, port and your EDAS login in Settings.</string>
-    <string name="egnos_explanation">SBAS (EGNOS, WAAS, MSAS and others) sends corrections for the GPS (and GLONASS) satellites listed in its PRN mask: fast corrections of the range, long-term corrections of orbit and clock, and ionospheric delays on a grid. UDRE is the error bound of a satellite\'s corrected range. The messages come from the phone itself where it delivers them, or for EGNOS from EDAS over the internet, and are only shown here; the phone decides on its own whether it uses SBAS for its position. Tap a satellite in the list for its correction.</string>
 
     <!-- Galileo OSNMA settings -->
     <string name="pref_osnma_category_title">Galileo OSNMA</string>
@@ -1313,10 +1303,10 @@
     <!-- A check and its result, e.g. "Position: Differs by 2986 m" -->
     <string name="signal_check_line">%1$s: %2$s</string>
     <string name="signal_check_row_position_time">Position and time</string>
-    <string name="signal_check_row_correction">Correction</string>
+    <string name="signal_check_row_correction">Correction (SBAS)</string>
     <string name="signal_check_row_warnings">Emergency warnings</string>
     <string name="signal_check_row_needs_pages">Needs Galileo pages</string>
-    <string name="signal_check_row_no_sbas">No correction satellite in view</string>
+    <string name="signal_check_row_no_sbas">No correction satellite received</string>
     <string name="signal_check_row_clock">clock %1$s</string>
     <string name="signal_check_row_pages">%1$d%% of the Galileo pages</string>
     <string name="signal_check_row_pages_early">Counting the Galileo pages</string>
@@ -1412,4 +1402,75 @@
     <string name="osnma_meaning_gst">The time the satellites send: week number, day and time.</string>
     <string name="osnma_meaning_timing">How the app knows when a page was sent. Phones don\'t say it directly.</string>
     <string name="osnma_meaning_clock_offset">How far the phone\'s clock is off. More than 15 seconds makes checking unsafe, as keys are already public by then.</string>
+
+    <!-- Signal check: SBAS screen -->
+    <string name="sbas_answer_used">%1$s is used for your position</string>
+    <string name="sbas_answer_used_text">The phone uses its satellites right now.</string>
+    <string name="sbas_answer_share">Used %1$d%% of the time in the last 30 minutes</string>
+    <plurals name="sbas_answer_corrected">
+        <item quantity="one">%1$d satellite corrected</item>
+        <item quantity="other">%1$d satellites corrected</item>
+    </plurals>
+    <string name="sbas_answer_not_used">%1$s is received, but not used</string>
+    <string name="sbas_answer_not_used_text">The phone decides that itself, e.g. because the signal is too weak.</string>
+    <string name="sbas_answer_none_local">%1$s is the system for your area. See below where its satellites stand.</string>
+    <string name="sbas_answer_none_text">Something may be in the way, or there\'s no system for your area.</string>
+    <string name="sbas_where_title">Where to look</string>
+    <string name="sbas_where_subtitle">Fixed points in the sky, so keep this direction clear</string>
+    <string name="sbas_where_none">The satellites show here as soon as the phone knows its position or receives one of them.</string>
+    <string name="sbas_where_no_position">The direction shows as soon as the phone knows its position.</string>
+    <!-- E.g. "SSE, 30° up": compass point, and height above the horizon -->
+    <string name="sbas_direction">%1$s, %2$d° up</string>
+    <string name="sbas_direction_below">Below the horizon</string>
+    <string name="sbas_not_received">Not received</string>
+    <!-- Compass points, clockwise from north -->
+    <string-array name="compass_points">
+        <item>N</item>
+        <item>NNE</item>
+        <item>NE</item>
+        <item>ENE</item>
+        <item>E</item>
+        <item>ESE</item>
+        <item>SE</item>
+        <item>SSE</item>
+        <item>S</item>
+        <item>SSW</item>
+        <item>SW</item>
+        <item>WSW</item>
+        <item>W</item>
+        <item>WNW</item>
+        <item>NW</item>
+        <item>NNW</item>
+    </string-array>
+    <string name="sbas_usage_title">Used over time</string>
+    <string name="sbas_usage_subtitle">Each block is one minute</string>
+    <string name="sbas_usage_early">Collecting data. This needs a position.</string>
+    <string name="sbas_usage_used">Used</string>
+    <string name="sbas_usage_received">Received, not used</string>
+    <string name="sbas_usage_none">Not received</string>
+    <string name="signal_check_row_sbas_share">%1$s, used %2$d%% of the time</string>
+    <!-- What does this mean? -->
+    <string name="sbas_meaning_what">What is SBAS?</string>
+    <string name="sbas_meaning_what_text">Stations on the ground measure how far off the signals of the navigation satellites are, and SBAS satellites send the corrections. That makes a position more accurate, and it warns within seconds if a satellite sends wrong data. Aircraft use it to land. Each region has its own system: EGNOS in Europe, WAAS in North America, MSAS in Japan and so on.</string>
+    <string name="sbas_meaning_where">Why always the same direction?</string>
+    <string name="sbas_meaning_where_text">SBAS satellites turn with the Earth, about 36,000 km above the equator. Seen from one place, they never move, so a house or tree in the way stays in the way. The further north or south you are, the lower they stand. Indoors they\'re rarely received.</string>
+    <string name="sbas_meaning_used">Used or only received</string>
+    <string name="sbas_meaning_used_text">The phone decides itself whether it uses an SBAS satellite. Android only tells that it\'s used, not how much it helps, and SBAS can\'t be switched off to compare.</string>
+    <string name="sbas_meaning_corrections">What gets corrected</string>
+    <string name="sbas_meaning_corrections_text">The orbit and clock of each satellite, and the delay of the signals in the ionosphere, a layer of the upper atmosphere. EGNOS and most other systems correct GPS only. UDRE says how far off a corrected distance can still be.</string>
+    <string name="sbas_meaning_messages">Why is there little under Technical details?</string>
+    <string name="sbas_meaning_messages_text">The corrections are in messages, and many phones don\'t pass them on to apps, even if they use them themselves. The answer at the top, the directions and the time used work without them.</string>
+    <!-- One line below each technical value -->
+    <string name="sbas_meaning_row_connection">The server that sends EGNOS messages over the internet.</string>
+    <string name="sbas_meaning_row_phone_sbas">Which messages the phone passes on to apps, counted since the app started.</string>
+    <string name="sbas_meaning_row_messages">How many arrived, and how many were damaged.</string>
+    <string name="sbas_meaning_row_types">MT is the message type: 1 lists the satellites, 2 to 5 correct them, 26 is about the ionosphere.</string>
+    <string name="sbas_meaning_row_mask">The list of satellites the system corrects. Without it, corrections can\'t be read.</string>
+    <string name="sbas_meaning_row_corrected">These have a current correction and may be used.</string>
+    <string name="sbas_meaning_row_not_monitored">On the list, but the system can\'t say anything about them right now.</string>
+    <string name="sbas_meaning_row_dont_use">The system warns against using these.</string>
+    <string name="sbas_meaning_row_long_term">Slow corrections of orbit and clock, valid for some minutes.</string>
+    <string name="sbas_meaning_row_iono">Points on a map with a known delay of the signals. The phone uses those around it.</string>
+    <string name="sbas_meaning_row_almanac">The SBAS satellites the system announces, and whether they can be used like a GPS satellite (ranging).</string>
+    <string name="sbas_meaning_row_galmon">What volunteers\' receivers around the world hear.</string>
 </resources>

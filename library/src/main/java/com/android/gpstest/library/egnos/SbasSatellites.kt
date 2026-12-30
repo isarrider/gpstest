@@ -44,7 +44,15 @@ object SbasSatellites {
         val name: String?,
         /** Orbital position, e.g. "5° W", or a range if the slot isn't decided yet */
         val position: String
-    )
+    ) {
+        /** [position] in degrees east (west is negative), or null if it isn't decided yet */
+        val longitude: Double?
+            get() = LONGITUDE.matchEntire(position)?.destructured?.let { (degrees, side) ->
+                degrees.toDouble() * if (side == "W") -1 else 1
+            }
+    }
+
+    private val LONGITUDE = Regex("""([0-9.]+)° ([EW])""")
 
     private val geos = listOf(
         // ASECNA's SBAS for Africa and the Indian Ocean (ANGA): satellite and slot not decided yet

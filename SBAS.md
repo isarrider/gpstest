@@ -3,24 +3,40 @@
 SBAS (Satellite Based Augmentation Systems) are regional systems whose geostationary satellites
 (GEOs) broadcast corrections and integrity data for GPS (and GLONASS) on the GPS L1 frequency:
 EGNOS in Europe, WAAS in North America, MSAS in Japan, GAGAN in India, and others. GPSTest shows
-them on the **SBAS** card of the Status screen. EGNOS, Europe's SBAS, has an extra: its messages
+them on the screen **Correction (SBAS)** of the [Signal check](GALILEO-SERVICES.md). EGNOS, Europe's SBAS, has an extra: its messages
 can also come from the internet (EDAS, below).
 
 ## On the device
 
-The Status screen always shows the **SBAS** card, foldable like the OSNMA card (tap it). Folded, it
-sums up the GEOs the phone receives by system, whether the fix uses any of them and, if there is
-SBAS data, how many satellites are corrected (e.g. "EGNOS 2, SDCM 1 in view · used in fix · 8 sats
-corrected"). Expanded, without any setup, it shows:
+The screen works on every phone, without any setup and without SBAS messages:
 
-- the GEOs by system: for every system the phone receives a GEO of, or got messages from, all of
-  that system's GEOs by PRN, name and orbital position, with C/N0 and whether the phone uses it in
-  the fix, or "not in view" if the phone doesn't receive it; "test (MT 0)" if its messages from
-  the phone say "don't use". Systems the phone doesn't see aren't listed, so it isn't a list of 30
-  GEOs worldwide; without any SBAS GEO it says "No SBAS satellite in view",
-- **From phone**: whether the phone delivers SBAS messages itself, and which navigation messages
-  it delivers (see below),
-- the SBAS data decoded from the phone's own SBAS messages, if it delivers them.
+- **One answer**: whether the phone uses SBAS for the position, receives it without using it, or
+  doesn't receive it. If there's SBAS data (below), it also says how many satellites are corrected.
+  Android only tells that a satellite is used, not how much it helps, and SBAS can't be switched
+  off, so the app makes no claim about accuracy.
+- **Where to look**: the satellites (GEOs) of every system the phone receives, or got messages
+  from, and of the system made for the place, so there's something to look for while none is
+  received. For each: PRN, name and orbital position, the direction and height in the sky (e.g.
+  "SSE, 30° up"), and C/N0 with use in the fix, or "Not received"; "test (MT 0)" if its messages
+  from the phone say "don't use".
+- **Used over time**: the last 30 minutes, one block per minute.
+- **Technical details**: which messages the phone delivers, and the SBAS data decoded from them or
+  from EDAS (see below), each value with a line that says what it means.
+- **What does this mean?**: SBAS in plain words.
+
+The last two are open at first and fold with a tap on their title.
+
+### Direction and share of the time
+
+- A GEO turns with the Earth, so its direction only depends on the place. `GeoDirection` calculates
+  it from the orbital position and the phone's position, also for GEOs that aren't received. The
+  Earth is taken as a sphere, which is good for a few tenths of a degree; older GEOs also swing by
+  some degrees a day. North is true north. The position isn't logged or sent for it.
+- `SbasRegions` has rough boxes around the service areas of EGNOS, WAAS, MSAS, GAGAN, KASS, BDSBAS
+  and SouthPAN. They only decide what's listed while nothing is received.
+- `SbasUsage` counts the satellite updates (usually one per second) with a position, and those in
+  which the position used an SBAS satellite. Time without a position doesn't count. A block is
+  "used" if that was so for at least half of the minute.
 
 The satellite details of the SBAS groups (tap the satellite) show the same name and position.
 
@@ -72,12 +88,12 @@ yet.
 
 Which GEO of a system is operational or in test isn't in the list and changes more often (e.g.
 EGNOS PRN 121 became operational and PRN 123 moved to test in 2025), so GPSTest doesn't hard-code
-it. A GEO in test broadcasts Message Type 0 ("don't use"), which the card shows when the phone
+it. A GEO in test broadcasts Message Type 0 ("don't use"), which the screen shows when the phone
 delivers its messages or EDAS is set up.
 
 ## Worldwide status from galmon (fork only)
 
-With **Settings → SBAS → Worldwide status from galmon** turned on (off by default), the card adds,
+With **Settings → SBAS → Worldwide status from galmon** turned on (off by default), the screen adds,
 for each GEO listed, its status as heard by [galmon](https://galmon.eu/sbas.html): an open GNSS
 monitoring network run by volunteers, whose receivers around the world decode the SBAS messages.
 That shows which GEOs are operational (*worldwide OK*) and which are in test (*worldwide: don't
@@ -88,7 +104,7 @@ without any login. A GEO no galmon receiver heard for 5 minutes shows *not heard
 GPSTest reads galmon's `https://galmon.eu/sbas.json` (made by `navparse.cc` in
 [galmon's code](https://github.com/berthubert/galmon)): per SBAS PRN, its health, when it was
 last heard and by how many receivers. It holds no corrections. It's fetched once a minute, and
-only while the SBAS card is open; galmon.eu sees the phone's IP address. galmon states no terms for
+only while the SBAS screen is open; galmon.eu sees the phone's IP address. galmon states no terms for
 this data and is run by volunteers, which is why the setting is off by default and the load kept
 low. This is only in the fork (`GalmonSbasStatus`), not proposed upstream.
 
@@ -107,7 +123,7 @@ I/NAV 3,377 · GPS L1 C/A 1,204"), so "no SBAS messages" can be told from "no na
 at all".
 
 If the phone delivers SBAS messages, GPSTest decodes them, **without any login**, for any SBAS
-system (all use the same message format, RTCA DO-229), and the card shows the same data as with
+system (all use the same message format, RTCA DO-229), and the screen shows the same data as with
 EDAS (below), with the chip *Live from phone* and *Data from: EGNOS, PRN 121 (phone)*. Each GEO's
 messages are kept apart, and the data comes from one GEO that sent in the last 30 s, chosen in this
 order:
