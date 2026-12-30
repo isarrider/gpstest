@@ -9,10 +9,35 @@ GPSTest allows you to output raw data about GNSS/GPS to files as well as the And
 You can enable file logging in GPSTest via the Settings. By default file logging is turned off for all data to avoid unnecessarily filling up storage space.
 
 Steps to log and view data:
-1. In the GPSTest app, go to "Settings", scroll down, tap on "Logging and Output" and under "File Output" make sure the box is checked for each data output type you'd like to see (see next sections).
+1. In the GPSTest app, go to "Settings", scroll down, tap on "Logging and Output" and under "Log file" turn on what you'd like to have in it (see the table below).
 1. You can share CSV and JSON log files via the "Share" button in the top action bar of the app, or by copying them off internal memory or SD card over USB.
 
 *Note: The file output from GPSTest is buffered, so if you manually copy the file off the device while the app is running you can end up with a partial file if the buffer hasn't been fully flushed. You can force the flush of the buffer by tapping the "Share" button in the app and sharing the file or the "Stop" button in the notification, and then if you refresh your file view you should get the complete file with all your data.*
+
+#### Which setting writes what into which file
+
+There are three kinds of files, all in `Download/GPSTest`:
+
+| File | Started by | Contains |
+| --- | --- | --- |
+| `gnss_log_<date and time>.txt` | any switch under "Log file" | one text file for all switches, comma-separated; each switch adds its own lines |
+| `gnss_log_<date and time>.json` | the switch under "Antenna file" | only the antenna info |
+| `gpstest_track_<date and time>.gpx` | the record button at the top of the screen | the track, see [Recording GPX tracks](#recording-gpx-tracks) |
+
+The switches under "Log file" and the lines they add. The sizes are from logs of a Pixel 8 Pro with a clear view of the sky:
+
+| Switch | Lines | Size per hour |
+| --- | --- | --- |
+| Galileo OSNMA and Signal check | `OSNMA`, `OSNMA_KROOT`, `GALILEO_PAGES`, `POSITION_CHECK`, `KNOWN_ISSUE` and [more](GALILEO-SERVICES.md#log-file) | under 1 MB |
+| Location | `Fix` | under 1 MB |
+| Satellite status (GnssStatus) | `Status` | 13 MB |
+| GNSS Measurements | `Raw` | 60 MB |
+| Navigation Messages | `Nav` | 1 to 2 MB |
+| NMEA | `NMEA` | 21 MB |
+| Orientation | `OrientationDeg` | not measured |
+| Antenna info in the log file | `GnssAntennaInfo` | tiny |
+
+The switches don't depend on each other: the results of the Signal check are complete without the raw data. The settings under "Android Studio (Logcat), no file" save nothing on the phone.
 
 #### Data output - CSV
 
@@ -150,7 +175,7 @@ Here are a few more additional pieces of information on the following formats, w
 * rollDeg - Roll, angle of rotation about the y axis. This value represents the angle between a plane perpendicular to the device's screen and a plane perpendicular to the ground.
 * pitchDeg - Pitch, angle of rotation about the x axis. This value represents the angle between a plane parallel to the device's screen and a plane parallel to the ground.
 
-`OSNMA` - The [Galileo OSNMA](OSNMA.md) authentication result, written every 30 seconds with one row per Galileo satellite that sends OSNMA data. Turn it on under **Settings > Logging and Output > File Output > Galileo OSNMA** (off by default). Before any satellite sends OSNMA data, a single row with empty satellite fields is written. To record the raw Galileo pages too, turn on **Navigation messages** in the same category.
+`OSNMA` - The [Galileo OSNMA](OSNMA.md) authentication result, written every 30 seconds with one row per Galileo satellite that sends OSNMA data. Turn it on under **Settings > Logging and Output > Log file > Galileo OSNMA** (off by default). Before any satellite sends OSNMA data, a single row with empty satellite fields is written. To record the raw Galileo pages too, turn on **Navigation messages** in the same category.
 * UnixTimeMillis - Milliseconds since UTC epoch (1970/1/1) when the row was written.
 * GstWeek - Galileo System Time week number.
 * GstTimeOfWeekSeconds - Galileo System Time of week, in seconds, of the latest page received.
@@ -257,7 +282,7 @@ Each tap on record starts a new file, which holds exactly one track. A recording
 
 #### Settings
 
-Under "Settings" > "Logging and Output" > "GPX track recording":
+Under "Settings" > "Logging and Output" > "Track (gpstest_track_….gpx)":
 * **Write to file every (minutes)** - Default `5`. Track points are kept in memory and written to the file in one batch at this interval, to reduce wear on the phone's storage. `0` writes every fix. Points are also written when you stop the recording, when the app shuts down, and when Android reports it is low on memory. If the system kills the app, points since the last write are lost.
 * **New segment after gap (seconds)** - Default `30`. A gap between fixes longer than this starts a new track segment.
 * **Include every satellite signal** - Off by default. Adds every received signal to each track point (see `<gpstest:sats>` below). Files get about 10 times larger. Applies from the next recording.
@@ -366,7 +391,7 @@ Steps to view data:
 1. [Enable USB debugging](https://developer.android.com/studio/run/device.html#developer-device-options) on your device
 1. In [Android Monitor](https://developer.android.com/studio/profile/android-monitor.html), in the drop down box on far right side, select [`No Filters`](https://developer.android.com/studio/debug/am-logcat.html#filtering).
 1. In Android Monitor, in the [search box](https://developer.android.com/studio/debug/am-logcat.html#searching) with magnifying glass, enter `GpsOutput` to filter out all other system output.
-1. In the GPSTest app, go to "Settings", scroll down, tap on "Logging and Output" and under "Android Monitor Output" make sure the box is checked for each data output type you'd like to see (see next section).
+1. In the GPSTest app, go to "Settings", scroll down, tap on "Logging and Output" and under "Android Studio (Logcat), no file" make sure the box is checked for each data output type you'd like to see (see next section).
 
 #### Data output
 

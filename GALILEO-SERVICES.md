@@ -243,7 +243,7 @@ The fork also fixes a crash of these PRs: after an OSNMA alert, root key parts w
 
 ## Log file
 
-With **Galileo OSNMA and Signal check** turned on under Settings → file output, the CSV log contains the results of all checks every 30 seconds, new warnings right away, and the [known issues](OSNMA.md#known-android-issues-screen) whenever a state changes. So a log alone shows what the app showed. Fields that aren't known are empty. Code: `library/…/signalcheck/SignalCheckCsvLog.kt`.
+With **Galileo OSNMA and Signal check** turned on under Settings → Logging and Output → Log file, the log file contains the results of all checks every 30 seconds, new warnings right away, and the [known issues](OSNMA.md#known-android-issues-screen) whenever a state changes. So a log alone shows what the app showed. Fields that aren't known are empty. Code: `library/…/signalcheck/SignalCheckCsvLog.kt`.
 
 ```
 GALILEO_PAGES,UnixTimeMillis,Percent5Min,ReceivedOfExpectedPerSatellite,PercentLastMinute,ScreenOffLastMinute
