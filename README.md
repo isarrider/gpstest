@@ -16,10 +16,11 @@ What was offered to [barbeau/gpstest](https://github.com/barbeau/gpstest/pulls?q
 
 When a feature that was already offered changes in this fork, its PR is updated, or gets a new PR if it's merged.
 
-**Offered: 9 merged, 12 open, 1 ready**
+**Offered: 9 merged, 12 open, 2 ready**
 
 | Status | PR | What | Lines of code | Lines of tests | Merged | In this fork | Branch |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| 🔵 ready | to be opened | OSNMA: satellites stay verified when tags for their previous orbit data arrive; 15 % more time verified in the Pixel 10 Pro XL log | 🟢 50 | 40 | – | already in | [`feature/osnma-data-versions-pr`](https://github.com/isarrider/gpstest/tree/feature/osnma-data-versions-pr) |
 | 🔵 ready | to be opened | OSNMA: tags also checked against orbit data received before their cut-off point; a match verifies satellites whose newest pages were lost (E07 in the Pixel 10 Pro XL log), a mismatch isn't counted as a failure | 🟢 20 | 50 | – | already in | [`feature/osnma-older-data-pr`](https://github.com/isarrider/gpstest/tree/feature/osnma-older-data-pr) |
 | 🟡 open | [#933](https://github.com/barbeau/gpstest/pull/933) | Themes: light, dark, black (for OLED screens), night (red on black) or like the phone, and a dark street map ([#277](https://github.com/barbeau/gpstest/issues/277)); goes further than [#881](https://github.com/barbeau/gpstest/pull/881) | 🟢 650 | 120 | – | already in; whoever had the dark theme on gets black instead of dark | [`feature/themes-pr`](https://github.com/isarrider/gpstest/tree/feature/themes-pr) |
 | 🟡 open | [#929](https://github.com/barbeau/gpstest/pull/929) | GNSS keeps running while the app is only paused, e.g. in split screen or after a tap on its notification ([#913](https://github.com/barbeau/gpstest/issues/913)) | 🟢 11 | 95 | – | already in | [`fix/stop-gnss-in-onstop`](https://github.com/isarrider/gpstest/tree/fix/stop-gnss-in-onstop) |
