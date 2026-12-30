@@ -247,6 +247,8 @@ class Preferences : PreferenceActivity(), OnSharedPreferenceChangeListener {
         initNotificationPermissionDialog()
         initOsnmaPreferences()
 
+        updateFileOutputInfo()
+
         prefs.registerOnSharedPreferenceChangeListener(this)
     }
 
@@ -323,6 +325,8 @@ class Preferences : PreferenceActivity(), OnSharedPreferenceChangeListener {
         // Exit early if the key is null (happens when preferences are cleared)
         if (key == null) return
 
+        if (key in PreferenceUtil.fileOutputKeys(this)) updateFileOutputInfo()
+
         if (key.equals(
                 getString(R.string.pref_key_preferred_distance_units_v2),
                 ignoreCase = true
@@ -348,6 +352,17 @@ class Preferences : PreferenceActivity(), OnSharedPreferenceChangeListener {
                 }
             }
         }
+    }
+
+    /** Says above the switches of the log file what's written into it now */
+    private fun updateFileOutputInfo() {
+        val lines = PreferenceUtil.logFileLines(this, prefs)
+        findPreference(getString(R.string.pref_key_file_output_info))?.title =
+            if (lines.isEmpty()) {
+                getString(R.string.pref_file_output_info_off_title)
+            } else {
+                getString(R.string.pref_file_output_info_on_title, lines.joinToString(", "))
+            }
     }
 
     override fun attachBaseContext(base: Context) {
@@ -522,7 +537,11 @@ class Preferences : PreferenceActivity(), OnSharedPreferenceChangeListener {
             chkLogFileMeasurements,
             chkLogFileLocation,
             chkLogFileAntennaJson,
-            chkLogFileAntennaCsv
+            chkLogFileAntennaCsv,
+            // These write into the same file, so they need the background and its notification too
+            findPreference(getString(R.string.pref_key_file_osnma_output)) as CheckBoxPreference?,
+            findPreference(getString(R.string.pref_key_file_gnss_status_output)) as CheckBoxPreference?,
+            findPreference(getString(R.string.pref_key_file_orientation_output)) as CheckBoxPreference?
         )
         prefsThatNeedNotificationPermissions.forEach {
             it?.onPreferenceChangeListener =

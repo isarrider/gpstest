@@ -112,6 +112,10 @@
 
     <string name="pref_key_file_output_category">file_output_category</string>
     <string name="pref_key_inject_assist_data_when_logging_category">inject_assist_data_when_logging_category</string>
+    <string name="pref_key_file_output_info">file_output_info</string>
+    <string name="pref_key_antenna_file_category">antenna_file_category</string>
+    <string name="pref_key_gpx_info">gpx_info</string>
+    <string name="pref_key_as_output_info">as_output_info</string>
     <string name="pref_key_file_nmea_output">file_nmea_output</string>
     <string name="pref_key_file_measurement_output">file_measurement_output</string>
     <string name="pref_key_file_navigation_message_output">file_navigation_message_output</string>

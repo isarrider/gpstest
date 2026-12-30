@@ -141,6 +141,35 @@ object PreferenceUtil {
                 writeOrientationToFile(context, prefs) || writeOsnmaToFile(context, prefs)
     }
 
+    /** The keys of all switches that write into the log file or the antenna file */
+    fun fileOutputKeys(context: Context): List<String> = listOf(
+        R.string.pref_key_file_osnma_output,
+        R.string.pref_key_file_location_output,
+        R.string.pref_key_file_gnss_status_output,
+        R.string.pref_key_file_measurement_output,
+        R.string.pref_key_file_navigation_message_output,
+        R.string.pref_key_file_nmea_output,
+        R.string.pref_key_file_orientation_output,
+        R.string.pref_key_file_antenna_output_csv,
+        R.string.pref_key_file_antenna_output_json
+    ).map { context.getString(it) }
+
+    /**
+     * The names of the lines that are written into the log file now, as they stand in the file
+     * (in the order of the switches in Settings). Empty if there's no log file.
+     */
+    fun logFileLines(context: Context, prefs: SharedPreferences): List<String> = listOfNotNull(
+        context.getString(R.string.pref_file_output_osnma_lines)
+            .takeIf { writeOsnmaToFile(context, prefs) },
+        "Fix".takeIf { writeLocationToFile(context, prefs) },
+        "Status".takeIf { writeStatusToFile(context, prefs) },
+        "Raw".takeIf { writeMeasurementsToFile(context, prefs) },
+        "Nav".takeIf { writeNavMessageToFile(context, prefs) },
+        "NMEA".takeIf { writeNmeaToFile(context, prefs) },
+        "OrientationDeg".takeIf { writeOrientationToFile(context, prefs) },
+        "GnssAntennaInfo".takeIf { writeAntennaInfoToFileCsv(context, prefs) }
+    )
+
     fun isJsonLoggingEnabled(context: Context, prefs: SharedPreferences): Boolean {
         return writeAntennaInfoToFileJson(context, prefs)
     }
@@ -280,8 +309,7 @@ object PreferenceUtil {
 
     /**
      * Creates a new preference listener that will invoke the provide [initLogging] function
-     * when the user turns on file logging via any of the Settings options and all of the other file
-     * logging settings were previously off
+     * when the user turns on file logging via any of the Settings options
      * @param context
      * @param initLogging
      * @param prefs
@@ -290,59 +318,14 @@ object PreferenceUtil {
      */
     fun newFileLoggingListener(context: Context, initLogging: () -> Unit, prefs: SharedPreferences): SharedPreferences.OnSharedPreferenceChangeListener {
         return SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-            if (key == context.getString(R.string.pref_key_file_location_output) ||
-                key == context.getString(R.string.pref_key_file_measurement_output) ||
-                key == context.getString(R.string.pref_key_file_nmea_output) ||
-                key == context.getString(R.string.pref_key_file_navigation_message_output) ||
-                key == context.getString(R.string.pref_key_file_antenna_output_csv) ||
-                key == context.getString(R.string.pref_key_file_antenna_output_json)) {
-
-                // Enable background execution for file logging
-                saveRunInBackground(context, prefs, true)
-
-                // Count number of file logging preferences that are enabled
-                val loggingEnabled = arrayOf(writeLocationToFile(context, prefs), writeMeasurementsToFile(context, prefs), writeNmeaToFile(context, prefs), writeNavMessageToFile(context, prefs), writeAntennaInfoToFileCsv(context, prefs), writeAntennaInfoToFileJson(context, prefs))
-                val enabledCount = loggingEnabled.count { it }
-
-                if (enabledCount == 1) {
-                    if (key == context.getString(R.string.pref_key_file_location_output) &&
-                        writeLocationToFile(context, prefs)
-                    ) {
-                        // Location file logging was just enabled
-                        initLogging()
-                    }
-                    if (key == context.getString(R.string.pref_key_file_measurement_output) &&
-                        writeMeasurementsToFile(context, prefs)
-                    ) {
-                        // Measurement file logging was just enabled
-                        initLogging()
-                    }
-                    if (key == context.getString(R.string.pref_key_file_nmea_output) &&
-                        writeNmeaToFile(context, prefs)
-                    ) {
-                        // NMEA file logging was just enabled
-                        initLogging()
-                    }
-                    if (key == context.getString(R.string.pref_key_file_navigation_message_output) &&
-                        writeNavMessageToFile(context, prefs)
-                    ) {
-                        // Nav message file logging was just enabled
-                        initLogging()
-                    }
-                    if (key == context.getString(R.string.pref_key_file_antenna_output_csv) &&
-                        writeAntennaInfoToFileCsv(context, prefs)
-                    ) {
-                        // Antenna CSV file logging was just enabled
-                        initLogging()
-                    }
-                    if (key == context.getString(R.string.pref_key_file_antenna_output_json) &&
-                        writeAntennaInfoToFileJson(context,prefs)
-                    ) {
-                        // Antenna JSON file logging was just enabled
-                        initLogging()
-                    }
-                }
+            // Turning a switch off starts nothing
+            if (key == null || key !in fileOutputKeys(context) || !prefs.getBoolean(key, false)) {
+                return@OnSharedPreferenceChangeListener
             }
+            // Enable background execution for file logging
+            saveRunInBackground(context, prefs, true)
+            // Starts the file for this switch, unless it's written to already
+            initLogging()
         }
     }
 }

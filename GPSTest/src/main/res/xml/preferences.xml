@@ -165,50 +165,13 @@
             android:summary="@string/pref_output_category_summary">
 
             <PreferenceCategory
-                android:title="@string/pref_gpx_category_title"
-                android:key="@string/pref_key_gpx_category">
-                <EditTextPreference
-                    android:key="@string/pref_key_gpx_write_interval"
-                    android:title="@string/pref_gpx_write_interval_title"
-                    android:summary="@string/pref_gpx_write_interval_summary"
-                    android:dialogTitle="@string/pref_gpx_write_interval_title"
-                    android:defaultValue="@string/pref_gpx_write_interval_default_min" />
-                <EditTextPreference
-                    android:key="@string/pref_key_gpx_segment_gap"
-                    android:title="@string/pref_gpx_segment_gap_title"
-                    android:summary="@string/pref_gpx_segment_gap_summary"
-                    android:dialogTitle="@string/pref_gpx_segment_gap_title"
-                    android:defaultValue="@string/pref_gpx_segment_gap_default_sec" />
-                <CheckBoxPreference
-                    android:key="@string/pref_key_gpx_include_satellites"
-                    android:title="@string/pref_gpx_include_satellites_title"
-                    android:summary="@string/pref_gpx_include_satellites_summary"
-                    android:defaultValue="false" />
-            </PreferenceCategory>
-
-            <PreferenceCategory
                 android:title="@string/pref_file_output_category_title"
                 android:key="@string/pref_key_file_output_category">
-                <CheckBoxPreference
-                    android:key="@string/pref_key_file_nmea_output"
-                    android:title="@string/pref_nmea_output_title"
-                    android:summary="@string/pref_file_nmea_output_summary"
-                    android:defaultValue="false" />
-                <CheckBoxPreference
-                    android:key="@string/pref_key_file_measurement_output"
-                    android:title="@string/pref_measurement_output_title"
-                    android:summary="@string/pref_file_measurement_output_summary"
-                    android:defaultValue="false" />
-                <CheckBoxPreference
-                    android:key="@string/pref_key_file_gnss_status_output"
-                    android:title="@string/pref_file_gnss_status_output_title"
-                    android:summary="@string/pref_file_gnss_status_output_summary"
-                    android:defaultValue="false" />
-                <CheckBoxPreference
-                    android:key="@string/pref_key_file_orientation_output"
-                    android:title="@string/pref_file_orientation_output_title"
-                    android:summary="@string/pref_file_orientation_output_summary"
-                    android:defaultValue="false" />
+                <Preference
+                    android:key="@string/pref_key_file_output_info"
+                    android:title="@string/pref_file_output_info_off_title"
+                    android:summary="@string/pref_file_output_info_summary"
+                    android:selectable="false" />
                 <CheckBoxPreference
                     android:key="@string/pref_key_file_osnma_output"
                     android:title="@string/pref_file_osnma_output_title"
@@ -220,15 +183,40 @@
                     android:summary="@string/pref_file_location_output_summary"
                     android:defaultValue="false" />
                 <CheckBoxPreference
+                    android:key="@string/pref_key_file_gnss_status_output"
+                    android:title="@string/pref_file_gnss_status_output_title"
+                    android:summary="@string/pref_file_gnss_status_output_summary"
+                    android:defaultValue="false" />
+                <CheckBoxPreference
+                    android:key="@string/pref_key_file_measurement_output"
+                    android:title="@string/pref_measurement_output_title"
+                    android:summary="@string/pref_file_measurement_output_summary"
+                    android:defaultValue="false" />
+                <CheckBoxPreference
                     android:key="@string/pref_key_file_navigation_message_output"
                     android:title="@string/pref_navigation_message_output_title"
                     android:summary="@string/pref_file_navigation_message_output_summary"
+                    android:defaultValue="false" />
+                <CheckBoxPreference
+                    android:key="@string/pref_key_file_nmea_output"
+                    android:title="@string/pref_nmea_output_title"
+                    android:summary="@string/pref_file_nmea_output_summary"
+                    android:defaultValue="false" />
+                <CheckBoxPreference
+                    android:key="@string/pref_key_file_orientation_output"
+                    android:title="@string/pref_file_orientation_output_title"
+                    android:summary="@string/pref_file_orientation_output_summary"
                     android:defaultValue="false" />
                 <CheckBoxPreference
                     android:key="@string/pref_key_file_antenna_output_csv"
                     android:title="@string/pref_file_antenna_output_csv_title"
                     android:summary="@string/pref_file_antenna_output_csv_summary"
                     android:defaultValue="false" />
+            </PreferenceCategory>
+
+            <PreferenceCategory
+                android:title="@string/pref_antenna_file_category_title"
+                android:key="@string/pref_key_antenna_file_category">
                 <CheckBoxPreference
                     android:key="@string/pref_key_file_antenna_output_json"
                     android:title="@string/pref_file_antenna_output_json_title"
@@ -252,8 +240,40 @@
             </PreferenceCategory>
 
             <PreferenceCategory
+                android:title="@string/pref_gpx_category_title"
+                android:key="@string/pref_key_gpx_category">
+                <Preference
+                    android:key="@string/pref_key_gpx_info"
+                    android:title="@string/pref_gpx_info_title"
+                    android:summary="@string/pref_gpx_info_summary"
+                    android:selectable="false" />
+                <EditTextPreference
+                    android:key="@string/pref_key_gpx_write_interval"
+                    android:title="@string/pref_gpx_write_interval_title"
+                    android:summary="@string/pref_gpx_write_interval_summary"
+                    android:dialogTitle="@string/pref_gpx_write_interval_title"
+                    android:defaultValue="@string/pref_gpx_write_interval_default_min" />
+                <EditTextPreference
+                    android:key="@string/pref_key_gpx_segment_gap"
+                    android:title="@string/pref_gpx_segment_gap_title"
+                    android:summary="@string/pref_gpx_segment_gap_summary"
+                    android:dialogTitle="@string/pref_gpx_segment_gap_title"
+                    android:defaultValue="@string/pref_gpx_segment_gap_default_sec" />
+                <CheckBoxPreference
+                    android:key="@string/pref_key_gpx_include_satellites"
+                    android:title="@string/pref_gpx_include_satellites_title"
+                    android:summary="@string/pref_gpx_include_satellites_summary"
+                    android:defaultValue="false" />
+            </PreferenceCategory>
+
+            <PreferenceCategory
                 android:title="@string/pref_as_output_category_title"
                 android:key="@string/pref_key_as_android_monitor_category">
+                <Preference
+                    android:key="@string/pref_key_as_output_info"
+                    android:title="@string/pref_as_output_info_title"
+                    android:summary="@string/pref_as_output_info_summary"
+                    android:selectable="false" />
                 <CheckBoxPreference
                     android:key="@string/pref_key_as_nmea_output"
                     android:title="@string/pref_nmea_output_title"

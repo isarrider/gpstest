@@ -360,41 +360,44 @@
 
     <!-- Output category -->
     <string name="pref_output_category_title">Logging and Output</string>
-    <string name="pref_output_category_summary">Log NMEA, raw measurements, or navigation messages to files or Android Studio</string>
+    <string name="pref_output_category_summary">What to write into which file: log file, antenna file, GPX track, or Android Studio</string>
 
     <!-- Android Monitor Output -->
-    <string name="pref_as_output_category_title">Android Monitor Output</string>
+    <string name="pref_as_output_category_title">Android Studio (Logcat), no file</string>
     <string name="pref_nmea_output_title">NMEA</string>
-    <string name="pref_as_nmea_output_summary">Logs NMEA sentences to Android Studio</string>
+    <string name="pref_as_nmea_output_summary">Shows NMEA sentences in Logcat</string>
     <string name="pref_nmea_timestamp_output_title">NMEA Timestamp</string>
-    <string name="pref_nmea_timestamp_output_summary">Include NMEA timestamp in output</string>
+    <string name="pref_nmea_timestamp_output_summary">Adds the time to the NMEA sentences in Logcat</string>
     <string name="pref_measurement_output_title">Measurements</string>
-    <string name="pref_as_measurement_output_summary">Logs GNSS measurements to Android Studio (Android
-        7.0 and up)
-    </string>
+    <string name="pref_as_measurement_output_summary">Shows the raw measurements in Logcat</string>
     <string name="pref_navigation_message_output_title">Navigation Messages</string>
-    <string name="pref_as_navigation_message_output_summary">Logs GNSS navigation messages to Android
-        Studio (Android 7.0 and up, and only available on some devices)
-    </string>
+    <string name="pref_as_navigation_message_output_summary">Shows the navigation messages in Logcat, if the phone delivers them</string>
 
     <!-- File Output -->
-    <string name="pref_inject_assist_data_when_logging_category_title">Auto-inject assist data</string>
+    <string name="pref_inject_assist_data_when_logging_category_title">When a log or antenna file starts</string>
     <string name="pref_inject_time_when_logging_title">Auto-inject time</string>
     <string name="pref_inject_time_when_logging_summary">Automatically injects time data from a Network Time Protocol server when file logging starts</string>
 
     <string name="pref_inject_psds_when_logging_title">Auto-inject PSDS</string>
     <string name="pref_inject_psds_when_logging_summary">Automatically injects Predicted Satellite Data Service (e.g., XTRA) data when file logging starts</string>
 
-    <string name="pref_file_output_category_title">File Output</string>
-    <string name="pref_file_nmea_output_summary">Logs NMEA sentences to the CSV file</string>
-    <string name="pref_file_measurement_output_summary">Logs GNSS measurements to the CSV file (Android
-        7.0 and up)
-    </string>
-    <string name="pref_file_navigation_message_output_summary">Logs GNSS navigation messages to the CSV file (Android 7.0 and up, and only available on some devices)
-    </string>
+    <!-- What goes into which file. %1$s: the names of the lines, e.g. "Raw, NMEA, Nav" -->
+    <string name="pref_file_output_info_off_title">Off: no log file is written</string>
+    <string name="pref_file_output_info_on_title">On: %1$s</string>
+    <string name="pref_file_output_info_summary">All switches here write into one text file. Each adds its own lines, which start with the name given below. A new file starts with the app and after sharing. When GNSS is stopped, it\'s copied to Download/GPSTest. While it\'s on, the app keeps running in the background.</string>
+    <string name="pref_file_output_osnma_lines">OSNMA and Signal check</string>
+    <string name="pref_antenna_file_category_title">Antenna file (gnss_log_….json)</string>
+    <string name="pref_gpx_info_title">Starts with the record button, not here</string>
+    <string name="pref_gpx_info_summary">The round button at the top of the screen starts and stops a track. It\'s a file of its own in Download/GPSTest for maps and other apps, and needs none of the switches for the log file. These settings only change how it\'s written.</string>
+    <string name="pref_as_output_info_title">Only for developers</string>
+    <string name="pref_as_output_info_summary">Visible in Android Studio while the phone is connected to a computer. Nothing is saved on the phone.</string>
+    <string name="pref_file_output_category_title">Log file (gnss_log_….txt)</string>
+    <string name="pref_file_nmea_output_summary">NMEA lines: sentences from the GNSS chip. About 20 MB an hour</string>
+    <string name="pref_file_measurement_output_summary">Raw lines: one per signal and second. By far the most data, about 60 MB an hour</string>
+    <string name="pref_file_navigation_message_output_summary">Nav lines: the data the satellites send, if the phone delivers it. About 2 MB an hour</string>
     <string name="pref_file_location_output_title">Location</string>
-    <string name="pref_file_location_output_summary">Logs location fix details to the CSV file</string>
-    <string name="pref_gpx_category_title">GPX track recording</string>
+    <string name="pref_file_location_output_summary">Fix lines: each position, with accuracy and speed. Less than 1 MB an hour</string>
+    <string name="pref_gpx_category_title">Track (gpstest_track_….gpx)</string>
     <string name="pref_gpx_write_interval_title">Write to file every (minutes)</string>
     <string name="pref_gpx_write_interval_summary">Track points are kept in memory and written in one batch to save flash wear. 0 writes every fix. If the app is killed, points since the last write are lost.</string>
     <string name="pref_gpx_write_interval_invalid_entry">Enter a whole number of minutes (0 or more)</string>
@@ -512,16 +515,16 @@
     <string name="gpx_recording_failed">Unable to create the track file</string>
     <string name="gpx_recording_not_ready">Location service not ready yet, try again in a moment</string>
     <string name="gpx_recording_notification">● Recording track · %1$s · %2$d points</string>
-    <string name="pref_file_antenna_output_csv_title">Antenna Info (CSV)</string>
-    <string name="pref_file_antenna_output_csv_summary">Logs GNSS antenna details to the CSV file. (Android 11 and up, and only available on some devices)</string>
-    <string name="pref_file_antenna_output_json_title">Antenna Info (JSON)</string>
-    <string name="pref_file_antenna_output_json_summary">Logs GNSS antenna details to the JSON file. (Android 11 and up, and only available on some devices)</string>
-    <string name="pref_file_gnss_status_output_title">GnssStatus</string>
-    <string name="pref_file_gnss_status_output_summary">Logs GnssStatus data per signal to the CSV file</string>
+    <string name="pref_file_antenna_output_csv_title">Antenna info in the log file</string>
+    <string name="pref_file_antenna_output_csv_summary">GnssAntennaInfo lines, if the phone knows its antenna. Tiny</string>
+    <string name="pref_file_antenna_output_json_title">Antenna info as JSON</string>
+    <string name="pref_file_antenna_output_json_summary">Writes a second file with only the antenna info, if the phone knows its antenna. It has the same date and time in its name as the log file</string>
+    <string name="pref_file_gnss_status_output_title">Satellite status (GnssStatus)</string>
+    <string name="pref_file_gnss_status_output_summary">Status lines: strength, direction and use of every signal, each second. About 13 MB an hour</string>
     <string name="pref_file_orientation_output_title">Orientation</string>
-    <string name="pref_file_orientation_output_summary">Logs orientation sensor data to the CSV file</string>
+    <string name="pref_file_orientation_output_summary">OrientationDeg lines: how the phone is held</string>
     <string name="pref_file_osnma_output_title">Galileo OSNMA and Signal check</string>
-    <string name="pref_file_osnma_output_summary">Logs the results of Galileo OSNMA, the Signal check and the known issues to the CSV file, every 30 seconds</string>
+    <string name="pref_file_osnma_output_summary">OSNMA, GALILEO_PAGES, POSITION_CHECK, KNOWN_ISSUE and similar lines: the results that the app shows, every 30 seconds. Works without the other switches. Less than 1 MB an hour</string>
     <string name="logging_to_new_file">Logging to new file: %1$s</string>
     <string name="unable_to_close_all_file_streams">Unable to close all file streams.</string>
     <string name="could_not_initialize_file">Count not initialize file: %1$s</string>

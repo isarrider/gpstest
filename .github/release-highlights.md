@@ -2,6 +2,7 @@
 
 - Page reception: the chart marks minutes in which you were moving, as walking costs nearly all Galileo pages, and it keeps running when no page arrives. The hint now says to hold the phone still. The log file records movement, too
 - SBAS screen: says so when it only lacks the internet, and explains the dark blocks in the chart
+- Settings, Logging and Output: sorted by file, and each switch says which lines it adds to which file and how much an hour takes. Three switches (satellite status, orientation, OSNMA) no longer stop logging when you leave the app
 - Signal check: position and time are step 4 of the Galileo screen. A green seal next to them on the Status screen means they were checked with verified Galileo satellites; a tap on it says more
 - New row "Other systems": a position from GPS alone and one from BeiDou alone, orbit data that jumps, and unusual signal strength
 - Satellites stay verified when check codes for their previous orbit data arrive, 10 % longer in a Pixel 10 Pro XL log
