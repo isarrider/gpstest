@@ -55,7 +55,7 @@ When a feature that was already offered changes in this fork, its PR is updated,
 | --- | --- | --- | --- | --- | --- |
 | ⚪ | Background switch | GNSS keeps running after closing the app only if you want | 🟢 75 | – | changes what the toolbar switch does, so ask first |
 | ⚪ | Signals screen | C/N0 of every signal as bars, table and history | 🟡 1,500 | 360 | alone |
-| ⚪ | SBAS card (EGNOS and others) | GEOs of every SBAS system and their corrections | 🔴 2,700 | 790 | after the SBAS systems; the EDAS login could be left out |
+| ⚪ | SBAS screen (EGNOS and others) | whether SBAS is used, where its satellites stand, time used, corrections | 🔴 3,100 | 970 | after the SBAS systems (#922); the EDAS login would be left out |
 | ⚪ | Signal check | OSNMA, position, orbits, SBAS, warnings and page reception in one answer | 🔴 5,200 | 1,650 | in several PRs; the views of the repairs after #906 and #907 |
 | 🚫 | Size of the constellation | "8/12 in view of 31" | 🟢 25 | – | the numbers change too often for an app release (#890) |
 | 🚫 | "By satellite" as the default, OSNMA card open at the start | – | 🟢 2 | – | the classic list stays the default (#890) |
