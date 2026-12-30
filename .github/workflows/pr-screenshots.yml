@@ -18,8 +18,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { set: themes-before, ref: upstream-master-for-screenshots, own: true }
-          - { set: themes, ref: feature/themes-pr, own: true }
+          # - { set: themes-before, ref: upstream-master-for-screenshots, own: true }
+          - { set: fork-galileo-sbas, ref: feature/sbas-answer, own: true }
+          # - { set: themes, ref: feature/themes-pr, own: true }
           # - { set: fork-signal-check, ref: feature/orbit-repair-details }
           # - { set: pr890-by-satellite, ref: feature/status-layout-toggle }
           # - { set: pr892-before, ref: upstream-master-for-screenshots }
