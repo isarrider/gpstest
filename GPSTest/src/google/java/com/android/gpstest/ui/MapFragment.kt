@@ -114,6 +114,10 @@ class MapFragment : SupportMapFragment(), View.OnClickListener, LocationSource,
         val v = super.onCreateView(inflater, container, savedInstanceState)
 
         lastLocation = null
+        // The position of the map itself is restored by SupportMapFragment
+        initialCameraMove.restore(
+            savedInstanceState?.getBoolean(MapConstants.MOVED_BY_USER) == true
+        )
 
         Application.prefs.registerOnSharedPreferenceChangeListener(trackingListener)
 
@@ -167,6 +171,7 @@ class MapFragment : SupportMapFragment(), View.OnClickListener, LocationSource,
         if (mapController!!.groundTruthLocation != null) {
             bundle.putParcelable(MapConstants.GROUND_TRUTH, mapController!!.groundTruthLocation)
         }
+        bundle.putBoolean(MapConstants.MOVED_BY_USER, initialCameraMove.movedByUser)
         super.onSaveInstanceState(bundle)
     }
 
