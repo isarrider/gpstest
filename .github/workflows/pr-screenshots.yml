@@ -21,7 +21,9 @@ jobs:
           # - { set: themes-before, ref: upstream-master-for-screenshots, own: true }
           # - { set: fork-galileo-sbas, ref: integrate/2026-12-30-moving, own: true }
           # - { set: fork-file-output, ref: integrate/2026-12-30-moving, own: true }
-          - { set: fork-cross-check, ref: integrate/2026-12-30-cross, own: true }
+          # The Google flavor needs an emulator with Google Play services
+          - { set: themes-google, ref: feature/themes-pr, own: true, target: google_apis, flavor: Google }
+          # - { set: fork-cross-check, ref: integrate/2026-12-30-cross, own: true }
           # - { set: themes, ref: feature/themes-pr, own: true }
           # - { set: fork-signal-check, ref: feature/orbit-repair-details }
           # - { set: pr890-by-satellite, ref: feature/status-layout-toggle }
@@ -81,7 +83,7 @@ jobs:
         with:
           # Settings: only Android 16 and newer show the gap (#900)
           api-level: ${{ matrix.api || 35 }}
-          target: default
+          target: ${{ matrix.target || 'default' }}
           force-avd-creation: false
           ram-size: 2048M
           emulator-boot-timeout: 900
@@ -94,7 +96,7 @@ jobs:
             adb shell settings put secure immersive_mode_confirmations confirmed
             sleep 60
             adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS
-            ./gradlew connectedOsmdroidDebugAndroidTest -x lint -Pandroid.testInstrumentationRunnerArguments.class=com.android.gpstest.PrScreenshots; EXIT_CODE=$?; adb pull /sdcard/Download/gpstest-screenshots ../screenshots || true; killall -INT crashpad_handler || true; exit $EXIT_CODE
+            ./gradlew connected${{ matrix.flavor || 'Osmdroid' }}DebugAndroidTest -x lint -Pandroid.testInstrumentationRunnerArguments.class=com.android.gpstest.PrScreenshots; EXIT_CODE=$?; adb pull /sdcard/Download/gpstest-screenshots ../screenshots || true; killall -INT crashpad_handler || true; exit $EXIT_CODE
           arch: x86_64
           profile: Nexus 6
       - name: Convert to lossless WebP
