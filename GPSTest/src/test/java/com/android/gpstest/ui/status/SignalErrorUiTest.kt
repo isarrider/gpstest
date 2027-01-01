@@ -206,7 +206,9 @@ class SignalErrorUiTest {
                     val state = rememberGroupedListState(emptyFlow())
                     capturedState = state
                     LazyColumn(modifier = Modifier.fillMaxWidth()) {
-                        groupedStatusItems(groups, true, emptyMap(), null, state, historyVersion, 412.dp)
+                        groupedStatusItems(
+                            groups, true, emptyMap(), null, state, emptyMap(), historyVersion, 412.dp
+                        )
                     }
                     GroupedSignalErrorDialogHost(state)
                 }
