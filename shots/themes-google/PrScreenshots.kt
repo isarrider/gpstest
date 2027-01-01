@@ -40,6 +40,11 @@ class PrScreenshots {
             shell("pm grant ${app.packageName} android.permission.$p")
         }
         prefs.edit().putInt("whatsNewVer", Int.MAX_VALUE).commit()
+        // No fix, tilt or rotation, so the map stays where it's put below
+        prefs.edit().putBoolean(app.getString(R.string.pref_key_auto_start_gps), false)
+            .putBoolean(app.getString(R.string.pref_key_tilt_map_with_sensors), false)
+            .putBoolean(app.getString(R.string.pref_key_rotate_map_with_compass), false)
+            .putBoolean("gps_started", false).commit()
         for (theme in themes) {
             prefs.edit().putString(app.getString(R.string.pref_key_theme), theme).commit()
             block(theme)
