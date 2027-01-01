@@ -63,7 +63,7 @@ class PrScreenshots {
                         )
                     }
                 }
-                SystemClock.sleep(20_000)
+                SystemClock.sleep(12_000)
             }
             save(name, theme)
         }

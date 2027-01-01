@@ -22,7 +22,7 @@ jobs:
           # - { set: fork-galileo-sbas, ref: integrate/2026-12-30-moving, own: true }
           # - { set: fork-file-output, ref: integrate/2026-12-30-moving, own: true }
           # The Google flavor needs an emulator with Google Play services
-          - { set: themes-google, ref: feature/themes-pr, own: true, target: google_apis, flavor: Google }
+          - { set: themes-google, ref: feature/themes-pr, own: true, target: google_apis, flavor: Google, api: 33, ram: 4096M }
           # - { set: fork-cross-check, ref: integrate/2026-12-30-cross, own: true }
           # - { set: themes, ref: feature/themes-pr, own: true }
           # - { set: fork-signal-check, ref: feature/orbit-repair-details }
@@ -85,7 +85,7 @@ jobs:
           api-level: ${{ matrix.api || 35 }}
           target: ${{ matrix.target || 'default' }}
           force-avd-creation: false
-          ram-size: 2048M
+          ram-size: ${{ matrix.ram || '2048M' }}
           emulator-boot-timeout: 900
           emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-metrics
           disable-animations: true
