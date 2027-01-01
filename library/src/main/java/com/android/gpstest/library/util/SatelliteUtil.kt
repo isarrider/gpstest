@@ -428,11 +428,11 @@ object SatelliteUtil {
     }
 
     /**
-     * Returns the SBAS constellation type for a GnssStatus.CONSTELLATION_SBAS satellite given the GnssStatus
-     * svid.  For Android 7.0 and higher.
+     * Returns the SBAS system of this PRN, or [SbasType.UNKNOWN] if it isn't assigned to one.
      *
-     * [this] is the identification number provided by the GnssStatus.getSvid() method
-     * @return SbasType for the given GnssStatus svid for GnssStatus.CONSTELLATION_SBAS satellites
+     * From the "L1 C/A PRN Code Assignments", January 2026 edition, published at
+     * https://www.gps.gov/technical/prn-codes. The list changes about once a year. PRNs that are
+     * reserved or unallocated in it (126, 146, 149 and 151 to 157) are unknown.
      */
     fun Int.toSbasType(): SbasType = SbasSatellites.system(this)
 }
