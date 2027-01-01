@@ -158,6 +158,8 @@ jobs:
     name: Run instrumented tests (API ${{ matrix.device.api-level }}, ${{ matrix.device.target }}, ${{ matrix.tasks }})
     runs-on: ubuntu-latest
     strategy:
+      # A failure on one emulator doesn't cancel the other
+      fail-fast: false
       matrix:
         # The fork needs Android 15+ (minSdk 35), so only upstream's two newest emulators. ATD images
         # are made for tests: they have fewer apps and services, so they start faster
@@ -212,16 +214,27 @@ jobs:
           api-level: ${{ matrix.device.api-level }}
           target: ${{ matrix.device.target }}
           force-avd-creation: false
-          ram-size: 2048M
+          # With 2 GB, the Android system often crashed and restarted just before the tests
+          # ("Can't find service: package")
+          ram-size: 4096M
           # Android 15+ images boot slower on the hosted runners
           emulator-boot-timeout: 900
           emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-metrics
           disable-animations: true
           script: |
             adb wait-for-device
-            ./gradlew ${{ matrix.tasks }} -x lint --stacktrace -Dorg.gradle.jvmargs=-Xmx1536m; EXIT_CODE=$?; adb pull /sdcard/Download/gpstest-screenshots screenshots || true; killall -INT crashpad_handler || true; exit $EXIT_CODE
+            ./gradlew ${{ matrix.tasks }} -x lint --stacktrace -Dorg.gradle.jvmargs=-Xmx1536m; EXIT_CODE=$?; adb pull /sdcard/Download/gpstest-screenshots screenshots || true; if [ $EXIT_CODE -ne 0 ]; then adb logcat -b all -d > emulator-log.txt || true; fi; killall -INT crashpad_handler || true; exit $EXIT_CODE
           arch: x86_64
           profile: Nexus 6
+
+      # Fork only: shows why the emulator failed. It contains no personal data
+      - name: Upload the emulator's log
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: emulator-log-${{ matrix.device.api-level }}
+          path: emulator-log.txt
+          if-no-files-found: ignore
 
       # Fork only: the screens drawn by SignalCheckScreenshotTest, one set is enough
       - name: Upload screenshots
