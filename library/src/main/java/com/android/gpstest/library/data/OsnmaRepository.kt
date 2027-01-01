@@ -302,6 +302,7 @@ class OsnmaRepository @Inject constructor(
     private var engineKeys: Set<String> = emptySet()
     private var lastKeySaveMillis = 0L
     private var lastDsmSaveMillis = 0L
+    private var lastSavedDsm: String? = null
     private var lastVerifiedKroot: String? = null
     private var pagesWithoutTime = 0L
     private var pagesWrongSize = 0L
@@ -592,11 +593,19 @@ class OsnmaRepository @Inject constructor(
      */
     private fun saveDsm(e: OsnmaEngine, force: Boolean) {
         val now = SystemClock.elapsedRealtime()
-        if (!force && now - lastDsmSaveMillis < KEY_SAVE_INTERVAL_MILLIS) return
+        if (!force && lastDsmSaveMillis != 0L && now - lastDsmSaveMillis < KEY_SAVE_INTERVAL_MILLIS) {
+            return
+        }
         lastDsmSaveMillis = now
         if (OsnmaKeyStore.isRevoked(context, prefs)) return
         val dsm = e.exportDsm()
-        if (dsm.isNotEmpty()) OsnmaKeyStore.saveDsm(context, prefs, dsm)
+        if (dsm == lastSavedDsm) return
+        if (dsm.isEmpty()) {
+            OsnmaKeyStore.clearDsm(context, prefs)
+        } else {
+            OsnmaKeyStore.saveDsm(context, prefs, dsm)
+        }
+        lastSavedDsm = dsm
     }
 
     /**
@@ -690,6 +699,7 @@ class OsnmaRepository @Inject constructor(
         comparison = RepairComparison(
             merkleRoot, keys, timeSync, storedKey, storedDsm, GalileoKeys.builtInKroots()
         )
+        lastSavedDsm = storedDsm ?: ""
         return OsnmaEngine(
             merkleRoot = merkleRoot,
             initialKeys = keys,
@@ -712,7 +722,7 @@ class OsnmaRepository @Inject constructor(
         if (root == null || !fingerprints.containsAll(engineKeys)) {
             // Keys were removed or revoked: start over without them. Pages keep coming, so the
             // engine is recreated with the current material on the next one.
-            resetEngine()
+            resetEngine(saveCurrentDsm = false)
         } else {
             e.setMerkleRoot(root)
             keys.forEach { e.addPublicKey(it) }
@@ -725,10 +735,12 @@ class OsnmaRepository @Inject constructor(
     /** Estimates when the first satellite will be authenticated, from the published status */
     private val estimator = OsnmaEstimator()
 
-    private fun resetEngine() {
-        engine?.let { saveDsm(it, force = true) }
+    private fun resetEngine(saveCurrentDsm: Boolean = true) {
+        if (saveCurrentDsm) engine?.let { saveDsm(it, force = true) }
         engine = null
         comparison = null
+        lastSavedDsm = null
+        lastDsmSaveMillis = 0L
         estimator.reset()
         servicesTracker.onGap()
         timeTracker.reset()
