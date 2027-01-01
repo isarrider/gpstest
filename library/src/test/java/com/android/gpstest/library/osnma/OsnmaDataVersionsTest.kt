@@ -91,7 +91,7 @@ class OsnmaDataVersionsTest {
         val tracking = satellites[before.svn]!!
         val timing = tracking.javaClass.getDeclaredField("timing")
             .apply { isAccessible = true }.get(tracking) as AuthRecords
-        timing.add(ByteArray(18) { 1 }, before.timingAuthBits + 40, engine.status().gst!!, by = 11)
+        timing.add(ByteArray(18) { 1 }, before.timingAuthBits + 40, engine.status().gst!!, repaired = false, by = 11)
         assertEquals(before.timingAuthBits + 40, timing.latest?.bits)
 
         val after = engine.status().satellites.first { it.svn == before.svn }
