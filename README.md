@@ -51,9 +51,9 @@ Of the open ones, 4 were approved on 1 January 2027; #935 is to be merged after 
 | Status | PR | What | Lines of code | Lines of tests | Author |
 | --- | --- | --- | --- | --- | --- |
 | 🟡 open | [#907](https://github.com/barbeau/gpstest/pull/907) | Repair of missing orbit data words with the Reed-Solomon error correction | 🟢 600 | 1,270 | [Harvester57](https://github.com/Harvester57) |
-| 🟡 open | [#906](https://github.com/barbeau/gpstest/pull/906) | Repair of missing root key and TESLA key parts | 🟡 1,110 | 3,430 | [Harvester57](https://github.com/Harvester57) |
+| 🟡 open | [#906](https://github.com/barbeau/gpstest/pull/906) | Repair of missing root key and TESLA key parts | 🟡 1,210 | 3,990 | [Harvester57](https://github.com/Harvester57) |
 
-This fork has #907 as it is now, and #906 as of 29 December; its changes of 1 January after Sean Barbeau's review are still missing here.
+This fork has both as they are now (1 January 2027), including the changes to #906 after Sean Barbeau's review.
 
 **Not offered: 6 could be, 3 decided against in a review, 4 only useful here**
 
