@@ -174,52 +174,6 @@ class OsnmaEngine internal constructor(
     private val stats = OsnmaStatistics()
     private val optStats = OsnmaOptimizationStats()
 
-    /** Verified tag bits for one version of a satellite's data, and who sent the tags */
-    private class AuthRecord(
-        val data: ByteArray,
-        var bits: Int,
-        var lastGst: Gst,
-        /** Could be verified this early only because missing words were repaired */
-        val repaired: Boolean
-    ) {
-        val by = sortedSetOf<Int>()
-    }
-
-    /**
-     * What's verified of a satellite's data, for each of its last versions. When a satellite
-     * changes to new data, tags for the previous version still arrive for a while (Slow MAC tags
-     * for more than 5 minutes). They mustn't undo what's verified of the new version.
-     */
-    private class AuthRecords {
-        // The one verified last at the end
-        private val records = ArrayList<AuthRecord>()
-
-        val latest: AuthRecord? get() = records.lastOrNull()
-
-        val latestVerified: AuthRecord?
-            get() = records.filter { it.bits >= SatelliteAuthStatus.MIN_AUTH_BITS }
-                .maxByOrNull { it.lastGst }
-
-        fun of(data: ByteArray): AuthRecord? = records.firstOrNull { it.data.contentEquals(data) }
-
-        fun add(data: ByteArray, bits: Int, gst: Gst, repaired: Boolean, by: Int) {
-            val record = of(data)?.also {
-                records.remove(it)
-                it.bits += bits
-                if (gst > it.lastGst) it.lastGst = gst
-            } ?: AuthRecord(data, bits, gst, repaired)
-            record.by += by
-            records += record
-            if (records.size > MAX_VERSIONS) records.removeAt(0)
-        }
-
-        fun clear() = records.clear()
-
-        private companion object {
-            const val MAX_VERSIONS = 3
-        }
-    }
-
     private class SatTracking {
         var lastPageGst: Gst? = null
         /** Time of the satellite's latest page placed with certainty (see [confirmedTime]) */
@@ -1530,8 +1484,9 @@ class OsnmaEngine internal constructor(
         val sats = satellites.entries.sortedBy { it.key }.map { (svn, s) ->
             val latestCed = now?.let { navData.cedAndStatus(svn, it.subframe()) }
             val currentCed = latestCed?.let { s.ced.of(it.bits) }
-            val ced = currentCed ?: s.ced.latest
-            val timing = s.timing.latestVerified ?: s.timing.latest
+            val ced = s.ced.toShow(latestCed?.bits)
+            val timing =
+                s.timing.toShowVerified(now?.let { navData.timing(svn, it.subframe()) }?.bits)
             SatelliteAuthStatus(
                 svn = svn,
                 transmitsOsnma = s.transmitsOsnma && s.lastOsnmaGst.recent(now, 120),

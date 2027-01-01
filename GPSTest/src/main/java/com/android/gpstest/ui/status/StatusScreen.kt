@@ -52,7 +52,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.painter.BitmapPainter
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -91,6 +96,7 @@ import com.android.gpstest.ui.components.Card
 import com.android.gpstest.ui.signalcheck.SignalCheckCard
 import com.android.gpstest.library.ui.SignalInfoViewModel
 import com.android.gpstest.library.util.CarrierFreqUtils
+import com.android.gpstest.library.util.FlagBitmapCache
 import com.android.gpstest.library.util.MathUtils
 import com.android.gpstest.library.util.PreferenceUtils
 import com.android.gpstest.library.util.PreferenceUtils.gnssFilter
@@ -171,6 +177,12 @@ fun StatusScreen(
     val sbasGroups = if (classicList) emptyList() else remember(sbasStatuses, sortOrder) {
         groupSatellites(sbasStatuses, false, sortOrder)
     }
+    // SBAS appears where the user put it in the order of the GNSS filter dialog
+    val (beforeSbas, afterSbas) = remember(gnssGroups, gnssOrder) {
+        splitAroundSbas(gnssGroups, gnssOrder)
+    }
+    // Without GNSS satellites, a card says so. It stands where the first of them would be
+    val sbasFirst = gnssOrder.firstOrNull() == GnssType.SBAS
     val osnmaMarks = osnma.status?.takeIf { osnma.enabled }?.marks() ?: emptyMap()
     val groupedListState = rememberGroupedListState(closeDetails)
     // SBAS corrections by PRN mask slot, shown in the satellite details: from EDAS while it's
@@ -238,11 +250,9 @@ fun StatusScreen(
                     }
                 }
             } else {
-                // SBAS appears where the user put it in the order of the GNSS filter dialog
-                val (beforeSbas, afterSbas) = splitAroundSbas(gnssGroups, gnssOrder)
                 val history = viewModel.cn0History
                 groupedStatusItems(
-                    beforeSbas, gnssGroups.isEmpty(), osnmaMarks, history, groupedListState,
+                    beforeSbas, gnssGroups.isEmpty() && !sbasFirst, osnmaMarks, history, groupedListState,
                     egnosCorrections, cn0HistoryVersion, listWidth
                 )
                 groupedStatusItems(
@@ -250,7 +260,7 @@ fun StatusScreen(
                     cn0HistoryVersion, listWidth
                 )
                 groupedStatusItems(
-                    afterSbas, false, osnmaMarks, history, groupedListState, egnosCorrections,
+                    afterSbas, gnssGroups.isEmpty() && sbasFirst, osnmaMarks, history, groupedListState, egnosCorrections,
                     cn0HistoryVersion, listWidth
                 )
             }
@@ -523,13 +533,40 @@ fun SbasFlag(status: SatelliteStatus, modifier: Modifier = Modifier) {
         SbasType.SOUTHPAN -> {
             FlagImage(R.drawable.ic_flag_southpan, R.string.southpan_content_description, modifier)
         }
-        // No flag images for these yet; their names show in the group heading and details
-        SbasType.KASS, SbasType.PAK_SBAS, SbasType.ANGA, SbasType.A_SBAS, SbasType.UK_SBAS,
+        SbasType.KASS -> {
+            FlagImage(R.drawable.ic_flag_south_korea, R.string.kass_content_description, modifier)
+        }
+        SbasType.PAK_SBAS -> {
+            FlagImage(R.drawable.ic_flag_pakistan, R.string.pak_sbas_content_description, modifier)
+        }
+        SbasType.ANGA -> {
+            FlagImage(R.drawable.ic_flag_african_union, R.string.anga_content_description, modifier)
+        }
+        SbasType.A_SBAS -> {
+            FlagImage(R.drawable.ic_flag_algeria, R.string.a_sbas_content_description, modifier)
+        }
+        SbasType.UK_SBAS -> {
+            FlagImage(R.drawable.ic_flag_united_kingdom, R.string.uk_sbas_content_description, modifier)
+        }
         SbasType.UNKNOWN -> {
             Box(
                 modifier = modifier
             )
         }
+    }
+}
+
+private val FLAG_WIDTH = FlagBitmapCache.FLAG_WIDTH_DP.dp
+private val FLAG_HEIGHT = FlagBitmapCache.FLAG_HEIGHT_DP.dp
+
+@Composable
+private fun rememberFlagPainter(@DrawableRes flagId: Int): Painter {
+    val context = LocalContext.current
+    val density = LocalDensity.current
+    val widthPx = with(density) { FLAG_WIDTH.roundToPx().coerceAtLeast(1) }
+    val heightPx = with(density) { FLAG_HEIGHT.roundToPx().coerceAtLeast(1) }
+    return remember(flagId, widthPx, heightPx) {
+        BitmapPainter(FlagBitmapCache.getBitmap(context, flagId, widthPx, heightPx).asImageBitmap())
     }
 }
 
@@ -543,14 +580,12 @@ fun FlagImage(@DrawableRes flagId: Int, @StringRes contentDescriptionId: Int, mo
                 .border(BorderStroke(1.dp, Color.Black))
         ) {
             Image(
-                painter = painterResource(id = flagId),
+                painter = rememberFlagPainter(flagId),
                 contentDescription = stringResource(id = contentDescriptionId),
-                // The images differ in size: some have no version for the highest density, and Compose
-                // draws an image with its pixels, not scaled to the density of the screen
+                contentScale = ContentScale.FillBounds,
                 modifier = Modifier
                     .padding(1.dp)
-                    .size(width = 24.dp, height = 13.dp),
-                contentScale = ContentScale.FillBounds
+                    .size(FLAG_WIDTH, FLAG_HEIGHT)
             )
         }
     }

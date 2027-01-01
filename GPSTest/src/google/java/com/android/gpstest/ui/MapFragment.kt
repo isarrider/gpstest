@@ -39,6 +39,7 @@ import com.android.gpstest.library.util.MathUtils
 import com.android.gpstest.library.util.PreferenceUtil
 import com.android.gpstest.map.InitialCameraMove
 import com.android.gpstest.map.MapConstants
+import com.android.gpstest.map.MapStyles
 import com.android.gpstest.map.MapViewModelController
 import com.android.gpstest.map.MapViewModelController.MapInterface
 import com.android.gpstest.map.OnMapClickListener
@@ -114,6 +115,10 @@ class MapFragment : SupportMapFragment(), View.OnClickListener, LocationSource,
         val v = super.onCreateView(inflater, container, savedInstanceState)
 
         lastLocation = null
+        // The position of the map itself is restored by SupportMapFragment
+        initialCameraMove.restore(
+            savedInstanceState?.getBoolean(MapConstants.MOVED_BY_USER) == true
+        )
 
         Application.prefs.registerOnSharedPreferenceChangeListener(trackingListener)
 
@@ -167,6 +172,7 @@ class MapFragment : SupportMapFragment(), View.OnClickListener, LocationSource,
         if (mapController!!.groundTruthLocation != null) {
             bundle.putParcelable(MapConstants.GROUND_TRUTH, mapController!!.groundTruthLocation)
         }
+        bundle.putBoolean(MapConstants.MOVED_BY_USER, initialCameraMove.movedByUser)
         super.onSaveInstanceState(bundle)
     }
 
@@ -470,15 +476,13 @@ class MapFragment : SupportMapFragment(), View.OnClickListener, LocationSource,
                 .getBoolean(getString(R.string.pref_key_rotate_map_with_compass), true)
             tiltEnabled = settings.getBoolean(getString(R.string.pref_key_tilt_map_with_sensors), true)
         }
-        val useDarkTheme =
-            ThemeUtils.current().isDark
-        if (map != null && activity != null && useDarkTheme) {
-            map!!.setMapStyle(
-                MapStyleOptions.loadRawResourceStyle(
-                    activity, R.raw.dark_theme
-                )
-            )
-        }
+        val context = activity ?: return
+        // Null, for the light theme, takes away a style that was set before
+        map?.setMapStyle(
+            MapStyles.of(ThemeUtils.current())?.let {
+                MapStyleOptions.loadRawResourceStyle(context, it)
+            }
+        )
     }
 
     /**

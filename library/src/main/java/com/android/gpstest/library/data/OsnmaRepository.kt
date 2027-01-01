@@ -28,7 +28,6 @@ import com.android.gpstest.library.R
 import com.android.gpstest.library.galservices.GalileoServicesState
 import com.android.gpstest.library.galservices.GalileoServicesTracker
 import com.android.gpstest.library.osnma.BuiltInKroot
-import com.android.gpstest.library.orbit.NavMessageChecks
 import com.android.gpstest.library.osnma.GalileoKeys
 import com.android.gpstest.library.osnma.Gst
 import com.android.gpstest.library.osnma.InavLayout
@@ -42,6 +41,7 @@ import com.android.gpstest.library.osnma.KnownIssue
 import com.android.gpstest.library.osnma.KnownIssueChecks
 import com.android.gpstest.library.osnma.KnownIssues
 import com.android.gpstest.library.osnma.KnownIssuesHistory
+import com.android.gpstest.library.osnma.NavMessageChecks
 import com.android.gpstest.library.osnma.OsnmaCardState
 import com.android.gpstest.library.osnma.OsnmaEngine
 import com.android.gpstest.library.osnma.OsnmaEstimate
