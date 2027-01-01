@@ -89,6 +89,7 @@ import com.android.gpstest.library.model.Cn0History
 import com.android.gpstest.library.model.GnssType
 import com.android.gpstest.library.model.SatelliteStatus
 import com.android.gpstest.library.model.SignalError
+import com.android.gpstest.library.model.SbasType
 import com.android.gpstest.library.model.SignalErrorReport
 import com.android.gpstest.library.osnma.OsnmaMark
 import com.android.gpstest.library.util.CarrierFreqUtils
