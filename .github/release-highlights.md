@@ -1,5 +1,8 @@
 **New in this build**
 
+- Fixes from Sean Barbeau's reviews: the map stays where you moved it when you rotate the phone, "GNSS running…" no longer appears again after each rotation, and the fix card fits again after choosing other units
+- Less battery while recording a track: the Track screen rests while you don't see it, and its charts are only drawn for new points
+- New flags from upstream, also for KASS, Pak-SBAS, ANGA, A-SBAS and UK SBAS
 - Signal check: a new row "Cross-check" compares GNSS with what the phone knows without satellites: position (Wi-Fi and cell towers), movement (motion sensors), altitude (barometer) and time (internet). One difference is a hint, two at the same time are a problem. It works on phones without navigation messages, too
 - Page reception: the chart marks minutes in which you were moving, as walking costs nearly all Galileo pages, and it keeps running when no page arrives. The hint now says to hold the phone still. The log file records movement, too
 - SBAS screen: says so when it only lacks the internet, and explains the dark blocks in the chart
