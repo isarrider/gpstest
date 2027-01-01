@@ -155,16 +155,17 @@ jobs:
             --notes-file release-notes.md
   
   instrumentation-test:
-    name: Run instrumented tests
+    name: Run instrumented tests (API ${{ matrix.device.api-level }}, ${{ matrix.device.target }}, ${{ matrix.tasks }})
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        # minSdk is 35 (Android 15) on this fork
-        # The fork needs Android 15+ (minSdk 35). Android 17 (37), which the app targets, isn't
-        # possible yet: the runner's SDK manager has no "platforms;android-37" package to start
-        # an emulator with (tried December 2026)
-        api-level: [35, 36]
-        target: [default, google_apis]
+        # The fork needs Android 15+ (minSdk 35), so only upstream's two newest emulators. ATD images
+        # are made for tests: they have fewer apps and services, so they start faster
+        device:
+          - api-level: '35'
+            target: aosp_atd
+          - api-level: '37.0'
+            target: google_atd
         # Only the osmdroid flavor, as that's the one this fork publishes
         tasks: [connectedOsmdroidDebugAndroidTest]
     steps:
@@ -208,8 +209,8 @@ jobs:
       - name: Run instrumentation tests
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
-          api-level: ${{ matrix.api-level }}
-          target: ${{ matrix.target }}
+          api-level: ${{ matrix.device.api-level }}
+          target: ${{ matrix.device.target }}
           force-avd-creation: false
           ram-size: 2048M
           # Android 15+ images boot slower on the hosted runners
@@ -224,7 +225,7 @@ jobs:
 
       # Fork only: the screens drawn by SignalCheckScreenshotTest, one set is enough
       - name: Upload screenshots
-        if: always() && matrix.api-level == 35 && matrix.target == 'default' && matrix.tasks == 'connectedOsmdroidDebugAndroidTest'
+        if: always() && matrix.device.api-level == '35' && matrix.tasks == 'connectedOsmdroidDebugAndroidTest'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: screenshots
