@@ -15,7 +15,6 @@
  */
 package com.android.gpstest.library.osnma
 
-import com.android.gpstest.library.orbit.NavMessageCounts
 
 /** Where a [KnownIssue] is reported */
 enum class IssueTracker(private val baseUrl: String) {

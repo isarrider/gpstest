@@ -28,7 +28,6 @@ import com.android.gpstest.library.R
 import com.android.gpstest.library.galservices.GalileoServicesState
 import com.android.gpstest.library.galservices.GalileoServicesTracker
 import com.android.gpstest.library.osnma.BuiltInKroot
-import com.android.gpstest.library.orbit.NavMessageChecks
 import com.android.gpstest.library.osnma.GalileoKeys
 import com.android.gpstest.library.osnma.Gst
 import com.android.gpstest.library.osnma.InavLayout
