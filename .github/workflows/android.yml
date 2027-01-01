@@ -155,16 +155,19 @@ jobs:
             --notes-file release-notes.md
   
   instrumentation-test:
-    name: Run instrumented tests
+    name: Run instrumented tests (API ${{ matrix.device.api-level }}, ${{ matrix.device.target }}, ${{ matrix.tasks }})
     runs-on: ubuntu-latest
     strategy:
+      # A failure on one emulator doesn't cancel the other
+      fail-fast: false
       matrix:
-        # minSdk is 35 (Android 15) on this fork
-        # The fork needs Android 15+ (minSdk 35). Android 17 (37), which the app targets, isn't
-        # possible yet: the runner's SDK manager has no "platforms;android-37" package to start
-        # an emulator with (tried December 2026)
-        api-level: [35, 36]
-        target: [default, google_apis]
+        # The fork needs Android 15+ (minSdk 35), so only upstream's two newest emulators. ATD images
+        # are made for tests: they have fewer apps and services, so they start faster
+        device:
+          - api-level: '35'
+            target: aosp_atd
+          - api-level: '37.0'
+            target: google_atd
         # Only the osmdroid flavor, as that's the one this fork publishes
         tasks: [connectedOsmdroidDebugAndroidTest]
     steps:
@@ -208,23 +211,34 @@ jobs:
       - name: Run instrumentation tests
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
-          api-level: ${{ matrix.api-level }}
-          target: ${{ matrix.target }}
+          api-level: ${{ matrix.device.api-level }}
+          target: ${{ matrix.device.target }}
           force-avd-creation: false
-          ram-size: 2048M
+          # With 2 GB, the Android system often crashed and restarted just before the tests
+          # ("Can't find service: package")
+          ram-size: 4096M
           # Android 15+ images boot slower on the hosted runners
           emulator-boot-timeout: 900
           emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-metrics
           disable-animations: true
           script: |
             adb wait-for-device
-            ./gradlew ${{ matrix.tasks }} -x lint --stacktrace -Dorg.gradle.jvmargs=-Xmx1536m; EXIT_CODE=$?; adb pull /sdcard/Download/gpstest-screenshots screenshots || true; killall -INT crashpad_handler || true; exit $EXIT_CODE
+            ./gradlew ${{ matrix.tasks }} -x lint --stacktrace -Dorg.gradle.jvmargs=-Xmx1536m; EXIT_CODE=$?; adb pull /sdcard/Download/gpstest-screenshots screenshots || true; if [ $EXIT_CODE -ne 0 ]; then adb logcat -b all -d > emulator-log.txt || true; fi; killall -INT crashpad_handler || true; exit $EXIT_CODE
           arch: x86_64
           profile: Nexus 6
 
+      # Fork only: shows why the emulator failed. It contains no personal data
+      - name: Upload the emulator's log
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: emulator-log-${{ matrix.device.api-level }}
+          path: emulator-log.txt
+          if-no-files-found: ignore
+
       # Fork only: the screens drawn by SignalCheckScreenshotTest, one set is enough
       - name: Upload screenshots
-        if: always() && matrix.api-level == 35 && matrix.target == 'default' && matrix.tasks == 'connectedOsmdroidDebugAndroidTest'
+        if: always() && matrix.device.api-level == '35' && matrix.tasks == 'connectedOsmdroidDebugAndroidTest'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: screenshots

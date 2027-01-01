@@ -1,5 +1,7 @@
 **New in this build**
 
+- Status screen: signals with impossible data from the phone, such as the same frequency twice, are red. A tap shows the details (by Sean Barbeau, from upstream)
+- Black and night themes: the text of the dialogs is always readable
 - Fixes from Sean Barbeau's reviews: the map stays where you moved it when you rotate the phone, "GNSS running…" no longer appears again after each rotation, and the fix card fits again after choosing other units
 - Less battery while recording a track: the Track screen rests while you don't see it, and its charts are only drawn for new points
 - New flags from upstream, also for KASS, Pak-SBAS, ANGA, A-SBAS and UK SBAS
