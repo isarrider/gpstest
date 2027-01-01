@@ -819,6 +819,11 @@ private fun Cn0Chart(
     val line = remember(status, history, version, width) { history.line(status, width, nowMillis) }
     val lineColor = cn0Color(if (line.size > 0) line.cn0DbHz(line.size - 1) else CHART_MIN_CN0)
     val gridColor = MaterialTheme.colors.onSurface.copy(alpha = 0.12f)
+    // Not in the Canvas: it draws every second
+    val density = LocalDensity.current
+    val dashes = remember(density) {
+        with(density) { PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 3.dp.toPx())) }
+    }
     Canvas(
         modifier = modifier
             .fillMaxWidth()
@@ -835,7 +840,7 @@ private fun Cn0Chart(
                 Offset(0f, chartY(average)),
                 Offset(size.width, chartY(average)),
                 strokeWidth = 1.dp.toPx(),
-                pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 3.dp.toPx()))
+                pathEffect = dashes
             )
         }
         val stroke = 2.dp.toPx()
