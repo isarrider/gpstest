@@ -15,7 +15,7 @@ This is [isarrider/gpstest](https://github.com/isarrider/gpstest), a fork of [ba
 * **GPX track recording** with GNSS details, battery, OSNMA state and air pressure per point, and a **Track screen** with speed, elevation (from the barometer where there is one), gradient, splits, speed distribution and more, in cards you can arrange.
 * **Smaller things**: constellations in your own order, GNSS that keeps running in the background only if you want, light, dark, black and night themes, settings that say which switch writes what into which log file, units for track distance separate from elevation, an update check.
 
-Already merged upstream: the "By satellite" layout, Known Android issues, GNSS capabilities, time since first fix, Galileo OSNMA and more, see the [table of pull requests](https://github.com/isarrider/gpstest/blob/all-features/README.md#pull-requests-to-upstream).
+Already merged upstream: the "By satellite" layout, Known Android issues, GNSS capabilities, time since first fix, Galileo OSNMA, the current SBAS systems, Android 17 as target and more, see the [table of pull requests](https://github.com/isarrider/gpstest/blob/all-features/README.md#pull-requests-to-upstream).
 
 **[Full list of changes, branches and upstream status](https://github.com/isarrider/gpstest/blob/all-features/README.md#about-this-fork)** · **Download:** the APKs of every `all-features` build are on the [Releases page](https://github.com/isarrider/gpstest/releases) (Android 15 or newer; uninstall the Play Store or F-Droid version first, as the signing key differs).
 
