@@ -9,13 +9,13 @@
 This is [isarrider/gpstest](https://github.com/isarrider/gpstest), a fork of [barbeau/gpstest](https://github.com/barbeau/gpstest). The app with all of the fork's changes is built from the branch [`all-features`](https://github.com/isarrider/gpstest/tree/all-features); this `master` follows upstream, plus this note. What the fork adds:
 
 * **Signal check**: can the signals be trusted? One answer, with the details on a tap: OSNMA, position and time compared with verified Galileo satellites, contradictions in GPS and BeiDou, a cross-check with what the phone knows without satellites (Wi-Fi and cell towers, motion sensors, barometer, internet time), SBAS, emergency warnings and rescue replies of Galileo.
-* **Repair of missing Galileo pages** by [Harvester57](https://github.com/Harvester57), before it's in upstream, with a view of what it repairs.
+* **Repair of missing Galileo pages** by [Harvester57](https://github.com/Harvester57), partly before it's in upstream, with a view of what it repairs.
 * **SBAS screen**: whether SBAS is used, where the satellites of every system stand in the sky, and their corrections, for EGNOS also from the internet.
 * **Signals screen**: the C/N0 of every received signal, as a chart or a table, and their history in one chart.
 * **GPX track recording** with GNSS details, battery, OSNMA state and air pressure per point, and a **Track screen** with speed, elevation (from the barometer where there is one), gradient, splits, speed distribution and more, in cards you can arrange.
-* **Smaller things**: constellations in your own order, GNSS that keeps running in the background only if you want, light, dark, black and night themes, settings that say which switch writes what into which log file, units for track distance separate from elevation, an update check.
+* **Smaller things**: GNSS that keeps running in the background only if you want, light, dark, black and night themes, settings that say which switch writes what into which log file, units for track distance separate from elevation, an update check.
 
-Already merged upstream: the "By satellite" layout, Known Android issues, GNSS capabilities, time since first fix, Galileo OSNMA, the current SBAS systems, Android 17 as target and more, see the [table of pull requests](https://github.com/isarrider/gpstest/blob/all-features/README.md#pull-requests-to-upstream).
+Already merged upstream: the "By satellite" layout, Known Android issues, GNSS capabilities, time since first fix, Galileo OSNMA, the current SBAS systems, constellations in your own order, Android 17 as target, several fixes and more, see the [table of pull requests](https://github.com/isarrider/gpstest/blob/all-features/README.md#pull-requests-to-upstream).
 
 **[Full list of changes, branches and upstream status](https://github.com/isarrider/gpstest/blob/all-features/README.md#about-this-fork)** · **Download:** the APKs of every `all-features` build are on the [Releases page](https://github.com/isarrider/gpstest/releases) (Android 15 or newer; uninstall the Play Store or F-Droid version first, as the signing key differs).
 
