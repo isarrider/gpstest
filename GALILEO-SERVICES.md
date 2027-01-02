@@ -194,7 +194,7 @@ The Pixel 8 Pro also fills BeiDou words it didn't receive with `0x0BADC0DE`. Suc
 
 ## Repaired reception
 
-OSNMA makes up for missing pages with the methods of the upstream PRs [#906](https://github.com/barbeau/gpstest/pull/906) and [#907](https://github.com/barbeau/gpstest/pull/907). These were written by Harvester57 for GPSTest; this fork includes them already, before upstream does, because it's a good feature.
+OSNMA makes up for missing pages with the methods of the upstream PRs [#906](https://github.com/barbeau/gpstest/pull/906) and [#907](https://github.com/barbeau/gpstest/pull/907). These were written by Harvester57 for GPSTest. #906 is in upstream since 1 January 2027; #907 is still open, but this fork already includes it, because it's a good feature.
 
 **With and without repair.** The card *3 Verified* compares both on the same signals: a second OSNMA engine without the repairs gets every page as well, from the first one on and with the same stored and built-in keys. It shows the satellites verified by each, which ones are only verified with repair, and how long each took to verify the first one. Its results are never used for anything else. A stored key may come from an earlier session with repair, so the difference is rather too small than too large. It takes about 60 ms of computing time for a 31-minute log on a PC. Code: `library/…/osnma/RepairComparison.kt`.
 
